@@ -15,8 +15,8 @@
 }
 :root[data-theme="dark"] { --chosen: color-mix(in srgb, var(--text) 17%, var(--fill)); }
 
-*, .button, .link, summary, .segments, .segments > *, .theme-toggle, .count, .back, .heart { corner-shape: round; }
-.button, .link, summary, .segments, .segments > *, .theme-toggle, .count, .back, .heart, .swatch, p a:not(.button), .links a, figcaption a, main .heading > a:not(.button, .back), input[type="search"], input[type="file"]::file-selector-button, .toggle, .viewer button, .viewer header a, .viewer .full header, .bars .bar { border-radius: var(--button) !important; }
+*, .button, .link, summary, .segments, .segments > *, .count, .back, .heart { corner-shape: round; }
+.button, .link, summary, .segments, .segments > *, .count, .back, .heart, .swatch, p a:not(.button), .links a, figcaption a, main .heading > a:not(.button, .back), input[type="search"], input[type="file"]::file-selector-button, .toggle, .viewer button, .viewer header a, .viewer .full header, .bars .bar { border-radius: var(--button) !important; }
 
 body { grid-template-columns: 12.5rem minmax(0, 1fr); font-family: "Plex", "Segoe UI", system-ui, sans-serif; font-size: 0.875rem; }
 h1, h2, .site-title { font-weight: 600; letter-spacing: 0; }
@@ -31,7 +31,6 @@ main { max-width: none; padding: 1.25rem 1.25rem 2rem; }
 .sidebar nav a svg { color: var(--muted); }
 .sidebar nav a[aria-current="page"], .sidebar nav a[aria-current="page"]:hover { color: var(--accent); background: var(--surface); box-shadow: inset 3px 0 var(--accent); }
 .count, [aria-current="page"] .count { color: var(--on-second); background: var(--second); }
-.theme-toggle { margin: 0 1rem; }
 
 .button { min-height: 2rem; padding: 0 0.875rem; font-weight: 600; }
 .segments { padding: 2px; }
@@ -53,6 +52,5 @@ kbd, .area { border-radius: 2px; }
 @media (max-width: 52rem) {
     .sidebar { padding: 0.5rem 0.75rem; }
     .sidebar nav a[aria-current="page"], .sidebar nav a[aria-current="page"]:hover { box-shadow: inset 0 -2px var(--accent); }
-    .theme-toggle { margin: 0 0 0 auto; }
     main { padding: 1rem; }
 }

@@ -97,7 +97,9 @@ def use_window():
             swipe(view, -1500)
             lowest = window.evaluate_js("window.laagste")
             check(f"/{page}: {down} down, back to {lowest}", down > 300 and lowest == 0)
-        window.evaluate_js("document.getElementById('theme-toggle').click()")
+        window.load_url(URL + "settings")
+        time.sleep(4)
+        window.evaluate_js("document.querySelector('[data-theme-choice=dark]').click()")
         time.sleep(1)
         look(native.window, "mac-dark.png")
     except Exception as error:

@@ -141,9 +141,10 @@ The app is in English or Dutch: choose the **Language** at the top of the page.
 
 ![The Species page in dark mode](docs/dark.webp)
 
-Choose light or dark, the style (**Standard** or **Light table**, which has four sets of colours) and the size of the text. You
-can change every colour yourself, separately for light and dark, and save a combination under a name of your own. You also choose
-how heavily recognition, colours, time and "seen that day" count in the suggestions.
+**Light or dark** follows your computer, unless you choose one here. You also choose the style (**Standard** or **Light table**,
+which has four sets of colours) and the size of the text. You can change every colour yourself, separately for light and dark, and
+save a combination under a name of your own. How heavily recognition, colours, time and "seen that day" count in the suggestions
+is up to you too.
 
 New birds get an English name, or a Dutch one if most of your own list is in Dutch.
 

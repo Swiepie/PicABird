@@ -52,7 +52,7 @@
 @supports (corner-shape: squircle) {
     :root { --smooth: 1.528; }
     * { corner-shape: squircle; }
-    .button, .count, .segments, .segments > *, .swatch, .theme-toggle, .round, .dot, .cluster { corner-shape: round; }
+    .button, .count, .segments, .segments > *, .swatch, .round, .dot, .cluster { corner-shape: round; }
 }
 
 * { box-sizing: border-box; }
@@ -115,28 +115,7 @@ body {
 .count { margin-left: auto; padding: 0 0.5rem; color: var(--muted); background: var(--fill); font-size: calc(0.8125rem * var(--small-size)); font-weight: 600; border-radius: 1rem; }
 [aria-current="page"] .count { color: var(--accent); background: var(--on-accent); }
 
-.sidebar .last { margin: auto 0 0.75rem; }
-
-.theme-toggle {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin: 0 0.25rem;
-    padding: 0.4375rem 0.75rem;
-    align-self: start;
-    font: inherit;
-    font-size: calc(0.875rem * var(--small-size));
-    color: var(--text);
-    background: var(--fill);
-    border: 0;
-    border-radius: 2rem;
-    cursor: pointer;
-}
-
-.theme-toggle .to-light,
-:root[data-theme="dark"] .theme-toggle .to-dark { display: none; }
-:root[data-theme="dark"] .theme-toggle .to-light { display: contents; }
-.theme-toggle .to-dark { display: contents; }
+.sidebar .last { margin: auto 0 0; }
 
 /* On a Mac the app runs up to the top of the window. A strip stays free behind the three buttons. */
 [data-window="mac"] { --bar: 28px; scroll-padding-top: var(--bar); }
@@ -321,7 +300,6 @@ th { color: var(--muted); font-size: calc(0.8125rem * var(--small-size)); font-w
     .sidebar nav, .sidebar .last { display: flex; margin: 0; }
     .sidebar nav a { white-space: nowrap; }
     .sidebar nav a svg, .sidebar nav span.title, .site-title { display: none; }
-    .theme-toggle { margin: 0 0 0 auto; white-space: nowrap; }
     main { padding: 1.25rem 1rem 2rem; }
 }
 
