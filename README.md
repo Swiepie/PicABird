@@ -1,131 +1,209 @@
 # PickABird
 
-Your own database of every bird you have seen, with your own photos. An ordinary app for Windows and Mac that
-only works on your own computer.
+Your own database of every bird you have seen, with your own photos. PickABird reads your sightings from
+[waarnemingen.be](https://waarnemingen.be), [waarneming.nl](https://waarneming.nl) or
+[Observation.org](https://observation.org), looks through the photos on your computer, and suggests which bird is in each one.
 
-## Getting started
+It is an ordinary app for Windows and Mac. Your photos, your database and the bird recognition all stay on your own computer.
 
-- **Windows**: unpack `PickABird-Windows.zip` and double-click `PickABird.exe`. If Windows warns you,
-  choose **More info** and **Run anyway**.
+![The Species page: a card with a photo for every bird you have seen](docs/species.webp)
+
+*The birds in these pictures are drawings, and the sightings and places are made up.*
+
+- **Suggests the bird**, from what it recognises in the photo, the colours, the time and what you saw that day.
+- **Finds the originals** of the photos you put online, and links them to the right bird.
+- **Cleans up**: shows nearly identical photos together, so you keep the best one.
+- **Sorts a trip** straight from your camera into keep and reject.
+- **Shows your sightings** on a map, per location, in a table and in charts.
+
+[Install](#install) · [Getting started](#getting-started) · [Using it](#using-it) · [Your files](#your-files) ·
+[How a suggestion is made](#how-a-suggestion-is-made) · [Credits and licences](#credits-and-licences) · [For developers](#for-developers)
+
+## Install
+
+Download the zip for your computer from [Releases](https://github.com/Swiepie/PickABird/releases/latest).
+
+- **Windows**: unpack `PickABird-Windows.zip` and double-click `PickABird.exe`. If Windows warns you, choose **More info**
+  and then **Run anyway**.
 - **Mac** (Apple silicon, macOS 14 or newer): unpack `PickABird-Mac.zip` and double-click `PickABird`. If macOS blocks the
   app, go to **System Settings → Privacy & Security** and choose **Open Anyway**.
 
-You get the warning because the app has no paid signature. The zips are under
-[Releases](https://github.com/Swiepie/PickABird/releases/latest).
+You get that warning because the app has no paid signature.
 
-You can also run it without those zips, with Python 3.11 or newer: `start.bat` on Windows, `bash start.command` on a Mac.
-With a very new Python version, bird recognition may not work yet; the rest of the app does.
+You can also run it from the source code, with Python 3.11 or newer: `start.bat` on Windows, `bash start.command` on a Mac.
+The first time, this downloads the recognition model (346 MB). With a very new Python version, bird recognition may not work
+yet; the rest of the app does.
 
-## Updating
+**Updating**: in **Settings**, under **Version**, click **Check for updates** and then **Update now**. The app downloads the new
+version, closes, and opens again. Your data and photos stay. If it fails, you get the previous version back.
 
-In **Settings**, under **Version**, click **Check for updates** and then **Update now**. The app downloads the new version,
-closes, puts it in the same place and opens again. Your data and photos stay. If it fails, you get the previous version back.
+## Getting started
+
+> [!IMPORTANT]
+> PickABird moves photos to folders of its own, as described under [Your files](#your-files). Make a backup of your photos
+> first, as always with programs that move files. You can turn the moving off in **Data**.
+
+1. In **Data**, step 1, load the CSV and KML export of your sightings. All your birds are then in the app.
+2. In step 2, add your photo folder and click **Scan for photos**. From then on, the app reads in new photos every time you
+   open it.
+3. Your online photos are downloaded in the background, one per second. The app looks for the same JPG on your computer,
+   marks it as a good photo and gives it the right bird. You can pause this, and it carries on the next time you open the app.
+4. In **Review**, choose the bird for the photos that are left.
+
+You can do everything by hand too: add a species, photos, sightings and notes, or move a photo to another bird.
 
 ## Using it
 
-1. **Data**, step 1: load your CSV and KML from waarnemingen.be, waarneming.nl or observation.org. All your birds are then in the app.
-2. Step 2: add your photo folder and click **Read in photos**. After that the app reads in new photos by itself, every time you open it.
-3. All your online photos are downloaded by themselves, one per second in the background. The app looks for the same JPG
-   on your computer. That one becomes a good photo and gets the right bird at once. You can pause this, and
-   after closing the app it carries on the next time.
-4. **Review**: the other photos, per series, with suggestions. Click the bird that is right. If the app is not sure, draw
-   a box around the bird with **Draw a box**: recognition then only looks there.
-5. **Add**: drop in a photo and draw a box around the bird. Recognition only looks at that part;
-   the whole photo is kept in the folder `birds`. Drop in several photos of the same bird together and they are
-   judged together too.
+### Review
 
-Reviewing faster:
+![The Review page: a series of photos of a kingfisher, with four suggested birds next to it](docs/review.webp)
 
-- **Keys**: `1` to `4` choose a suggestion, `O` means no bird, `A` another bird, `K` a box, `B` the best photo,
-  and the arrow keys take you to the next or previous series. You can choose other keys in **Settings**.
-- **Not all photos of a series**: click the tick, or drag the mouse over photos to switch them on or off together. `N` or the button
-  chooses all or none, Shift takes everything in between, and Ctrl (Cmd on a Mac) with a click on the photo works too. In the large photo it is
-  the space bar.
-- **Undo**: Ctrl+Z (Cmd+Z on a Mac) or the button after every choice, up to a hundred choices back.
-- **Approve sure ones together**: all series with a strong suggestion on one page. Untick what is not right.
-- **Choose best photo**: the series side by side, with the sharpest as suggestion. That says nothing about the pose of the bird.
-- **Hearts**: click the heart in the corner of a photo, or press `H`. You see them together in **Hearts**.
-- **Good photo**: click the star in the large photo, or press `G`.
-- **Select**: move several photos to another bird, compare, export or delete them at once. Or draw a box over the photos with the
-  mouse. Shift chooses a range, Ctrl+A (Cmd+A) everything.
+Photos taken shortly after each other are shown as one series, with suggestions next to them. Click the bird that is right. If
+the app is not sure, use **Draw a box** to draw a box around the bird: recognition then only looks there.
 
-**Map**, **Locations**, **Photos**, **Overview** and the table in **Species** are the pages of the
-[Observation visualiser](https://github.com/Swiepie/Observation-visualiser), with the same filters and with your own
-photos. Only the map itself (the background from OpenStreetMap) needs internet.
+- **Approve sure suggestions** puts all series with a strong suggestion on one page. Untick what is not right.
+- **Choose best photo** shows the series side by side and suggests the sharpest. That says nothing about the pose of the bird.
+- **Not the whole series?** Click the ticks, or drag the mouse over photos to switch them on or off together. Shift takes
+  everything in between. Ctrl (Cmd on a Mac) with a click on the photo works too, and in the large photo the space bar.
+- **Undo** goes back up to a hundred choices.
 
-In **Species** and **Photos** the slider sets how many are in a row. You can also pinch on a trackpad,
-or use Ctrl and the mouse wheel.
+### Add
 
-Click a photo to see it large, and again for actual size. On a trackpad you zoom by pinching. When zoomed in you move in every direction, also by dragging. The arrow keys go from photo to photo, and Enter opens them.
-In the large photo, `I` shows the details on the right, and `F` puts only the photo in full screen. Everything can be done by hand too: adding a species,
-photos, sightings and notes, or moving a photo to another bird.
+Drop in a photo and draw a box around the bird. Recognition only looks at that part; the whole photo is kept in the folder
+`birds`. Drop in several photos of the same bird together and they are judged together too.
 
-In **Settings** you choose the style: Standard or Light table. Light table has four sets of colours. With every style and
-set you can change all colours yourself, separately for light and dark, and go back to the original. Save a combination you
-like under a name of your own; it also comes along to another computer. You also choose
-the size of the text there, and how heavily recognition, colours, time and "seen that day" count in the suggestions.
+### Species, Photos and Hearts
+
+Click a photo to see it large, and click again for actual size. Zoom by pinching on a trackpad, and drag to move around. The
+arrow keys go from photo to photo.
+
+- **Hearts** are your favourites: click the heart in the corner of a photo. You see them together in **Hearts**.
+- **Good photos** come first for each bird: click the star in the large photo.
+- **Select** lets you move several photos to another bird, compare, export or delete them at once. You can also draw a box over
+  the photos with the mouse. Shift chooses a range, and Ctrl+A (Cmd+A on a Mac) everything.
+- The slider sets how many photos are in a row. Pinching on a trackpad, or Ctrl with the mouse wheel, does the same.
+
+### Map, Locations and Overview
+
+![The Overview page: totals and a chart of how your species list grows](docs/overview.webp)
+
+These pages, together with **Photos** and the table in **Species**, come from the
+[Observation visualiser](https://github.com/Swiepie/Observation-visualiser), with the same filters and with your own photos.
+The background of the map comes from OpenStreetMap and is the only part of these pages that needs internet.
+
+### Clean up
+
+![The Clean up page: nearly identical photos together, with the sharpest one ticked](docs/clean-up.webp)
+
+**Clean up** shows nearly identical photos together, or all photos of a bird on one day. Click what you want to keep; the rest
+goes to the folder `set aside`, and you can always bring it back. The sharpest is only a suggestion. Good photos and photos with
+a heart are already ticked. **Compare** puts two photos side by side, and they zoom and move together.
+
+**Delete** moves photos to the bin of your computer, after one confirmation. The app itself never erases a photo: if a disk has
+no bin, like many network drives, the file stays and the app says so. If you put a photo back from the bin, the app finds it
+again with its bird. Deleted photos are not downloaded again; you can reverse that in **Data**, step 3. Nothing changes on the
+sightings website itself.
+
+### Trips
+
+![A trip: photos straight from the camera, to keep or reject](docs/trip.webp)
+
+Choose a folder with photos, for example straight from your camera. What you choose moves to `keep` or `reject` within that
+folder, always together with the ORF file of the same name. Photos you do not choose stay where they are. Nothing is deleted or
+overwritten, and everything can be undone.
+
+With **One by one** you see every photo large and choose good (↑) or bad (↓); the next one follows by itself. You only see the
+JPGs; right-click to show the ORF file in Finder or Explorer. A trip is not added to your birds by itself.
+
+### Keyboard shortcuts
+
+You can change all of these in **Settings**.
+
+| Key | What it does |
+| --- | --- |
+| `1` to `4` | Choose a suggestion |
+| `A` | Type another bird |
+| `O` | No bird |
+| `K` | Draw a box |
+| `B` | Choose the best photo of the series |
+| `N` | Select all or none in the series |
+| `←` `→` | Previous or next series |
+| `H` | Give a heart |
+| `G` | Good photo, in the large view |
+| `I` | Details of the large photo |
+| `F` | Large photo in full screen |
+| `↑` `↓` | Good or bad, in a trip |
+| `Ctrl+Z`, or `Cmd+Z` on a Mac | Undo |
+
+### Settings
+
+![The Species page in dark mode](docs/dark.webp)
+
+Choose light or dark, the style (**Standard** or **Light table**, which has four sets of colours) and the size of the text. You
+can change every colour yourself, separately for light and dark, and save a combination under a name of your own. You also choose
+how heavily recognition, colours, time and "seen that day" count in the suggestions.
 
 New birds get an English name, or a Dutch one if most of your own list is in Dutch.
 
-## Clean up
+## Your files
 
-**Clean up** shows nearly identical photos together, or all photos of a bird on one day. You click what you keep; the
-rest goes to the folder `set aside`, and you can always bring them back from there. The sharpest is only a suggestion, and photos
-with a heart and good photos are already ticked. **Compare** puts two photos side by side: they zoom and move together.
+### Where everything is
 
-**Delete** moves photos to the bin of your computer, after one confirmation. The app itself never erases a photo:
-if a disk cannot use a bin, like many network drives, the file stays and the app says so.
-If you put a photo back from the bin, the app finds it again when reading in, with its bird. Deleted photos are
-not downloaded again either; you can reverse that in **Data**, step 3. Nothing changes on the sightings website itself.
+Your data is in the folder `PickABird-data` in your user folder. A new version uses the same folder.
 
-## Sorting a trip
+> [!WARNING]
+> The database and the file from **Download everything** contain the exact locations of your sightings. Think before you share
+> them.
 
-In **Trips** you choose a folder with photos, for example straight from your camera. What you choose moves within that folder to
-`keep` or `reject`, always together with the ORF file of the same name. Without a choice a photo stays where it is. You only
-see the JPGs; right-click to show the ORF file in Finder or Explorer. Nothing is deleted or overwritten,
-and everything can be undone. With **One by one** you see every photo large and choose good (↑) or bad (↓); the next one
-follows by itself. A trip is not added to your birds by itself.
+### The folders "birds", "skipped" and "set aside"
 
-## The folders "birds", "skipped" and "set aside"
+| Folder in your photo folder | What goes there | Name of the file |
+| --- | --- | --- |
+| `birds` | Photos with a bird | `Common Blackbird 2025-03-02.jpg`, and the next one `Common Blackbird 2025-03-02 (2).jpg` |
+| `skipped` | Photos without a bird | Stays the same |
+| `set aside` | What you do not keep in **Clean up** | Stays the same |
 
-A photo with a bird moves to the folder `birds` in your photo folder and is then called, for example,
-`Common Blackbird 2025-03-02.jpg`, and the next one `Common Blackbird 2025-03-02 (2).jpg`. This only applies to JPGs: a RAW file
-with the same name stays where it is. Existing files are never overwritten. A skipped photo moves to the folder `skipped` and keeps its name, and what you do not keep in Clean up goes to `set aside`. **Back to Review** puts a
-photo back under its old name, and in **Data** you can turn this off and put everything back.
-Make a backup of your photos first, as always with programs that move files.
+This only applies to JPGs: a RAW file with the same name stays where it is. Existing files are never overwritten.
+**Back to Review** puts a photo back under its old name. In **Data** you can turn the moving off and put everything back.
 
-## Exporting photos
+### Exporting photos
 
-**Export** copies photos to a folder you choose, with one folder per bird: all, the good ones or the hearts in
-**Data**, what you filtered in **Photos**, or what you selected for a species. The files are unchanged, so
-a location that your camera stored in them goes along too.
+**Export** copies photos to a folder you choose, with one folder per bird. Export all photos, the good ones or the hearts from
+**Data**, what you filtered in **Photos**, or what you selected for a species. The files are unchanged, so a location that your
+camera stored in them goes along too.
 
-## To another computer
+### To another computer
 
-Put on a USB stick: the file from **Download everything** (which includes your downloaded online photos) and your folder `birds`. On the other computer you choose
-the zip file under **Load**, add the folder and click **Read in photos**. The app recognises every
-photo by its contents. The zip also contains `photos-and-birds.csv`, a list you can open in Excel.
+1. In **Data**, click **Download everything**. The zip file also has your downloaded online photos in it, and
+   `photos-and-birds.csv`, a list you can open in Excel.
+2. Put the zip file and your folder `birds` on a USB stick.
+3. On the other computer, in **Data**, choose the zip file and click **Load**. Then add the folder and click
+   **Scan for photos**. The app recognises every photo by its contents.
 
-## Coming from Vogelfotos
+### Coming from Vogelfotos
 
-PickABird is the new, English version of Vogelfotos. It uses the same data, so your photos, choices, colours and folders are kept.
-Folders that already exist keep their Dutch names.
+PickABird is the new, English version of Vogelfotos. It uses the same data, so your photos, choices, colours and folders are
+kept. Folders that already exist keep their Dutch names, such as `Vogelfotos-gegevens` and `vogels`.
 
 ## How a suggestion is made
 
 1. **Recognition**: the model [Birder](https://huggingface.co/birder-project/rope_vit_reg4_b14_capi-intermediate-eu-common)
-   looks at the photo and knows 700 bird species of Europe and its surroundings. This happens on your own computer, without internet.
-2. **Colour and time**: how well the photo fits your sightings and photos of that day. Colour counts for 60%, time for
-   40%, and up to an hour's difference with your sighting matters little.
+   looks at the photo. It knows 700 bird species of Europe and its surroundings. This happens on your own computer, without
+   internet.
+2. **Colour and time**: how well the photo fits your sightings and photos of that day. Colour counts for 60% and time for 40%.
+   Up to an hour's difference with your sighting matters little.
 
-Those are the usual proportions; you can change them in **Settings**. So a bird you saw that day gets priority when the model is in doubt. If the model sees a species that is not in your
-database yet, you can add it right away. The model does not know hybrids.
+So when the model is in doubt, a bird you saw that day goes first. These are the usual proportions; you can change them in
+**Settings**. If the model sees a species that is not in your database yet, you can add it right away. It does not know hybrids
+or birds from outside Europe; you choose those yourself.
 
-The model does not know birds from outside Europe; you choose those yourself. On 356 recent
-photos of 89 common species from Belgium and the Netherlands, the right bird came first in 93% of cases and was among
-the first three in 98%, when the model only had to choose from those 89. Measure it yourself with `python -m tools.measure`.
+On 356 recent photos of 89 common species from Belgium and the Netherlands, the right bird came first in 93% of cases and was
+among the first three in 98%, when the model only had to choose from those 89. Measure it yourself with
+`python -m tools.measure`.
 
-## With thanks to
+## Credits and licences
+
+PickABird is built on the work of others. With thanks to:
 
 - **[Birder](https://gitlab.com/birder/birder)** by Ofer Hasson, for bird recognition. The app uses the model
   [rope_vit_reg4_b14_capi-intermediate-eu-common](https://huggingface.co/birder-project/rope_vit_reg4_b14_capi-intermediate-eu-common),
@@ -135,24 +213,20 @@ the first three in 98%, when the model only had to choose from those 89. Measure
   translated names, with about sixty added. The code of BirdNET-Analyzer is under MIT, the models under
   [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). For `pickabird/dutch.json` we follow the latter:
   no commercial use, credit the source and share under the same licence.
-- **[OpenStreetMap](https://www.openstreetmap.org/copyright)**, for the background of the map.
+- **[OpenStreetMap](https://www.openstreetmap.org/copyright)** and its contributors, for the background of the map. The map data is
+  under the [Open Database License](https://opendatacommons.org/licenses/odbl/).
 - **[IBM Plex Sans](https://github.com/IBM/plex)**, the font of the Light table style, under the
   [SIL Open Font License 1.1](pickabird/static/plex/LICENSE).
 - **[Leaflet](https://leafletjs.com)** (BSD 2-Clause) and
   **[Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster)** (MIT), for the map.
-- **[waarnemingen.be](https://waarnemingen.be)** and **[Observation.org](https://observation.org)** by Observation International
+- **[waarnemingen.be](https://waarnemingen.be)**, **[waarneming.nl](https://waarneming.nl)** and **[Observation.org](https://observation.org)** by Observation International
   and local partners, for your own sightings and photos. This app is not theirs.
 - The Python packages in `requirements.txt` and `requirements-recognition.txt`.
 
 All licence texts are in [pickabird/licences](pickabird/licences), and in the app in **Settings**, under **Version**. The texts of
 the Python packages are added when building, with `python -m tools.licenses`.
 
-## Where is everything?
-
-In the folder `PickABird-data` in your user folder, or in `Vogelfotos-gegevens` if you already had that. A new version uses the same folder.
-The database and the download contain exact locations: do not just share them.
-
-## Structure
+## For developers
 
 ```
 run.py             starts the app
@@ -189,8 +263,17 @@ pickabird/
 frontend/          map, filters, tables and chart in TypeScript; the output is in static/gen
 tools/             fetching, converting and measuring the model
 tests/             with made-up data
+docs/              the pictures in this README
 ```
 
-Testing: `python -m pip install -r requirements-recognition.txt pytest` and `python -m pytest`.
+Run the tests, which use made-up data:
+
+```
+python -m pip install -r requirements.txt -r requirements-recognition.txt pytest
+python -m tools.get_model
+python -m pytest
+```
+
+`python -m tools.get_model` fetches the recognition model once; `start.bat` and `start.command` do this by themselves.
+
 Changed something in `frontend/`? Then run `npm ci` and `npm run build` there, and commit the output too.
-Fetching the model: `python -m tools.get_model` (happens by itself with `start.bat` and `start.command`).
