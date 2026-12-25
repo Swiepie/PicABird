@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Dataset } from "../ts/models/types";
+import { applyFilters, NO_FILTERS } from "../ts/stats/filter";
 import { allPhotos, pickPhotos } from "../ts/stats/photos";
 
 /** Per sighting: species and date. Every sighting has one photo. */
@@ -44,5 +45,13 @@ describe("all photos", () => {
 
     it("follow the selection", () => {
         expect(allPhotos(dataset, [dataset.sightings[1]]).map((p) => p.species.key)).toEqual(["B b"]);
+    });
+
+    it("also have a place for a photo without a sighting or a date", () => {
+        const mixed = datasetWith([["A a", "2025-02-01"], ["B b", ""]]);
+        mixed.sightings[1].locationId = "";
+        expect(allPhotos(mixed, applyFilters(mixed, { ...NO_FILTERS })).map((p) => [p.date, p.area])).toEqual([["2025-02-01", "x"], ["", ""]]);
+        expect(applyFilters(mixed, { ...NO_FILTERS, to: "2025-12-31" })).toHaveLength(1);
+        expect(applyFilters(mixed, { ...NO_FILTERS, location: "x" })).toHaveLength(1);
     });
 });

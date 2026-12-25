@@ -20,8 +20,9 @@ export interface Location {
 export interface Sighting {
     id: number;
     speciesId: string;
+    /** Empty only on Photos, for a photo without a sighting. */
     locationId: string;
-    /** YYYY-MM-DD */
+    /** YYYY-MM-DD, or empty for a photo without a date. */
     date: string;
     /** HH:MM, or empty if no time was entered. */
     time: string;

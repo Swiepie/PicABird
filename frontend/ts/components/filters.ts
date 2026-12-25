@@ -72,7 +72,7 @@ export function setupFilters(dataset: Dataset, onChange: (filters: Filters) => v
 
     const groups = [...indexSpecies(dataset).groups.values()].sort((a, b) => byName(a.name, b.name));
     const families = [...new Set(groups.map((group) => group.family))].sort(byName);
-    const years = [...new Set(dataset.sightings.map((w) => w.date.slice(0, 4)))].sort().reverse();
+    const years = [...new Set(dataset.sightings.map((w) => w.date.slice(0, 4)))].filter(Boolean).sort().reverse();
 
     const effective = (filters: Filters): Filters => {
         const result = { ...filters };

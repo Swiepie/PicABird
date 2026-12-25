@@ -12,7 +12,7 @@
 {# There right away, so the buttons do not disappear for a moment when you change pages. #}
 <div id="page-heading">{% block heading %}{% endblock %}</div>
 
-<div id="content" data-url="{{ url_for('website.dataset') }}" hidden>
+<div id="content" data-url="{{ url_for('website.dataset', loose=1 if request.endpoint == 'website.photos' else none) }}" hidden>
     <button type="button" id="filter-toggle" class="button plain filter-toggle" aria-controls="filters" aria-expanded="false" hidden>{{ tr("Filters") }}</button>
     <form id="filters" class="filters" aria-label="{{ tr("Filters") }}" hidden>
         <div class="field" id="field-species">
