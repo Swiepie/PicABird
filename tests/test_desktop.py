@@ -1,5 +1,5 @@
 """When the app's own window does not start."""
-from pickabird import desktop
+from picabird import desktop
 
 
 def test_reason_in_browser(env, monkeypatch):

@@ -5,8 +5,8 @@ from helpers import load, photo, read, save, scene
 from PIL import ImageFilter
 from test_recognise import look_at, model  # noqa: F401
 
-from pickabird import history, keys, match
-from pickabird.names import dutch
+from picabird import history, keys, match
+from picabird.names import dutch
 
 JSON = {"Accept": "application/json"}
 
@@ -103,7 +103,7 @@ def test_sharpest_of_the_series_is_proposed(env):
     read(db, data, photos)
     ids = [photo(db, f"{i}.jpg")["id"] for i in range(3)]
     text = client.get(f"/photo/{ids[0]}/series").text
-    assert text.count("This is the best") == 3
+    assert text.count("Choose as best") == 3
     assert text.index(f"/photo/{ids[1]}\"") < text.index("Sharpest") < text.index(f"/photo/{ids[2]}\"")
     client.post(f"/photo/{ids[1]}/series")
     client.post("/review", data={"photo": ids, "species": "Merel"})
@@ -187,7 +187,7 @@ def test_choosing_within_a_burst(env):
     client, db, *_ = env
     ids = burst(env)
     page = client.get("/review").text
-    assert "3 of 3 chosen" in page and page.count('class="select"') == 3
+    assert "3 of 3 selected" in page and page.count('class="select"') == 3
     answer = client.post("/review", data={"photo": ids[:2], "all": ids, "species": "Merel"}, headers=JSON).json
-    assert "chosen" not in answer["html"]  # one photo left: then there is nothing to choose
+    assert "selected" not in answer["html"]  # one photo left: then there is nothing to choose
     assert keys.clean({"other": "n"})["all"] == "Shift+n"

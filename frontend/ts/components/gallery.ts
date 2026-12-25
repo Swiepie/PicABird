@@ -22,7 +22,7 @@ function selectBox({ key }: Photo): HTMLElement {
         value: key.slice(1),
         form: "together",
         autocomplete: "off",
-        "aria-label": "Choose",
+        "aria-label": "Select",
     });
 }
 

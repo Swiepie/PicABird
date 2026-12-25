@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Add photos{% endblock %}
+{% block content %}
+<h1>Add photos</h1>
+<form id="drop" class="drop" action="{{ url_for('add.upload') }}" data-together="{{ url_for('add.together') }}">
+    {{ icon("website.photos", 56) }}
+    <strong>Drop one or more photos here</strong>
+    <label class="button">Choose photos<input type="file" name="photo" accept=".jpg,.jpeg,image/jpeg" multiple class="visually-hidden"></label>
+    <span id="drop-status" role="status"></span>
+</form>
+<script src="{{ url_for('static', filename='upload.js') }}" defer></script>
+{% endblock %}

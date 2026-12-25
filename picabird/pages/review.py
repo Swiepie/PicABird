@@ -1,0 +1,163 @@
+"""Review: photos without a bird, per series, with suggestions."""
+from flask import Blueprint, flash, g, get_flashed_messages, jsonify, redirect, render_template, request, url_for
+
+from .. import history, match, recognise, trash, trips
+from ..web import assign, checked_photos, chosen_species, go_back, job, one, plural, save_and_tidy, will_change
+
+bp = Blueprint("review", __name__)
+
+GROUPS_PER_PAGE = 10
+SURE_PER_PAGE = 24
+
+
+def waiting_groups(certain: bool = False) -> list[match.Group]:
+    """`certain`: without the photos you unticked before in the sure suggestions."""
+    return match.bursts(g.db.execute("SELECT * FROM photos WHERE status='new' AND missing=0 "
+                                     f"{'AND doubt=0 ' if certain else ''}"
+                                     "ORDER BY day IS NULL, day DESC, taken, id").fetchall())
+
+
+def _waiting() -> int:
+    return g.db.execute("SELECT COUNT(*) FROM photos WHERE status='new' AND missing=0").fetchone()[0]
+
+
+def _wants_json() -> bool:
+    return request.accept_mimetypes.best == "application/json"
+
+
+@bp.get("/review")
+def index():
+    groups = waiting_groups()
+    pages = max(1, -(-len(groups) // GROUPS_PER_PAGE))
+    page = request.args.get("p", 1, type=int)
+    wanted = request.args.get("photo", type=int)
+    if wanted:
+        place = next((i for i, group in enumerate(groups) if any(p["id"] == wanted for p in group.photos)), 0)
+        page = place // GROUPS_PER_PAGE + 1
+    page = min(max(page, 1), pages)
+    shown = groups[(page - 1) * GROUPS_PER_PAGE:page * GROUPS_PER_PAGE]
+    for group in shown:
+        group.suggestions = match.suggest(g.db, group.photos)
+    return render_template("review.html", groups=shown, page=page, pages=pages, wanted=wanted,
+                           recognising=recognise.available(), busy=job().running,
+                           unseen=len(recognise.pending(g.db)) if recognise.available() else 0)
+
+
+@bp.post("/review")
+def save():
+    photos = checked_photos()
+    species = None
+    if not photos:
+        flash("Tick at least one photo.", "error")
+    elif "skip" in request.form:
+        will_change([p["id"] for p in photos], f"{plural(len(photos))} skipped.")
+        for photo in photos:
+            g.db.execute("UPDATE photos SET status='skipped', species_id=NULL, sighting_id=NULL WHERE id=?",
+                         [photo["id"]])
+        save_and_tidy([photo["id"] for photo in photos])
+    elif species := chosen_species():
+        will_change([p["id"] for p in photos], f"{plural(len(photos))} added to {species['name']}.")
+        for photo in photos:
+            assign(photo, species["id"])
+            if "uploaded" in request.form:
+                g.db.execute("UPDATE photos SET good = ? WHERE id = ?", [int("good" in request.form), photo["id"]])
+        save_and_tidy([photo["id"] for photo in photos])
+    if not _wants_json():
+        return redirect(url_for("review.index", p=request.form.get("p", 1, type=int)))
+    done = bool(photos) and (species is not None or "skip" in request.form)
+    return jsonify(done=done, html=_rest() if done else "", messages=get_flashed_messages(with_categories=True),
+                   waiting=_waiting(), next=url_for("species.detail", species_id=species["id"]) if species else None)
+
+
+def _rest() -> str:
+    """What you untick stays, with new suggestions."""
+    photos = [one("photos", int(i)) for i in request.form.getlist("all") if i.isdigit()]
+    photos = [photo for photo in photos if photo["status"] == "new"]
+    uploaded = "uploaded" in request.form
+    groups = ([match.Group(photos)] if photos else []) if uploaded else match.bursts(photos)
+    for group in groups:
+        group.suggestions = match.suggest(g.db, group.photos)
+    return "".join(render_template("_series.html", group=group, uploaded=uploaded, recognising=recognise.available(),
+                                   page=request.form.get("p", 1, type=int)) for group in groups)
+
+
+@bp.get("/review/sure")
+def sure():
+    """All series with a strong suggestion, to approve together."""
+    found = []
+    for group in waiting_groups(certain=True):
+        group.suggestions = match.suggest(g.db, group.photos, limit=1)
+        if group.suggestions and group.suggestions[0].strength == "strong" and group.suggestions[0].species_id:
+            found.append(group)
+            if len(found) == SURE_PER_PAGE:
+                break
+    return render_template("sure.html", groups=found)
+
+
+@bp.post("/review/sure")
+def approve():
+    """Every series comes as "species:photo,photo"; `all` are all shown, `ok` the ticked ones."""
+    def read(name):
+        rows = [value.partition(":") for value in request.form.getlist(name)]
+        return {ids: one("species", int(species)) for species, _, ids in rows}
+
+    chosen = read("ok")
+    work = [(one("photos", int(i)), species) for ids, species in chosen.items() for i in ids.split(",")]
+    # Chosen already in the meantime, for example in another window? Then that stays.
+    work = [(photo, species) for photo, species in work if photo["status"] == "new"]
+    for ids in read("all").keys() - chosen.keys():
+        g.db.executemany("UPDATE photos SET doubt = 1 WHERE id = ?", [[int(i)] for i in ids.split(",")])
+    if work:
+        will_change([photo["id"] for photo, _ in work], f"{plural(len(work))} approved.")
+        for photo, species in work:
+            assign(photo, species["id"])
+    save_and_tidy([photo["id"] for photo, _ in work])
+    return redirect(url_for("review.sure"))
+
+
+@bp.post("/undo")
+def undo():
+    if trip := history.last_trip(g.db):
+        return _undo_trip(*trip)
+    result = history.undo(g.db)
+    if result and not result[1]:
+        result, url = None, None
+        text = f"Take your photos out of the {trash.NAME} yourself. The app finds them at the next scan."
+        if not _wants_json():
+            flash(text)
+    elif result:
+        text, ids = result
+        save_and_tidy(ids)
+        flash(f"Undone: {text}")
+        first = one("photos", ids[0])
+        url = url_for("review.index", photo=ids[0]) if first["status"] == "new" else None
+    else:
+        text, url = "There is nothing to undo.", None
+        if not _wants_json():
+            flash(text)
+    if _wants_json():
+        return jsonify(done=bool(result), text=text, url=url)
+    return redirect(url) if url else go_back(url_for("review.index"))
+
+
+def _undo_trip(text: str, moves: dict):
+    if not trips.is_known(g.db, moves):
+        g.db.commit()
+        text = "Your last choice was for a trip that is no longer in the app. Those photos stay where they are."
+        if _wants_json():
+            return jsonify(done=False, text=text, url=None)
+        flash(text)
+        return go_back(url_for("trip.index"))
+    problems = trips.undo(g.db, moves)
+    flash(f"Undone: {text}")
+    if problems:
+        flash(f"{plural(len(problems))} not put back: " + "; ".join(problems[:3]) + ".", "error")
+    if _wants_json():
+        return jsonify(done=True, text=text, url=None)
+    return go_back(url_for("trip.index"))
+
+
+@bp.get("/skipped")
+def skipped():
+    photos = g.db.execute("SELECT * FROM kept WHERE status='skipped' ORDER BY taken DESC").fetchall()
+    return render_template("skipped.html", photos=photos)

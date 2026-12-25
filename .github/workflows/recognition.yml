@@ -2,14 +2,16 @@ name: Measure recognition
 on:
   workflow_dispatch:
   pull_request:
-    paths: [pickabird/recognise.py, tools/get_model.py, tools/convert.py, tools/measure.py, tools/model/**]
+    paths: [picabird/recognise.py, tools/get_model.py, tools/convert.py, tools/measure.py, tools/model/**]
 concurrency:
   group: recognition-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
 jobs:
+  # Only while the repository is public, because then the test computers are free.
   measure:
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

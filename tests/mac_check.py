@@ -13,9 +13,9 @@ from PyObjCTools import AppHelper
 from waitress import create_server
 from webview.platforms.cocoa import BrowserView
 
-from pickabird import desktop
-from pickabird.app import create_app
-from pickabird.db import connect
+from picabird import desktop
+from picabird.app import create_app
+from picabird.db import connect
 
 PAGES = ["", "species/1", "species/table", "locations", "photos", "hearts", "overview", "review", "add",
          "data", "settings"]

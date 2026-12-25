@@ -4,7 +4,7 @@ import pytest
 from helpers import load, photo, read, save, scene
 
 from tools.get_model import compact, lay_out
-from pickabird import match, recognise
+from picabird import match, recognise
 
 LABELS = [("Common Blackbird", "Turdus merula"), ("Green-winged Teal", "Anas crecca"), ("Common Buzzard", "Buteo buteo"),
           ("Eurasian Jackdaw", "Corvus monedula"), ("European Robin", "Erithacus rubecula")]

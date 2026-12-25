@@ -1,0 +1,55 @@
+{# Base for the pages from the Observation visualiser, with the filter bar above. #}
+{% extends "base.html" %}
+
+{% block content %}
+<p id="load-error" class="message error" role="alert" hidden></p>
+
+<div id="empty" hidden>
+    <h1>No data yet</h1>
+    <p><a href="{{ url_for('data.index') }}">Load your export first</a>, then everything appears here.</p>
+</div>
+
+{# There right away, so the buttons do not disappear for a moment when you change pages. #}
+<div id="page-heading">{% block heading %}{% endblock %}</div>
+
+<div id="content" data-url="{{ url_for('website.dataset') }}" hidden>
+    <button type="button" id="filter-toggle" class="button plain filter-toggle" aria-controls="filters" aria-expanded="false" hidden>Filters</button>
+    <form id="filters" class="filters" aria-label="Filters" hidden>
+        <div class="field" id="field-species">
+            <label for="filter-species">Species</label>
+            <div class="combo"><input type="text" id="filter-species" placeholder="All species"></div>
+        </div>
+        <div class="field" id="field-family">
+            <label for="filter-family">Family</label>
+            <div class="combo"><input type="text" id="filter-family" placeholder="All families"></div>
+        </div>
+        <div class="field" id="field-location">
+            <label for="filter-location">Location</label>
+            <div class="combo"><input type="text" id="filter-location" placeholder="All locations"></div>
+        </div>
+        <div class="field" id="field-year">
+            <label for="filter-year">Year</label>
+            <div class="combo"><input type="text" id="filter-year" placeholder="All years"></div>
+        </div>
+        <div class="field" id="field-from">
+            <label for="filter-from">From</label>
+            <div class="date">
+                <input type="text" id="filter-from" placeholder="dd/mm/yyyy" autocomplete="off">
+                <button type="button" id="filter-from-button" aria-label="Choose the start date">{% include "_calendar_icon.html" %}</button>
+                <input type="date" id="filter-from-picker" class="picker" tabindex="-1" aria-hidden="true">
+            </div>
+        </div>
+        <div class="field" id="field-to">
+            <label for="filter-to">To</label>
+            <div class="date">
+                <input type="text" id="filter-to" placeholder="dd/mm/yyyy" autocomplete="off">
+                <button type="button" id="filter-to-button" aria-label="Choose the end date">{% include "_calendar_icon.html" %}</button>
+                <input type="date" id="filter-to-picker" class="picker" tabindex="-1" aria-hidden="true">
+            </div>
+        </div>
+        <button type="button" id="filter-reset" class="button plain" title="Clear filters" aria-label="Clear filters" hidden>Clear</button>
+    </form>
+    <p id="result-count" class="muted" role="status"></p>
+    {% block data %}{% endblock %}
+</div>
+{% endblock %}

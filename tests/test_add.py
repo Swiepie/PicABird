@@ -4,8 +4,8 @@ import io
 import pytest
 from helpers import load, read, save, scene
 
-from pickabird import recognise
-from pickabird.recognise import square_around
+from picabird import recognise
+from picabird.recognise import square_around
 
 
 def upload(client, seed=5, name="IMG_1.jpg"):
@@ -49,7 +49,7 @@ def test_box_at_review_counts_for_the_whole_series(env, monkeypatch):
     monkeypatch.setattr(recognise, "pending", lambda _: [])
     monkeypatch.setattr(recognise, "embed", lambda path: b"heel")
     monkeypatch.setattr(recognise, "embed_area", lambda path, area: b"broken")
-    monkeypatch.setattr("pickabird.match._with_recognition", lambda *_: [])
+    monkeypatch.setattr("picabird.match._with_recognition", lambda *_: [])
     monkeypatch.setattr(recognise, "probabilities", asked.append)
     first, second = [row[0] for row in db.execute("SELECT id FROM photos ORDER BY id")]
     box = {"x": ".1", "y": ".2", "w": ".3", "h": ".4", "photo": [first, second]}
@@ -69,7 +69,7 @@ def test_only_the_area_is_recognised(env, monkeypatch):
     seen = []
     monkeypatch.setattr(recognise, "available", lambda: True)
     monkeypatch.setattr(recognise, "embed_area", lambda path, area: seen.append(area) or b"broken")
-    monkeypatch.setattr("pickabird.match.suggest", lambda *_, **__: [])
+    monkeypatch.setattr("picabird.match.suggest", lambda *_, **__: [])
     assert client.post(url + "/recognise", data={"x": ".1", "y": ".2", "w": ".3", "h": ".4"}).status_code == 200
     assert seen == [(0.1, 0.2, 0.3, 0.4)]
     assert db.execute("SELECT embedding FROM photos").fetchone()[0] == b"broken"

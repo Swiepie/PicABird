@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Data{% endblock %}
+{% block content %}
+<div class="heading">
+<h1>Data</h1>
+<div id="job" class="message{{ ' error' if job.error }}" data-running="{{ job.running|tojson }}" data-url="{{ url_for('data.job_state') }}"{% if not job.running and not job.message %} hidden{% endif %}>
+    <span id="job-text">{{ job.message or job.title }}</span>
+    <progress id="job-bar"{% if not job.running %} hidden{% endif %}></progress>
+</div>
+</div>
+<dl class="stats">
+    <div><dt>Species</dt><dd>{{ counts.species }}</dd></div>
+    <div><dt>Sightings</dt><dd>{{ counts.sightings }}</dd></div>
+    <div><dt>Photos</dt><dd>{{ counts.photos }}</dd></div>
+    <div><dt>With a bird</dt><dd>{{ counts.named }}</dd></div>
+</dl>
+
+<div class="two">
+<section class="surface">
+    <h2>1. Export from waarnemingen.be or observation.org</h2>
+    <form method="post" action="{{ url_for('data.import_export') }}" enctype="multipart/form-data" class="row">
+        <label>CSV <input type="file" name="csv" accept=".csv"></label>
+        <label>KML (photo links) <input type="file" name="kml" accept=".kml"></label>
+        <button class="button">Load</button>
+    </form>
+    {% if originals %}<p class="muted">Saved: {{ originals|join(", ") }}.</p>{% endif %}
+</section>
+
+<section class="surface">
+    <h2>2. Photos on your computer</h2>
+    {% for path in folders %}
+    <form method="post" action="{{ url_for('data.remove_folder') }}"><input type="hidden" name="path" value="{{ path }}"><span class="path">{{ path }}</span> <button class="link">Remove</button></form>
+    {% endfor %}
+    <form method="post" action="{{ url_for('data.add_folder') }}" class="row">
+        {% if picker %}<button class="button plain" name="pick" value="1">Choose folder</button>{% endif %}
+        <label>{{ "Or paste the folder path" if picker else "Folder path" }} <input name="path" class="wide"></label>
+        <button class="button plain">Add folder</button>
+    </form>
+    <form method="post" action="{{ url_for('data.start_scan') }}"><button class="button"{% if not folders or job.running %} disabled{% endif %}>Scan for photos</button></form>
+</section>
+
+<section id="online" class="surface" data-url="{{ url_for('data.download_state') }}" data-running="{{ download.running|tojson }}">
+    <h2>3. Your online photos</h2>
+    {% if download.total %}
+    <p><span id="online-done">{{ download.done }}</span> of {{ download.total }} downloaded.
+        <progress id="online-bar" value="{{ download.done }}" max="{{ download.total }}"></progress></p>
+    <p id="online-problem" class="muted">{{ download.problem }}</p>
+    {% if download.running %}<form method="post" action="{{ url_for('data.switch_download') }}"><button class="button plain" name="action" value="off">Pause</button></form>
+    {% elif download.done < download.total %}<form method="post" action="{{ url_for('data.switch_download') }}"><button class="button" name="action" value="on">{{ "Try again" if download.problem else "Continue downloading" }}</button></form>{% endif %}
+    {% elif not download.removed %}<p class="muted">Load your KML first.</p>{% endif %}
+    {% if download.removed %}<form method="post" action="{{ url_for('data.restore_online') }}">{{ download.removed }} deleted. <button class="link">Restore</button></form>{% endif %}
+</section>
+
+<section class="surface">
+    <h2>Folders “birds”, “skipped” and “set aside”</h2>
+    {% if organising %}
+    <p>Your photos are moved into these folders automatically, inside your photo folder.</p>
+    <form method="post" action="{{ url_for('data.start_organise') }}" class="row">
+        {% if unsorted %}<button class="button" name="action" value="on"{% if job.running %} disabled{% endif %}>Move now ({{ unsorted }})</button>{% endif %}
+        <button class="button plain" name="action" value="off"{% if job.running %} disabled{% endif %}>Turn off and put everything back</button>
+    </form>
+    {% else %}
+    <p>Off: your photos stay where they are.</p>
+    <form method="post" action="{{ url_for('data.start_organise') }}"><button class="button plain" name="action" value="on"{% if job.running %} disabled{% endif %}>Turn on and move photos</button></form>
+    {% endif %}
+</section>
+
+<section class="surface">
+    <h2>Export photos</h2>
+    <form method="post" action="{{ url_for('data.export_photos') }}" class="row">
+        <button class="button" name="what" value="all"{% if job.running %} disabled{% endif %}>All photos</button>
+        <button class="button plain" name="what" value="good"{% if job.running %} disabled{% endif %}>Good photos only</button>
+        <button class="button plain" name="what" value="hearts"{% if job.running %} disabled{% endif %}>Hearts only</button>
+    </form>
+</section>
+
+<section class="surface whole">
+    <h2>Move to another computer</h2>
+    <p>Put the downloaded file on a USB stick, together with your “birds” folder.</p>
+    {% if not originals and counts.sightings %}<p class="muted">Your CSV and KML are not included yet. Load them again above to add them.</p>{% endif %}
+    {% if picker %}<form method="post" action="{{ url_for('data.save_download') }}"><button class="button">Download everything</button></form>
+    {% else %}<p><a class="button" href="{{ url_for('data.download') }}" download>Download everything</a></p>{% endif %}
+    <form method="post" action="{{ url_for('data.load_download') }}" enctype="multipart/form-data" class="row">
+        <label>On the other computer: choose the zip file <input type="file" name="zip" accept=".zip"></label>
+        <button class="button plain">Load</button>
+    </form>
+    <p class="muted">If the two differ, the zip file wins. Nothing is deleted.</p>
+</section>
+
+<section class="surface">
+    <h2>Camera clock</h2>
+    <form method="post" action="{{ url_for('data.clock') }}" class="row">
+        <label>Minutes ahead (negative if behind) <input type="number" name="offset" value="{{ offset }}" class="short"></label>
+        <button class="button plain">Save</button>
+    </form>
+</section>
+</div>
+<p class="muted path">Your database is in {{ data }}.
+    {% if recognising %}Bird recognition: <a href="https://huggingface.co/birder-project/rope_vit_reg4_b14_capi-intermediate-eu-common" target="_blank" rel="noopener noreferrer">Birder</a> (Apache 2.0).
+    {% else %}Bird recognition is not available on this computer.{% endif %}</p>
+{% endblock %}

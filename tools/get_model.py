@@ -1,4 +1,4 @@
-"""Fetches the recognition model and puts it in pickabird/model. Needed once.
+"""Fetches the recognition model and puts it in picabird/model. Needed once.
 
 Birder publishes the weights as a 346 MB PyTorch file. Here we turn that directly into the compact
 90 MB version, without needing PyTorch. How the network itself is built is described in tools/model.
@@ -23,7 +23,7 @@ URL = f"https://huggingface.co/birder-project/{NAME}/resolve/{COMMIT}/{NAME}.pt"
 SOURCE_SHA = "5f9529dbb354ac755ee7c584fdc9227f469233ca35a09998ddf57afa54199e44"
 WEIGHTS_SHA = "e8229cd775d12093d07df356dfafa5ca7f6eb2e67eff0435ece78249860b7d77"
 
-FOLDER = Path(__file__).parent.parent / "pickabird" / "model"
+FOLDER = Path(__file__).parent.parent / "picabird" / "model"
 HERE = Path(__file__).parent / "model"
 SKELETON, RECIPE, SPECIES = HERE / "birder.onnx", HERE / "recipe.json", HERE / "species.json"
 WEIGHTS = "birder.data"

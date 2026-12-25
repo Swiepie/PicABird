@@ -5,7 +5,7 @@ import zipfile
 
 from helpers import load, photo, read, save, scene
 
-from pickabird import desktop, export_photos, keys, match, online
+from picabird import desktop, export_photos, keys, match, online
 
 
 def setup_photos(env):

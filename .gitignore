@@ -9,7 +9,7 @@ __pycache__/
 *.jpg
 *.jpeg
 *.JPG
-PickABird-data/
+PicABird-data/
 
 # Built app
 build/
@@ -17,13 +17,13 @@ dist/
 *.spec
 
 # The number of a built version, see tests.yml
-pickabird/version.json
+picabird/version.json
 
 # From the Python packages, see tools/licenses.py
-pickabird/licences/Python*.txt
+picabird/licences/Python*.txt
 
 # The recognition model, see tools/get_model.py
-pickabird/model/
+picabird/model/
 
 # For frontend/
 node_modules/

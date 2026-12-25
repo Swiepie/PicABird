@@ -1,7 +1,7 @@
 /** What every page with data does: load, filter and draw. */
 import type { Dataset, Sighting } from "../models/types";
 import { applyFilters } from "../stats/filter";
-import { element, formatNumber } from "./dom";
+import { element, formatNumber, sightings } from "./dom";
 import { type HiddenFilter, setupFilters } from "./filters";
 import { followChanges } from "./photo";
 
@@ -30,7 +30,7 @@ export async function startPage({ render, hiddenFilters = [] }: PageOptions): Pr
         element("content").hidden = false;
         const update = (selection: Sighting[]) => {
             element("result-count").textContent =
-                `${formatNumber(selection.length)} of ${formatNumber(dataset.sightings.length)} sightings`;
+                `${formatNumber(selection.length)} of ${sightings(dataset.sightings.length)}`;
             render(dataset, selection);
         };
         const filters = setupFilters(dataset, (next) => update(applyFilters(dataset, next)), hiddenFilters);

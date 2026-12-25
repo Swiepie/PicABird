@@ -5,8 +5,8 @@ import os
 import pytest
 from helpers import load, photo, read, save, scene
 
-from pickabird import organise
-from pickabird.db import set_setting
+from picabird import organise
+from picabird.db import set_setting
 
 
 @pytest.fixture

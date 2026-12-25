@@ -6,7 +6,7 @@ from datetime import datetime
 
 from PIL import Image, ImageDraw, ImageFilter
 
-from pickabird import scan
+from picabird import scan
 
 HEAD = "id,date,time,species name,scientific name,family,species type,species group,number,location,lat,lng,notes,link\n"
 CSV = HEAD + """1,2025-03-02,09:15:00,Merel,Turdus merula,Lijsters,soort,Vogels,2,Testbos,51,4,,https://waarnemingen.be/observation/1/

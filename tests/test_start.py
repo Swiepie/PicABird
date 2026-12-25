@@ -3,8 +3,8 @@ import time
 
 from helpers import load, photo, save, scene
 
-from pickabird import keys
-from pickabird.pages import data as data_page
+from picabird import keys
+from picabird.pages import data as data_page
 
 
 def wait(app):
@@ -27,7 +27,7 @@ def test_new_photos_at_start(env):
     assert 'data-news-url="/data/news"' in client.get("/").text or not app.config["JOB"].news
     wait(app)
     assert client.post("/data/news").json == {
-        "text": "1 new photo read in. You will find it in Review.", "wait": False, "waiting": 1}
+        "text": "1 new photo found. You will find it in Review.", "wait": False, "waiting": 1}
     assert client.post("/data/news").json["text"] == ""
     data_page.read_new_photos(app)
     wait(app)

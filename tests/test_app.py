@@ -7,10 +7,10 @@ import urllib.error
 from helpers import CSV, HEAD, KML, load, photo, read, save, scene
 from PIL import Image, ImageFilter
 
-from pickabird import jobs, match, online
-from pickabird.db import set_setting
-from pickabird.images import distance
-from pickabird.names import in_dutch
+from picabird import jobs, match, online
+from picabird.db import set_setting
+from picabird.images import distance
+from picabird.names import in_dutch
 
 
 def downloader(data, get):
@@ -32,7 +32,7 @@ def stay(db):
 
 def test_import_groups_subspecies_and_repeats_safely(env):
     client, db, *_ = env
-    assert "3 bird sightings and 1 photo links" in load(client).text
+    assert "3 bird sightings and 1 photo link" in load(client).text
     load(client)
     assert [tuple(r) for r in db.execute("SELECT key, name FROM species ORDER BY key")] == [
         ("Anas crecca", "Wintertaling"), ("Buteo buteo", "Buizerd"), ("Turdus merula", "Merel")]

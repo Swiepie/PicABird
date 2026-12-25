@@ -7,7 +7,7 @@ from pathlib import Path
 from packaging.requirements import Requirement
 
 ROOT = Path(__file__).parent.parent
-TARGET = ROOT / "pickabird" / "licences" / "Python and Python packages.txt"
+TARGET = ROOT / "picabird" / "licences" / "Python and Python packages.txt"
 WANTED = re.compile(r"(licen[cs]e|copying|notice|thirdpartynotices)", re.IGNORECASE)
 
 

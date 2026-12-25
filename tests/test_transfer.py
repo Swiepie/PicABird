@@ -6,9 +6,9 @@ import zipfile
 
 from helpers import CSV, KML, load, photo, read, save, scene
 
-from pickabird import desktop, looks, online
-from pickabird.app import create_app
-from pickabird.db import connect, prepare
+from picabird import desktop, looks, online
+from picabird.app import create_app
+from picabird.db import connect, prepare
 
 
 def test_everything_arrives_on_another_computer(env, tmp_path):
@@ -77,7 +77,7 @@ def test_wrong_zip_changes_nothing(env):
     client, db, *_ = env
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
-        archive.writestr("pickabird.json", '{"version": 1, "species": [{"key": "x"}]}')
+        archive.writestr("picabird.json", '{"version": 1, "species": [{"key": "x"}]}')
     for raw in (b"not a zip", buffer.getvalue()):
         page = client.post("/data/load", data={"zip": (io.BytesIO(raw), "v.zip")}, follow_redirects=True)
         assert page.status_code == 200 and "not a usable download" in page.text
@@ -108,6 +108,6 @@ def test_saving_from_the_window(env, tmp_path, monkeypatch):
     target = tmp_path / "my stick.zip"
     monkeypatch.setattr(desktop, "choose_save_path", lambda name: str(target))
     assert "Saved as" in client.post("/data/download", follow_redirects=True).text
-    assert "pickabird.json" in zipfile.ZipFile(target).namelist()
+    assert "picabird.json" in zipfile.ZipFile(target).namelist()
     monkeypatch.setattr(desktop, "choose_save_path", lambda name: "")
     assert client.post("/data/download", follow_redirects=True).status_code == 200

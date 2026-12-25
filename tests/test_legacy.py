@@ -5,16 +5,16 @@ import zipfile
 
 from helpers import load, photo, read, save, scene
 
-from pickabird import db as database
-from pickabird import looks, organise, transfer, trips
-from pickabird.app import create_app
-from pickabird.db import connect, data_dir
+from picabird import db as database
+from picabird import looks, organise, transfer, trips
+from picabird.app import create_app
+from picabird.db import connect, data_dir
 
 
 def test_data_folder_of_before(tmp_path, monkeypatch):
-    monkeypatch.delenv("PICKABIRD_DATA", raising=False)
+    monkeypatch.delenv("PICABIRD_DATA", raising=False)
     monkeypatch.setattr(database.Path, "home", lambda: tmp_path)
-    assert data_dir() == tmp_path / "PickABird-data"
+    assert data_dir() == tmp_path / "PicABird-data"
     (tmp_path / "Vogelfotos-gegevens").mkdir()
     assert data_dir() == tmp_path / "Vogelfotos-gegevens"
 
@@ -38,7 +38,7 @@ def test_database_and_photos_of_before(tmp_path):
         save(scene(2), added, "2025-03-02T09:17:00")
         client.post("/add", data={"photo": (io.BytesIO(added.getvalue()), "b.jpg")})
         assert (data / "eigen-fotos" / "b.jpg").exists()
-    assert {path.name for path in data.iterdir()}.isdisjoint({"pickabird.sqlite", "online-photos", "own-photos"})
+    assert {path.name for path in data.iterdir()}.isdisjoint({"picabird.sqlite", "online-photos", "own-photos"})
 
 
 def test_styling_of_before(tmp_path):
@@ -62,7 +62,7 @@ def test_download_of_before(env):
     packed = io.BytesIO()
     with zipfile.ZipFile(transfer.build(db, data)) as new, zipfile.ZipFile(packed, "w") as old:
         for name in new.namelist():
-            old.writestr(name.replace("pickabird.json", "vogelfotos.json"), new.read(name))
+            old.writestr(name.replace("picabird.json", "vogelfotos.json"), new.read(name))
         picture = io.BytesIO()
         save(scene(3), picture)
         old.writestr("eigen-fotos/c.jpg", picture.getvalue())

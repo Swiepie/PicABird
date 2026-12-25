@@ -1,0 +1,51 @@
+{% macro moment(photo) %}{{ photo.taken|day }}{% if photo.taken %} {{ photo.taken[11:16] }}{% endif %}{% endmacro %}
+
+{# Heart in the corner of a photo; key is "p12" or "o501". #}
+{% macro heart(key, on) %}
+<button type="button" class="heart" data-heart="{{ key }}" aria-pressed="{{ 'true' if on else 'false' }}" aria-label="Heart"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5 4.2 12.7a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z"/></svg></button>
+{% endmacro %}
+
+{# A photo that opens large on a click. #}
+{% macro thumb(photo, caption, sharp=false) %}
+<button type="button" class="thumb" data-large="{{ url_for('photos.image', photo_id=photo.id, large=1) }}" data-caption="{{ caption }}" data-page="{{ url_for('photos.detail', photo_id=photo.id) }}"{% if photo.species_id %} data-good="{{ photo.good }}"{% endif %} aria-label="Enlarge photo: {{ caption }}">
+    <img src="{{ url_for('photos.image', photo_id=photo.id, medium=1) if sharp else url_for('photos.image', photo_id=photo.id) }}" alt="{{ caption }}" width="{{ photo.width }}" height="{{ photo.height }}" loading="lazy">
+</button>
+{{ heart("p" ~ photo.id, photo.heart) }}
+{% endmacro %}
+
+{# A photo that is only online. #}
+{% macro online_thumb(o, caption) %}
+<button type="button" class="thumb" data-large="{{ url_for('photos.online_image', online_id=o.id, large=1) }}" data-caption="{{ caption }}" data-page="{{ o.link }}" data-page-label="View online" aria-label="Enlarge photo: {{ caption }}">
+    {% if o.hash %}<img src="{{ url_for('photos.online_image', online_id=o.id) }}" alt="{{ caption }}" loading="lazy">{% else %}<span class="no-photo">Show online photo</span>{% endif %}
+</button>
+{{ heart("o" ~ o.id, o.heart) }}
+{% endmacro %}
+
+{% macro gallery(photos, name="", select=false) %}
+<ul class="photos" data-gallery>
+    {% for photo in photos %}
+    <li>{% if select %}<input type="checkbox" class="select" name="photo" value="{{ photo.id }}" form="together" autocomplete="off" aria-label="Select">{% endif %}{{ thumb(photo, (name ~ " · " if name else "") ~ moment(photo)) }}
+        <span class="muted">{{ moment(photo) }}{% if photo.missing %} · file not found{% endif %}</span></li>
+    {% endfor %}
+</ul>
+{% endmacro %}
+
+{# Suggestions below each other: the first four, the rest behind a click. #}
+{% macro choice(s, number=0) %}
+<button class="choice {{ s.strength }}" {% if s.species_id %}name="species_id" value="{{ s.species_id }}"{% else %}name="new_species" value="{{ s.number }}"{% endif %}>
+    <strong>{% if number %}<kbd data-key="choose{{ number }}"></kbd> {% endif %}{{ s.name }}</strong> <span class="strength">{{ s.strength }}</span>
+    <span class="reason">{{ s.reason }}</span>
+</button>
+{% endmacro %}
+
+{% macro choices(suggestions) %}
+<div class="choices">
+    {% for s in suggestions[:4] %}{{ choice(s, loop.index) }}{% endfor %}
+    {% if suggestions|length > 4 %}
+    <details>
+        <summary>{{ suggestions|length - 4 }} less likely</summary>
+        <div class="choices">{% for s in suggestions[4:] %}{{ choice(s) }}{% endfor %}</div>
+    </details>
+    {% endif %}
+</div>
+{% endmacro %}

@@ -40,4 +40,4 @@ def test_every_page_opens(env):
     merel = db.execute("SELECT id FROM species WHERE name='Merel'").fetchone()[0]
     assert client.get("/species/find?s=Turdus+merula").location == f"/species/{merel}"
     page = client.get(f"/species/{merel}").text
-    assert "mostly in" in page and "/location?g=Testbos" in page
+    assert "1</strong> sighting, on 2/3/2025, in" in page and "/location?g=Testbos" in page

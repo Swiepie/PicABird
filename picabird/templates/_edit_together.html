@@ -1,0 +1,16 @@
+{# Bar to edit several photos at once; belongs with gallery(..., select=true) and _select.html.
+   actions: "few" without what belongs to one species, "aside" for Set aside. #}
+<form id="together" method="post" action="{{ url_for('photos.edit_together') }}" class="bar-bottom" data-keep-url="{{ url_for('cleanup.keep') if actions != 'aside' }}" data-trash="{{ trash }}" hidden>
+    <strong class="chosen"><span id="together-count">0</span> selected</strong>
+    {% if not actions %}
+    <input name="species" list="species-names" autocomplete="off" placeholder="Another bird" aria-label="Another bird">
+    <button class="button" name="action" value="move">Move</button>
+    <button class="button plain" name="action" value="good">Good photo</button>
+    <button class="button plain" name="action" value="not-good">Not a good photo</button>
+    <button class="button plain" name="action" value="reset">Back to Review</button>
+    {% endif %}
+    {% if actions == "aside" %}<button class="button" formaction="{{ url_for('cleanup.bring_back') }}">Bring back</button>{% endif %}
+    <button type="button" class="button plain" data-compare>Compare</button>
+    {% if actions != "aside" %}<button class="button{{ ' plain' if not actions }}" formaction="{{ url_for('data.export_photos') }}">Export</button>{% endif %}
+    <button class="button danger" formaction="{{ url_for('cleanup.delete') }}" data-delete>Delete</button>
+</form>

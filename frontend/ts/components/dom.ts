@@ -20,6 +20,9 @@ export function h<K extends keyof HTMLElementTagNameMap>(
 
 export const formatNumber = (value: number): string => value.toLocaleString("en-GB");
 
+/** "1 sighting", "2 sightings". */
+export const sightings = (count: number): string => `${formatNumber(count)} ${count === 1 ? "sighting" : "sightings"}`;
+
 /** "2025-03-02" becomes "2 Mar 2025". */
 export function formatDate(iso: string): string {
     return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });

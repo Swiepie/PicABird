@@ -8,19 +8,19 @@ from pathlib import Path
 
 from waitress import create_server
 
-from pickabird import desktop, single, update
-from pickabird.app import create_app
-from pickabird.db import connect, data_dir
-from pickabird.pages import data
+from picabird import desktop, single, update
+from picabird.app import create_app
+from picabird.db import connect, data_dir
+from picabird.pages import data
 
 # Not 5000: macOS itself uses that port, and so does the Observation visualiser.
-PORT = int(os.environ.get("PICKABIRD_PORT", "5050"))
+PORT = int(os.environ.get("PICABIRD_PORT", "5050"))
 URL = f"http://127.0.0.1:{PORT}/"
 
 
 def show(url: str) -> bool:
     """True if there was a window and it has been closed."""
-    if desktop.available() and "PICKABIRD_BROWSER" not in os.environ:
+    if desktop.available() and "PICABIRD_BROWSER" not in os.environ:
         if desktop.show_window(url, data_dir()):
             return True
     desktop.mode = "browser"
@@ -45,7 +45,7 @@ def main() -> None:
     if update.possible():
         threading.Thread(target=update.clean_up, args=[data_dir()], daemon=True).start()
     if not show(f"{URL}settings#version" if updated else URL):
-        print(f"PickABird is running at {URL}\nLeave this window open. Close it to stop.")
+        print(f"PicABird is running at {URL}\nLeave this window open. Close it to stop.")
         running.join()
 
 

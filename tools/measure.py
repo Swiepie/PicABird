@@ -12,7 +12,7 @@ import urllib.request
 
 import numpy as np
 
-from pickabird import recognise
+from picabird import recognise
 
 SPECIES = """Turdus merula;Turdus philomelos;Turdus iliacus;Turdus pilaris;Erithacus rubecula;Parus major
 Cyanistes caeruleus;Periparus ater;Poecile montanus;Poecile palustris;Aegithalos caudatus;Sitta europaea;Certhia brachydactyla
@@ -32,7 +32,7 @@ PER_SPECIES = 4
 
 
 def get(url: str) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": "pickabird/1.0"})
+    request = urllib.request.Request(url, headers={"User-Agent": "picabird/1.0"})
     with urllib.request.urlopen(request, timeout=30) as response:
         return response.read()
 

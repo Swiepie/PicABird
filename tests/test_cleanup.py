@@ -9,9 +9,9 @@ import pytest
 from helpers import load, read, save, scene
 from PIL import Image
 
-from pickabird import export_photos, match, online, similar, trash
-from pickabird.app import create_app
-from pickabird.db import connect
+from picabird import export_photos, match, online, similar, trash
+from picabird.app import create_app
+from picabird.db import connect
 
 
 @pytest.fixture
@@ -292,7 +292,7 @@ def test_older_history_and_database(birds):
 
 def test_upgrade(tmp_path):
     create_app(tmp_path)
-    db = sqlite3.connect(tmp_path / "pickabird.sqlite")
+    db = sqlite3.connect(tmp_path / "picabird.sqlite")
     db.executescript("DROP VIEW kept; DROP VIEW only_online; ALTER TABLE photos DROP COLUMN settled;"
                      "ALTER TABLE photos DROP COLUMN trashed; ALTER TABLE online_photos DROP COLUMN removed;"
                      "PRAGMA user_version = 7;")
