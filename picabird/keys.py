@@ -24,6 +24,7 @@ ACTIONS = {
     "info": ("Details of the large photo", "i"),
     "full": ("Large photo in full screen", "f"),
     "undo": ("Undo", "Mod+z"),
+    "back": ("Back", "Escape"),
 }
 COMBINATION = re.compile(r"(Mod\+)?(Shift\+)?(\S|[A-Z][A-Za-z0-9]{1,14})")
 
