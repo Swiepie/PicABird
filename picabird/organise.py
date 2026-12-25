@@ -16,6 +16,7 @@ from pathlib import Path
 
 from . import legacy
 from .db import setting
+from .language import tr, trn
 from .scan import file_sha
 
 FOLDER = "birds"
@@ -34,9 +35,10 @@ class Result:
     def text(self) -> str:
         parts = []
         if self.moved:
-            parts.append(f"{self.moved} photo{'' if self.moved == 1 else 's'} moved.")
+            parts.append(trn(self.moved, "{count} photo moved.", "{count} photos moved."))
         if self.problems:
-            parts.append(f"{len(self.problems)} not moved: " + "; ".join(self.problems[:3]) + ".")
+            parts.append(tr("{count} not moved: {problems}.", count=len(self.problems),
+                            problems="; ".join(self.problems[:3])))
         return " ".join(parts)
 
 
@@ -70,6 +72,12 @@ def _inside(root: Path, name: str) -> Path:
     return root if root.name.lower() in (name, legacy.OLD[name]) else legacy.inside(root, name)
 
 
+def names(db: sqlite3.Connection) -> dict[str, str]:
+    """What the folders are called in your first photo folder: whoever had them before keeps the old names."""
+    root = next((root for root in _roots(db) if root.is_dir()), None)
+    return {name: _inside(root, name).name if root else name for name in (FOLDER, *OTHER.values())}
+
+
 def claim(folder: Path, stem: str, suffix: str) -> Path:
     """Creates an empty file with a free name. This way nothing can be overwritten."""
     number = 1
@@ -86,7 +94,7 @@ def _rename(db: sqlite3.Connection, photo: sqlite3.Row, folder: Path, stem: str,
     source = Path(photo["path"])
     stat = source.stat()
     if (stat.st_mtime, stat.st_size) != (photo["mtime"], photo["size"]):
-        raise OSError("changed in the meantime, read your photos in again first")
+        raise OSError(tr("changed in the meantime, read your photos in again first"))
     folder.mkdir(parents=True, exist_ok=True)
     target = claim(folder, stem, suffix)
     try:
@@ -109,7 +117,7 @@ def _move(source: Path, target: Path, sha: str) -> None:
             raise
         shutil.copy2(source, target)
         if file_sha(target) != sha:
-            raise OSError("the copy is not right") from error
+            raise OSError(tr("the copy is not right")) from error
         source.unlink()
 
 

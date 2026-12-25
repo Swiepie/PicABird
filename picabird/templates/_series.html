@@ -7,33 +7,33 @@
     <ul class="photos big" data-gallery>
         {% for p in group.photos %}
         <li class="pick" data-drawable>
-            <label class="tick"><input type="checkbox" class="select" name="photo" value="{{ p.id }}" checked autocomplete="off" aria-label="Photo {{ loop.index }}"></label>
+            <label class="tick"><input type="checkbox" class="select" name="photo" value="{{ p.id }}" checked autocomplete="off" aria-label="{{ tr("Photo {number}", number=loop.index) }}"></label>
             {{ thumb(p, moment(p), sharp=true) }}
             <div class="links">
-                <a href="{{ url_for('photos.detail', photo_id=p.id) }}">Compare</a>
-                {% if recognising %}<button type="button" class="link" data-draw="{{ url_for('add.look', photo_id=p.id) }}" data-area="{{ p.area or '' }}">Draw a box</button>{% endif %}
-                {% if p.good %}<span class="star">★ Best</span>{% endif %}
+                <a href="{{ url_for('photos.detail', photo_id=p.id) }}">{{ tr("Compare") }}</a>
+                {% if recognising %}<button type="button" class="link" data-draw="{{ url_for('add.look', photo_id=p.id) }}" data-area="{{ p.area or '' }}">{{ tr("Draw a box") }}</button>{% endif %}
+                {% if p.good %}<span class="star">★ {{ tr("Best") }}</span>{% endif %}
             </div>
         </li>
         {% endfor %}
     </ul>
     <div class="panel">
-        <h2>{{ moment(group.photos[0]) }} <span class="muted">{{ group.photos|length }} photo{{ "" if group.photos|length == 1 else "s" }}</span></h2>
+        <h2>{{ moment(group.photos[0]) }} <span class="muted">{{ trn(group.photos|length, "{count} photo", "{count} photos") }}</span></h2>
         {% if group.photos|length > 1 %}
-        <p class="picked"><span data-flip-count>{{ group.photos|length }} of {{ group.photos|length }} selected</span> <button type="button" class="button plain" data-flip-all>Select none</button></p>
+        <p class="picked"><span data-flip-count>{{ tr("{count} of {total} selected", count=group.photos|length, total=group.photos|length) }}</span> <button type="button" class="button plain" data-flip-all>{{ tr("Select none") }}</button></p>
         {% endif %}
         <div data-suggestions>
         {{ choices(group.suggestions) }}
-        {% if not group.suggestions %}<p class="muted">{{ "No sightings on this day." if group.photos[0].taken else "This photo has no date." }}</p>{% endif %}
+        {% if not group.suggestions %}<p class="muted">{{ tr("No sightings on this day.") if group.photos[0].taken else tr("This photo has no date.") }}</p>{% endif %}
         </div>
         <div class="row">
-            <label>Another bird <input name="species" list="species-names" autocomplete="off"></label>
-            <button class="button">Choose</button>
+            <label>{{ tr("Another bird") }} <input name="species" list="species-names" autocomplete="off"></label>
+            <button class="button">{{ tr("Choose") }}</button>
         </div>
-        {% if uploaded %}<label class="check"><input type="checkbox" name="good" checked> Good photos</label>{% endif %}
+        {% if uploaded %}<label class="check"><input type="checkbox" name="good" checked> {{ tr("Good photos") }}</label>{% endif %}
         <div class="row">
-            <button class="button plain" name="skip">No bird</button>
-            {% if group.photos|length > 1 and not uploaded %}<a class="button plain" data-best href="{{ url_for('photos.best', photo_id=group.photos[0].id) }}">Choose best photo</a>{% endif %}
+            <button class="button plain" name="skip">{{ tr("No bird") }}</button>
+            {% if group.photos|length > 1 and not uploaded %}<a class="button plain" data-best href="{{ url_for('photos.best', photo_id=group.photos[0].id) }}">{{ tr("Choose best photo") }}</a>{% endif %}
         </div>
     </div>
 </form>

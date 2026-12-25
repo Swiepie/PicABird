@@ -2,6 +2,7 @@
  * Line with the total number of species per month, with the new species of the
  * chosen month below it. Choose a month with the mouse, a tap or the arrow keys.
  */
+import { tr } from "../language";
 import type { GrowthMonth } from "../stats/overview";
 import { formatMonth, formatNumber, h, speciesLink } from "./dom";
 
@@ -50,8 +51,8 @@ export function growthChart(container: HTMLElement): (months: GrowthMonth[]) => 
             for (const name of names) node.setAttribute(name, String(x(selected)));
         }
         marker.setAttribute("cy", String(y(total)));
-        const count = added.length === 0 ? "no new species" : `${formatNumber(added.length)} new`;
-        const sum = `${formatNumber(total)} species in total`;
+        const count = added.length === 0 ? tr("no new species") : tr("{count} new", { count: formatNumber(added.length) });
+        const sum = tr("{count} species in total", { count: formatNumber(total) }, total === 1 ? "one" : "");
         caption.textContent = `${formatMonth(month)}: ${sum}, ${count}`;
         plot.querySelector("svg")?.setAttribute("aria-valuenow", String(selected));
         plot.querySelector("svg")?.setAttribute("aria-valuetext", caption.textContent);
@@ -71,7 +72,7 @@ export function growthChart(container: HTMLElement): (months: GrowthMonth[]) => 
             height: HEIGHT,
             tabindex: 0,
             role: "slider",
-            "aria-label": "Number of species per month; choose a month with the arrow keys",
+            "aria-label": tr("Number of species per month; choose a month with the arrow keys"),
             "aria-valuemin": 0,
             "aria-valuemax": months.length - 1,
         });

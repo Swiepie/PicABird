@@ -1,4 +1,5 @@
 /** A table you can sort by every column, with rows that expand. */
+import { tr } from "../language";
 import { h } from "./dom";
 
 const DURATION = 200;
@@ -100,7 +101,7 @@ export function renderTable<T>(container: HTMLElement, options: TableOptions<T>)
         if (parts.length > 0) {
             toggle = h(
                 "button",
-                { type: "button", class: "toggle", "data-name": name, "aria-expanded": String(isOpen), "aria-label": `Sub-areas of ${name}` },
+                { type: "button", class: "toggle", "data-name": name, "aria-expanded": String(isOpen), "aria-label": tr("Sub-areas of {area}", { area: name }) },
                 isOpen ? "−" : "+",
             );
             toggle.addEventListener("click", async () => {

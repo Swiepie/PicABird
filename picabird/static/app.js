@@ -67,7 +67,7 @@ if (back && /^\/photo\/\d+$/.test(location.pathname)) {
     const origin = sessionStorage.getItem("photo-from");
     if (origin) {
         back.href = origin;
-        back.title = origin.startsWith("/photos") ? "Back to Photos" : "Back to Hearts";
+        back.title = origin.startsWith("/photos") ? tr("Back to {page}", { page: tr("Photos") }) : tr("Back to {page}", { page: tr("Hearts") });
         back.setAttribute("aria-label", back.title);
     }
 }
@@ -82,11 +82,11 @@ if (online?.dataset.running === "true") {
         document.getElementById("online-done").textContent = state.done;
         if (state.running) return;
         clearInterval(timer);
-        document.getElementById("online-problem").textContent = state.problem || "Done.";
+        document.getElementById("online-problem").textContent = state.problem || tr("Done.");
         const button = online.querySelector("button");
         // Stopped before everything was in? Then you can try again right away.
         if (state.done === state.total) button.remove();
-        else Object.assign(button, { value: "on", textContent: "Try again", className: "button" });
+        else Object.assign(button, { value: "on", textContent: tr("Try again"), className: "button" });
     }, 2000);
 }
 
@@ -107,10 +107,10 @@ if (job?.dataset.running === "true") {
                 bar.max = state.total;
                 bar.value = state.done;
             }
-            text.textContent = state.total ? `${state.title}: ${state.done} of ${state.total}` : `${state.title}…`;
+            text.textContent = state.total ? tr("{task}: {number} of {total}", { task: state.title, number: state.done, total: state.total }) : `${state.title}…`;
         } catch {
             clearInterval(timer);
-            text.textContent = "The app has stopped. Start it again.";
+            text.textContent = tr("The app has stopped. Start it again.");
         }
     }, 700);
 }
@@ -166,7 +166,7 @@ function toast(messages) {
             const button = document.createElement("button");
             button.type = "button";
             button.className = "link";
-            button.textContent = `Undo (${keyLabel(shortcuts.undo)})`;
+            button.textContent = `${tr("Undo")} (${keyLabel(shortcuts.undo)})`;
             button.addEventListener("click", undo);
             line.append(" ", button);
         }
@@ -197,7 +197,7 @@ async function undo() {
         else if (url && /^\/(review|add)/.test(location.pathname)) location.href = url;
         else location.reload();
     } catch {
-        toast([["error", "Could not undo that."]]);
+        toast([["error", tr("Could not undo that.")]]);
     } finally {
         undoing = false;
     }
@@ -248,7 +248,7 @@ async function toggleHeart(button) {
         if (!response.ok) throw new Error(response.status);
     } catch {
         showHeart(key, !on);
-        toast([["error", "The heart could not be saved."]]);
+        toast([["error", tr("The heart could not be saved.")]]);
     }
 }
 

@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% from "_macros.html" import thumb, moment %}
-{% block title %}Sure suggestions{% endblock %}
+{% block title %}{{ tr("Sure suggestions") }}{% endblock %}
 {% block content %}
 <div class="heading">
-    {% with to = url_for('review.index'), label = "Review" %}{% include "_back.html" %}{% endwith %}
-    <h1>Sure suggestions</h1>
+    {% with to = url_for('review.index'), label = tr("Review") %}{% include "_back.html" %}{% endwith %}
+    <h1>{{ tr("Sure suggestions") }}</h1>
 </div>
 {% if groups %}
-<p>Untick anything that is wrong.</p>
+<p>{{ tr("Untick anything that is wrong.") }}</p>
 <form method="post" data-flip>
     <ul class="photos sure">
         {% for group in groups %}
@@ -18,13 +18,13 @@
             <label class="tick"><input type="checkbox" class="select" name="ok" value="{{ value }}" checked autocomplete="off" aria-label="{{ found.name }}"></label>
             {% for p in group.photos %}{% if loop.first %}{{ thumb(p, found.name ~ " " ~ moment(p), sharp=true) }}{% else %}<div class="visually-hidden">{{ thumb(p, found.name ~ " " ~ moment(p)) }}</div>{% endif %}{% endfor %}
             <strong>{{ found.name }}</strong>
-            <span class="muted">{{ moment(group.photos[0]) }} · {{ group.photos|length }} photo{{ "" if group.photos|length == 1 else "s" }}<br>{{ found.reason }}</span>
+            <span class="muted">{{ moment(group.photos[0]) }} · {{ trn(group.photos|length, "{count} photo", "{count} photos") }}<br>{{ found.reason }}</span>
         </li>
         {% endfor %}
     </ul>
-    <div class="bar-bottom"><span data-flip-count>{{ groups|length }} of {{ groups|length }} selected</span> <button type="button" class="button plain" data-flip-all>Select none</button> <button class="button last">Approve selected</button></div>
+    <div class="bar-bottom"><span data-flip-count>{{ tr("{count} of {total} selected", count=groups|length, total=groups|length) }}</span> <button type="button" class="button plain" data-flip-all>{{ tr("Select none") }}</button> <button class="button last">{{ tr("Approve selected") }}</button></div>
 </form>
 {% else %}
-<p class="muted">No sure suggestions.</p>
+<p class="muted">{{ tr("No sure suggestions.") }}</p>
 {% endif %}
 {% endblock %}

@@ -1,4 +1,5 @@
 /** A text field with suggestions: type a bit and choose from what is left. */
+import { tr } from "../language";
 import { h } from "./dom";
 
 export interface Choice {
@@ -76,7 +77,7 @@ export class Combobox {
                 return item;
             }),
         );
-        if (this.shown.length === 0) this.list.append(h("li", { class: "empty" }, "Nothing found"));
+        if (this.shown.length === 0) this.list.append(h("li", { class: "empty" }, tr("Nothing found")));
         this.list.hidden = false;
         this.input.setAttribute("aria-expanded", "true");
         this.highlight(this.active);

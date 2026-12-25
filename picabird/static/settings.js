@@ -38,9 +38,9 @@ async function save() {
                 line.hidden = !line.textContent;
             }
         }
-        status.textContent = "Saved.";
+        status.textContent = tr("Saved.");
     } catch {
-        status.textContent = "Saving failed. Restart the app.";
+        status.textContent = tr("Saving failed. Restart the app.");
     } finally {
         saving = false;
     }
@@ -124,7 +124,7 @@ async function saveKeys(name, key) {
     keyStatus.hidden = !taken;
     if (taken) {
         const label = keyList.querySelector(`[data-set-key="${taken}"]`).closest("li").querySelector(".name").textContent;
-        keyStatus.textContent = `${keyLabel(key)} is already used for: ${label.toLowerCase()}.`;
+        keyStatus.textContent = tr("{key} is already used for: {action}.", { key: keyLabel(key), action: label.toLowerCase() });
         return;
     }
     const response = await fetch(keyList.dataset.url, {
@@ -151,7 +151,7 @@ keyList.addEventListener("click", (event) => {
     if (!set) return;
     recording = set;
     set.classList.add("recording");
-    set.querySelector("[data-key]").textContent = "Press a key";
+    set.querySelector("[data-key]").textContent = tr("Press a key");
 });
 
 // Here first, so that Ctrl+Z does not undo anything while choosing.

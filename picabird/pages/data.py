@@ -10,6 +10,7 @@ from werkzeug.utils import secure_filename
 from .. import desktop, exports, match, online, organise, recognise, scan, transfer
 from .. import export_photos as exporter
 from ..db import connect, set_setting, setting
+from ..language import tr, trn
 from ..web import data_folder, downloader, go_back, job, plural
 
 bp = Blueprint("data", __name__, url_prefix="/data")
@@ -21,7 +22,7 @@ def _back():
 
 def _start(title: str, work):
     if not job().start(title, work):
-        flash("A task is already running.", "error")
+        flash(tr("A task is already running."), "error")
     return _back()
 
 
@@ -39,7 +40,7 @@ def index():
         "data.html", counts=counts, folders=_folders(), download=_download_state(), job=job().state,
         picker=desktop.has_window(), data=data_folder(), offset=setting(g.db, "clock_offset", "0"),
         recognising=recognise.available(), organising=organise.enabled(g.db),
-        unsorted=organise.waiting(g.db, data_folder()),
+        unsorted=organise.waiting(g.db, data_folder()), names=organise.names(g.db),
         originals=sorted(path.name for path in (data_folder() / "export").iterdir()))
 
 
@@ -80,17 +81,17 @@ def restore_online():
 def import_export():
     parts, files = [], []
     try:
-        for field, read, label in (("csv", exports.import_csv, "bird sighting"),
-                                   ("kml", exports.import_kml, "photo link")):
+        for field, read, label in (
+                ("csv", exports.import_csv, lambda count: trn(count, "{count} bird sighting", "{count} bird sightings")),
+                ("kml", exports.import_kml, lambda count: trn(count, "{count} photo link", "{count} photo links"))):
             upload = request.files.get(field)
             if upload and upload.filename:
                 raw = upload.read()
-                count = read(g.db, raw)
-                parts.append(f"{count} {label}{'' if count == 1 else 's'}")
+                parts.append(label(read(g.db, raw)))
                 stem = secure_filename(upload.filename).rsplit(".", 1)[0] or "export"
                 files.append((f"{stem}.{field}", raw))
         if not parts:
-            raise exports.ImportFailed("Choose a file first.")
+            raise exports.ImportFailed(tr("Choose a file first."))
     except exports.ImportFailed as error:
         g.db.rollback()
         flash(str(error), "error")
@@ -99,7 +100,7 @@ def import_export():
     for name, raw in files:  # kept for the download
         (data_folder() / "export" / name).write_bytes(raw)
     downloader().start(g.db)
-    flash(" and ".join(parts) + " loaded.")
+    flash(tr("{what} loaded.", what=tr(" and ").join(parts)))
     return _back()
 
 
@@ -110,7 +111,7 @@ def add_folder():
         try:
             path = desktop.choose_folder()
         except Exception:
-            flash("The dialog did not open. Paste the path of your folder in the field.", "error")
+            flash(tr("The dialog did not open. Paste the path of your folder in the field."), "error")
             return _back()
     if path:
         folder = Path(path).expanduser()
@@ -118,7 +119,7 @@ def add_folder():
             g.db.execute("INSERT OR IGNORE INTO folders VALUES (?)", [str(folder)])
             g.db.commit()
         else:
-            flash(f"The folder “{path}” does not exist.", "error")
+            flash(tr("The folder “{folder}” does not exist.", folder=path), "error")
     return _back()
 
 
@@ -134,9 +135,9 @@ def clock():
     try:
         set_setting(g.db, "clock_offset", str(int(request.form.get("offset") or 0)))
         g.db.commit()
-        flash("Saved.")
+        flash(tr("Saved."))
     except ValueError:
-        flash("Enter a whole number of minutes.", "error")
+        flash(tr("Enter a whole number of minutes."), "error")
     return _back()
 
 
@@ -148,13 +149,14 @@ def _reader(data: Path, folders: list[str], found=None):
         db.commit()
         if found:
             found(db, result["new"])
-        text = f"{result['total']} photo{'' if result['total'] == 1 else 's'} checked, {result['new']} new."
+        text = trn(result["total"], "{count} photo checked, {new} new.", "{count} photos checked, {new} new.", new=result["new"])
         if linked:
-            text += f" {linked} recognised as your online photo."
+            text += " " + tr("{count} recognised as your online photo.", count=linked)
         if result["failed"]:
-            text += f" {len(result['failed'])} not readable: " + "; ".join(result["failed"][:3]) + "."
+            text += " " + tr("{count} not readable: {problems}.", count=len(result["failed"]),
+                             problems="; ".join(result["failed"][:3]))
         if result["offline"]:
-            text += " Not found: " + ", ".join(result["offline"]) + "."
+            text += " " + tr("Not found: {folders}.", folders=", ".join(result["offline"]))
         text += _recognise(db, progress)
         return f"{text} {organise.tidy(db, data, progress=progress).text()}".strip()
     return work
@@ -173,11 +175,11 @@ def read_new_photos(app) -> None:
             work_on.news = None
             return
         waiting = db.execute("SELECT COUNT(*) FROM photos WHERE status = 'new' AND missing = 0").fetchone()[0]
-        work_on.news = f"{count} new {'photo' if count == 1 else "photos"} found."
+        work_on.news = trn(count, "{count} new photo found.", "{count} new photos found.")
         if waiting:
-            work_on.news += f" You will find {'it' if count == 1 else 'them'} in Review."
+            work_on.news += " " + trn(count, "You will find it in Review.", "You will find them in Review.")
     work_on.news = ""
-    work_on.start("Scanning photos", _reader(folder, folders, found))
+    work_on.start(tr("Scanning photos"), _reader(folder, folders, found))
 
 
 @bp.post("/news")
@@ -194,19 +196,20 @@ def news():
 def start_scan():
     folders, data = _folders(), data_folder()
     if not folders:
-        flash("Add a folder first.", "error")
+        flash(tr("Add a folder first."), "error")
         return _back()
-    return _start("Scanning photos", _reader(data, folders))
+    return _start(tr("Scanning photos"), _reader(data, folders))
 
 
 def _recognise(db, progress) -> str:
     count = recognise.run(db, progress)
-    return f" Bird recognition looked at {plural(count)}." if count else ""
+    return " " + tr("Bird recognition looked at {photos}.", photos=plural(count)) if count else ""
 
 
 @bp.post("/recognise")
 def start_recognise():
-    return _start("Recognising birds", lambda db, progress: _recognise(db, progress).strip() or "Everything had been looked at already.")
+    return _start(tr("Recognising birds"), lambda db, progress: _recognise(db, progress).strip()
+                  or tr("Everything had been looked at already."))
 
 
 @bp.post("/organise")
@@ -218,8 +221,8 @@ def start_organise():
         set_setting(db, "organise", "1" if turn_on else "0")
         db.commit()
         result = organise.tidy(db, data, progress=progress) if turn_on else organise.undo(db, progress)
-        return result.text() or "Everything was in place already."
-    return _start("Moving photos", work)
+        return result.text() or tr("Everything was in place already.")
+    return _start(tr("Moving photos"), work)
 
 
 @bp.post("/photos")
@@ -231,9 +234,9 @@ def export_photos():
     what = what if what in ("all", "good", "hearts") else "chosen"
     items, without = exporter.choose(g.db, data_folder(), what, request.form.get("species_id", type=int), keys)
     back = go_back(url_for("data.index"))
-    missing = f" {plural(without)} {'has' if without == 1 else 'have'} no file yet." if without else ""
+    missing = " " + trn(without, "{count} photo has no file yet.", "{count} photos have no file yet.") if without else ""
     if not items:
-        flash(f"There are no photos to export.{missing}", "error")
+        flash(tr("There are no photos to export.") + missing, "error")
         return back
     if not desktop.has_window():
         return send_file(exporter.to_zip(items), mimetype="application/zip", as_attachment=True,
@@ -241,11 +244,11 @@ def export_photos():
     try:
         folder = desktop.choose_folder()
     except Exception:
-        flash("The dialog did not open.", "error")
+        flash(tr("The dialog did not open."), "error")
         return back
     if not folder:
         return back
-    return _start("Exporting photos", lambda db, progress: exporter.to_folder(items, Path(folder), progress) + missing)
+    return _start(tr("Exporting photos"), lambda db, progress: exporter.to_folder(items, Path(folder), progress) + missing)
 
 
 def _download_name() -> str:
@@ -266,9 +269,9 @@ def save_download():
         try:
             with transfer.build(g.db, data_folder()) as source, open(path, "wb") as target:
                 shutil.copyfileobj(source, target)
-            flash(f"Saved as {path}.")
+            flash(tr("Saved as {path}.", path=path))
         except OSError as error:
-            flash(f"Saving failed: {error.strerror or error}.", "error")
+            flash(tr("Saving failed: {error}.", error=error.strerror or error), "error")
     return _back()
 
 
@@ -276,15 +279,15 @@ def save_download():
 def load_download():
     upload = request.files.get("zip")
     if not upload or not upload.filename:
-        flash("Choose a file first.", "error")
+        flash(tr("Choose a file first."), "error")
     elif job().running:
-        flash("A task is already running.", "error")
+        flash(tr("A task is already running."), "error")
     else:
         try:
             linked = transfer.load(g.db, data_folder(), upload.stream)
             downloader().start(g.db)
-            flash(f"Loaded: {plural(linked)} with a bird. "
-                  "Add your photo folder below and read it in; the photos then get their bird by themselves.")
+            flash(tr("Loaded: {photos} with a bird. Add your photo folder below and read it in; "
+                     "the photos then get their bird by themselves.", photos=plural(linked)))
         except exports.ImportFailed as error:
             g.db.rollback()
             flash(str(error), "error")

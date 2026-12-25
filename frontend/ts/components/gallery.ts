@@ -1,4 +1,5 @@
 /** All photos in the list #photos. An image only loads when it is nearly in view. */
+import { tr } from "../language";
 import type { Photo } from "../models/types";
 import { element, h } from "./dom";
 import { heartButton, type Picture, thumbnail } from "./photo";
@@ -22,7 +23,7 @@ function selectBox({ key }: Photo): HTMLElement {
         value: key.slice(1),
         form: "together",
         autocomplete: "off",
-        "aria-label": "Select",
+        "aria-label": tr("Select"),
     });
 }
 

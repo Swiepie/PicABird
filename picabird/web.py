@@ -9,6 +9,7 @@ from werkzeug.utils import secure_filename
 
 from . import history, legacy, match, organise, recognise, scan
 from .jobs import Job
+from .language import tr, trn
 from .names import in_dutch
 from .online import Downloader
 
@@ -31,11 +32,11 @@ def one(table: str, row_id: int) -> sqlite3.Row:
 
 
 def plural(count: int) -> str:
-    return "1 photo" if count == 1 else f"{count} photos"
+    return trn(count, "{count} photo", "{count} photos")
 
 
 def short_date(value: str | None) -> str:
-    return f"{int(value[8:10])}/{int(value[5:7])}/{value[:4]}" if value else "without a date"
+    return f"{int(value[8:10])}/{int(value[5:7])}/{value[:4]}" if value else tr("without a date")
 
 
 def split_place(place: str) -> tuple[str, str]:
@@ -62,11 +63,11 @@ def chosen_species() -> sqlite3.Row | None:
         return _add_recognised(int(request.form["new_species"]))
     text = request.form.get("species", "").strip()
     if not text:
-        flash("Choose a bird first.", "error")
+        flash(tr("Choose a bird first."), "error")
         return None
     found = find_species(text)
     if not found:
-        flash(f"“{text}” is not in your database yet. Add the species in Species first.", "error")
+        flash(tr("“{name}” is not in your database yet. Add the species in Species first.", name=text), "error")
     return found
 
 

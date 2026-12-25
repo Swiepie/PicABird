@@ -2,6 +2,7 @@
 from flask import Blueprint, flash, g, jsonify, render_template, request, url_for
 
 from .. import history, similar, trash
+from ..language import tr
 from ..web import checked_numbers, checked_photos, data_folder, go_back, one, plural, save_and_tidy, will_change
 from .photos import measured
 
@@ -37,12 +38,12 @@ def keep():
     if "everything" in request.form:
         kept = {photo["id"] for photo in group}
     if not kept & {photo["id"] for photo in group}:
-        flash("Choose at least one photo to keep.", "error")
+        flash(tr("Choose at least one photo to keep."), "error")
         return back
     aside = [photo["id"] for photo in group if photo["id"] not in kept]
     ids = [photo["id"] for photo in group]
-    will_change(ids, f"{plural(len(ids) - len(aside))} kept, {len(aside)} set aside." if aside
-                else f"All {plural(len(ids))} kept.")
+    will_change(ids, tr("{photos} kept, {count} set aside.", photos=plural(len(ids) - len(aside)), count=len(aside)) if aside
+                else tr("All {photos} kept.", photos=plural(len(ids))))
     # Whoever chose from many photos also saw the duplicates.
     seen = similar.DOUBLE | similar.MANY if request.form.get("kind") == str(similar.MANY) else similar.DOUBLE
     g.db.executemany("UPDATE photos SET settled = settled | ? WHERE id = ?", [[seen, i] for i in ids])
@@ -72,13 +73,13 @@ def bring_back():
     photos = [photo for photo in checked_photos() if photo["status"] == "aside" and photo["trashed"] is None]
     ids = [photo["id"] for photo in photos]
     if ids:
-        will_change(ids, f"{plural(len(ids))} brought back.")
+        will_change(ids, tr("{photos} brought back.", photos=plural(len(ids))))
         for photo in photos:
             g.db.execute("UPDATE photos SET status = ? WHERE id = ?",
                          ["confirmed" if photo["species_id"] else "new", photo["id"]])
         save_and_tidy(ids)
     else:
-        flash("Tick at least one photo.", "error")
+        flash(tr("Tick at least one photo."), "error")
     return go_back(url_for("cleanup.aside"))
 
 
@@ -87,14 +88,14 @@ def delete():
     """To the computer's bin. The page has already asked for confirmation."""
     result = trash.remove(g.db, data_folder(), checked_numbers("photo"), checked_numbers("online"))
     if result.done:
-        text = f"{plural(result.done)} moved to the {trash.NAME}."
+        text = tr("{photos} moved to the {bin}.", photos=plural(result.done), bin=tr(trash.NAME))
         # Without photos: undo then says where you can find them.
         history.remember(g.db, [], text)
         g.db.commit()
         flash(text)
     if result.problems:
-        flash(f"{plural(len(result.problems))} not deleted: " + "; ".join(result.problems[:3])
-              + (" and others." if len(result.problems) > 3 else "."), "error")
+        flash(tr("{photos} not deleted: {problems}", photos=plural(len(result.problems)), problems="; ".join(result.problems[:3]))
+              + (" " + tr("and others.") if len(result.problems) > 3 else "."), "error")
     if not result.done and not result.problems:
-        flash("Tick at least one photo.", "error")
+        flash(tr("Tick at least one photo."), "error")
     return go_back(url_for("species.index"))

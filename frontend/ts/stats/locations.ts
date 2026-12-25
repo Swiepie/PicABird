@@ -1,4 +1,5 @@
 /** Comparison between areas and their sub-areas. */
+import { tr } from "../language";
 import type { Dataset, Location, Sighting } from "../models/types";
 import { chronological, countSpecies, indexSpecies } from "./species";
 
@@ -59,7 +60,7 @@ export function compareAreas(dataset: Dataset, selection: Sighting[]): AreaStats
             parts.size === 1 && parts.has("")
                 ? []
                 : [...parts].map(([part, rows]) => ({
-                      ...stats(part || "(no sub-area)", rows),
+                      ...stats(part || tr("(no sub-area)"), rows),
                       locationId: rows[0].locationId,
                   })),
     }));

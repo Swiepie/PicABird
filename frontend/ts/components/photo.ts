@@ -1,4 +1,5 @@
 /** Small photos that open large, in the same view as the rest of the app (viewer.js). */
+import { tr } from "../language";
 import type { Photo } from "../models/types";
 import { h } from "./dom";
 
@@ -38,7 +39,7 @@ export function heartButton(photo: Photo): HTMLElement {
         class: "heart",
         "data-heart": photo.key,
         "aria-pressed": String(photo.heart),
-        "aria-label": "Heart",
+        "aria-label": tr("Heart"),
     });
     button.innerHTML = HEART;
     return button;
@@ -60,10 +61,10 @@ export function followChanges(photos: Photo[]): void {
 export function thumbnail(pictures: Picture[], index: number): HTMLElement {
     const { photo, caption } = pictures[index];
     const image = h("img", { src: photo.small, alt: caption, loading: "lazy" });
-    const button = h("button", { type: "button", class: "thumb", "aria-label": `Enlarge photo: ${caption}` }, image);
+    const button = h("button", { type: "button", class: "thumb", "aria-label": tr("Enlarge photo: {name}", { name: caption }) }, image);
     if (!isOnline(photo)) button.dataset.good = photo.good ? "1" : "0";
     image.addEventListener("error", () => {
-        const link = h("a", { href: photo.page, class: "no-photo" }, "Open photo");
+        const link = h("a", { href: photo.page, class: "no-photo" }, tr("Open photo"));
         if (isOnline(photo)) Object.assign(link, { target: "_blank", rel: "noopener noreferrer" });
         button.replaceWith(link);
     });
@@ -73,7 +74,7 @@ export function thumbnail(pictures: Picture[], index: number): HTMLElement {
             large: photo.large,
             caption,
             page: photo.page,
-            pageLabel: isOnline(photo) ? "View online" : "Compare",
+            pageLabel: isOnline(photo) ? tr("View online") : tr("Compare"),
             heart: photo.key,
             hearted: photo.heart,
             good: isOnline(photo) ? undefined : photo.good ? ("1" as const) : ("0" as const),

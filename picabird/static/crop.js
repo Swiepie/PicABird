@@ -78,9 +78,9 @@ async function recogniseBox(url, area, result, others = []) {
     try {
         const response = await fetch(url, { method: "POST", body });
         text = await response.text();
-        if (!response.ok) text = `<p class="message error">${response.status < 500 ? text : "Recognition failed."}</p>`;
+        if (!response.ok) text = `<p class="message error">${response.status < 500 ? text : tr("Recognition failed.")}</p>`;
     } catch {
-        text = '<p class="message error">The app has stopped. Start it again.</p>';
+        text = `<p class="message error">${tr("The app has stopped. Start it again.")}</p>`;
     }
     // Another box drawn in the meantime? Then only the last one counts.
     if (mine !== requests.get(result)) return;
@@ -99,7 +99,7 @@ function setupDrawing(button) {
     let stage = null;
     let changed = false;
 
-    const label = () => (button.textContent = stage ? "Done" : area ? "Adjust box" : "Draw a box");
+    const label = () => (button.textContent = stage ? tr("Done") : area ? tr("Adjust box") : tr("Draw a box"));
     const open = () => {
         const crop = document.createElement("div");
         const image = document.createElement("img");
@@ -109,12 +109,12 @@ function setupDrawing(button) {
         stage.className = "stage-crop";
         crop.className = "crop";
         image.src = thumb.querySelector("img").src;
-        image.alt = "Draw a box around the bird";
+        image.alt = tr("Draw a box around the bird.");
         image.draggable = false;
         crop.append(image);
         hint.className = "muted";
-        hint.textContent = "Draw a box around the bird. The suggestions update with it. ";
-        Object.assign(whole, { type: "button", className: "link", textContent: "Use whole photo", hidden: !area });
+        hint.textContent = `${tr("Draw a box around the bird. The suggestions update with it.")} `;
+        Object.assign(whole, { type: "button", className: "link", textContent: tr("Use whole photo"), hidden: !area });
         hint.append(whole);
         stage.append(crop, hint);
         const picker = boxPicker(crop, area, (next) => {

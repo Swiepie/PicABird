@@ -15,6 +15,7 @@ from pathlib import Path
 from . import legacy, looks, online
 from .db import connect
 from .exports import PHOTO, ImportFailed, is_day
+from .language import tr
 from .organise import claim
 from .scan import add_file
 
@@ -68,14 +69,15 @@ def _links(db: sqlite3.Connection) -> str:
     """Readable list for Excel: which photo belongs to which bird."""
     text = io.StringIO()
     writer = csv.writer(text, delimiter=";", lineterminator="\r\n")
-    writer.writerow(["file", "bird", "scientific name", "date", "time", "place", "good photo", "notes"])
+    writer.writerow([tr("file"), tr("bird"), tr("scientific name"), tr("date"), tr("time"), tr("place"),
+                     tr("good photo"), tr("notes")])
     for row in db.execute(
             "SELECT p.path, s.name, s.key, p.taken, g.place, p.good, p.notes FROM kept p "
             "JOIN species s ON s.id = p.species_id LEFT JOIN sightings g ON g.id = p.sighting_id "
             "ORDER BY s.name COLLATE NOCASE, p.taken"):
         taken = row["taken"] or ""
         writer.writerow([Path(row["path"]).name, row["name"], row["key"], taken[:10], taken[11:19],
-                         row["place"] or "", "yes" if row["good"] else "no", row["notes"]])
+                         row["place"] or "", tr("yes") if row["good"] else tr("no"), row["notes"]])
     return "\ufeff" + text.getvalue()
 
 
@@ -85,8 +87,8 @@ def load(db: sqlite3.Connection, data: Path, stream) -> int:
         with zipfile.ZipFile(stream) as archive:
             content = json.loads(archive.read(DATA_FILE if DATA_FILE in archive.namelist() else OLD_DATA_FILE))
             if content["version"] != VERSION:
-                raise ImportFailed("This file is from another version. "
-                                   "Use the same version on both computers.")
+                raise ImportFailed(tr("This file is from another version. "
+                                      "Use the same version on both computers."))
             _backup(db, data)
             db.execute("DELETE FROM history")  # the zip now determines how everything is
             species = _load_species(db, content["species"])
@@ -99,7 +101,7 @@ def load(db: sqlite3.Connection, data: Path, stream) -> int:
             return sum(1 for photo in content["photos"] if photo["species"])
     except (zipfile.BadZipFile, KeyError, TypeError, ValueError, AttributeError,
             sqlite3.IntegrityError, sqlite3.ProgrammingError, sqlite3.InterfaceError) as error:
-        raise ImportFailed("This is not a usable download from PicABird.") from error
+        raise ImportFailed(tr("This is not a usable download from PicABird.")) from error
 
 
 def _backup(db: sqlite3.Connection, data: Path) -> None:

@@ -4,6 +4,7 @@ import traceback
 from pathlib import Path
 
 from .db import connect
+from .language import tr
 
 
 class Stopped(Exception):
@@ -43,7 +44,7 @@ class Job:
             message, error = str(stop), True
         except Exception as problem:
             traceback.print_exc()
-            message, error = f"Something went wrong: {type(problem).__name__}: {problem}", True
+            message, error = tr("Something went wrong: {problem}", problem=f"{type(problem).__name__}: {problem}"), True
         finally:
             db.close()
         self.state.update(running=False, message=message, error=error)

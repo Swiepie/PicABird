@@ -4,11 +4,10 @@ The browser filters and counts; the code for that is in frontend/. The data from
 """
 from flask import Blueprint, g, jsonify, redirect, render_template, request, url_for
 
+from ..language import tr
 from ..web import find_species, split_place
 
 bp = Blueprint("website", __name__)
-
-NO_PLACE = "No location"
 
 
 @bp.get("/map")
@@ -52,10 +51,10 @@ def species():
 @bp.get("/website/data")
 def dataset():
     """Everything in the form of frontend/ts/models/types.ts."""
-    species = [{"id": row["key"], "name": row["name"], "family": row["family"] or "Unknown",
+    species = [{"id": row["key"], "name": row["name"], "family": row["family"] or tr("Unknown"),
                 "hybrid": " x " in row["key"] or "×" in row["key"]}
                for row in g.db.execute("SELECT * FROM species WHERE id IN (SELECT species_id FROM sightings)")]
-    sightings = [{"id": row["ext_id"] or -row["id"], "speciesId": row["key"], "locationId": row["place"] or NO_PLACE,
+    sightings = [{"id": row["ext_id"] or -row["id"], "speciesId": row["key"], "locationId": row["place"] or tr("No location"),
                   "date": row["day"], "time": row["time"], "count": row["count"], "lat": row["lat"], "lng": row["lng"]}
                  for row in g.db.execute("SELECT g.*, s.key FROM sightings g JOIN species s ON s.id = g.species_id")]
     places = []

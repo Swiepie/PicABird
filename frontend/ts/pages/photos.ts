@@ -4,6 +4,7 @@ import { readFilters, writeFilters } from "../components/filters";
 import { showGallery } from "../components/gallery";
 import { startPage } from "../components/page";
 import { setupPhotoOrder } from "../components/photo-order";
+import { trn } from "../language";
 import type { Dataset, Sighting } from "../models/types";
 import { allPhotos } from "../stats/photos";
 
@@ -35,7 +36,8 @@ const render = (dataset: Dataset, selection: Sighting[]): void => {
     );
     element<HTMLInputElement>("export-keys").value = photos.map(({ photo }) => photo.key).join(",");
     element<HTMLButtonElement>("export-photos").disabled = photos.length === 0;
-    element("photo-count").textContent = `${formatNumber(photos.length)} ${photos.length === 1 ? "photo" : "photos"}`;
+    element("photo-count").textContent = 
+        trn(photos.length, "{count} photo", "{count} photos", { count: formatNumber(photos.length) });
     element("no-photos").hidden = dataset.photos.length > 0;
     showGallery(
         photos.map(({ photo, date, species, area }) => ({

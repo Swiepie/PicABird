@@ -21,6 +21,7 @@ from . import legacy, match, organise
 from .db import connect, set_setting, setting
 from .images import analyse
 from .jobs import Job, Stopped
+from .language import tr, trn
 
 PAUSE = 1.0              # seconds between two photos, so as not to burden the site
 MAX_BYTES = 40_000_000
@@ -51,12 +52,12 @@ def explain(error: Exception) -> str:
     """What went wrong, including the real error so that you can pass it on."""
     cause = getattr(error, "reason", None) if isinstance(error, urllib.error.URLError) else error
     if isinstance(error, urllib.error.HTTPError):
-        return f"The site answers with error {error.code}."
+        return tr("The site answers with error {code}.", code=error.code)
     if isinstance(error, UnidentifiedImageError):
-        return "The site sends back something other than a photo."
+        return tr("The site sends back something other than a photo.")
     if isinstance(cause, ssl.SSLError):
-        return f"The secure connection to the site fails ({cause})."
-    return f"The site cannot be reached ({cause})."
+        return tr("The secure connection to the site fails ({cause}).", cause=cause)
+    return tr("The site cannot be reached ({cause}).", cause=cause)
 
 
 def download(url: str) -> bytes:
@@ -130,7 +131,7 @@ class Downloader:
             self.problem = str(stop)
         except Exception as error:
             traceback.print_exc()
-            self.problem = f"Something went wrong: {type(error).__name__}: {error}"
+            self.problem = tr("Something went wrong: {problem}", problem=f"{type(error).__name__}: {error}")
         finally:
             db.close()
 
@@ -153,20 +154,20 @@ class Downloader:
                     except (OSError, ValueError) as error:
                         code = getattr(error, "code", None)
                         if code in (403, 429):
-                            raise Stopped(f"The site refuses for now ({code}). Try again later.") from error
+                            raise Stopped(tr("The site refuses for now ({code}). Try again later.", code=code)) from error
                         failed.add(row["id"])
                         reason = explain(error)
                         # A photo that was deleted online says nothing about the next one.
                         in_a_row = 0 if code in (404, 410) else in_a_row + 1
                         if in_a_row == 5:
-                            raise Stopped(f"Five photos in a row failed. {explain(error)}") from error
+                            raise Stopped(f"{tr('Five photos in a row failed.')} {explain(error)}") from error
                     self.stopping.wait(self.pause)
         finally:
             # Even after an interruption we use what is already in.
             if compare:
                 self._compare()
         if failed:
-            self.problem = f"{len(failed)} photo{'' if len(failed) == 1 else 's'} failed. {reason}"
+            self.problem = f"{trn(len(failed), '{count} photo failed.', '{count} photos failed.')} {reason}"
 
     def _compare(self) -> None:
         """Looks for the originals on the computer, as soon as no other task is running."""
@@ -174,8 +175,9 @@ class Downloader:
             linked = match.link_online(db)
             db.commit()
             moved = organise.tidy(db, self.folder, progress=progress).text()
-            found = "1 online photo" if linked == 1 else f"{linked} online photos"
-            return f"{found} found on your computer. {moved}".strip()
-        while not self.job.start("Comparing online photos", work):
+            found = trn(linked, "{count} online photo found on your computer.",
+                        "{count} online photos found on your computer.")
+            return f"{found} {moved}".strip()
+        while not self.job.start(tr("Comparing online photos"), work):
             if self.stopping.wait(1):
                 return

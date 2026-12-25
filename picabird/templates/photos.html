@@ -1,25 +1,25 @@
 {% extends "data_page.html" %}
-{% block title %}Photos{% endblock %}
+{% block title %}{{ tr("Photos") }}{% endblock %}
 
 {% block heading %}
 {# Only visible if you come from a location. #}
 <div class="heading">
-    {% with to = url_for('website.places'), label = "Locations", hide = true %}{% include "_back.html" %}{% endwith %}
-    <h1>Photos <span id="photo-count" class="muted small"></span></h1>
-    <label class="check"><input type="checkbox" id="only-good"> Good photos</label>
-    <label class="check"><input type="checkbox" id="only-hearts"> Hearts</label>
+    {% with to = url_for('website.places'), label = tr("Locations"), hide = true %}{% include "_back.html" %}{% endwith %}
+    <h1>{{ tr("Photos") }} <span id="photo-count" class="muted small"></span></h1>
+    <label class="check"><input type="checkbox" id="only-good"> {{ tr("Good photos") }}</label>
+    <label class="check"><input type="checkbox" id="only-hearts"> {{ tr("Hearts") }}</label>
     {% include "_per_row.html" %}
-    <select id="photo-order" aria-label="Order">
-        <option value="new">Newest first</option>
-        <option value="old">Oldest first</option>
+    <select id="photo-order" aria-label="{{ tr("Order") }}">
+        <option value="new">{{ tr("Newest first") }}</option>
+        <option value="old">{{ tr("Oldest first") }}</option>
     </select>
     {% include "_select.html" %}
-    <form method="post" action="{{ url_for('data.export_photos') }}"><input type="hidden" name="keys" id="export-keys"><button id="export-photos" class="button" disabled>Export</button></form>
+    <form method="post" action="{{ url_for('data.export_photos') }}"><input type="hidden" name="keys" id="export-keys"><button id="export-photos" class="button" disabled>{{ tr("Export") }}</button></form>
 </div>
 {% endblock %}
 
 {% block data %}
-<p id="no-photos" class="muted" hidden>No photos yet.</p>
+<p id="no-photos" class="muted" hidden>{{ tr("No photos yet.") }}</p>
 <ul id="photos" class="photos"></ul>
 {% with actions = "few" %}{% include "_edit_together.html" %}{% endwith %}
 {% endblock %}

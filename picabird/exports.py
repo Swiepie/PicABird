@@ -9,6 +9,7 @@ import sqlite3
 import xml.etree.ElementTree as ET
 from datetime import date
 
+from .language import tr
 from .names import dutch, in_dutch
 
 REQUIRED = {"id", "date", "time", "species name", "scientific name", "family", "species type",
@@ -43,18 +44,18 @@ def import_csv(db: sqlite3.Connection, raw: bytes) -> int:
         reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline=""))
         missing = REQUIRED - set(reader.fieldnames or [])
         if missing:
-            raise ImportFailed("This does not look like a CSV export of sightings. Missing columns: "
-                               + ", ".join(sorted(missing)[:3]) + ".")
+            raise ImportFailed(tr("This does not look like a CSV export of sightings. Missing columns: {columns}.",
+                                  columns=", ".join(sorted(missing)[:3])))
         rows = [{k: (v or "").strip() for k, v in row.items() if k} for row in reader]
     except (UnicodeDecodeError, csv.Error) as error:
-        raise ImportFailed("This CSV file cannot be read.") from error
+        raise ImportFailed(tr("This CSV file cannot be read.")) from error
 
     birds = [r for r in rows if r["species group"].lower() in BIRDS and r["scientific name"]
              and r["id"].isdigit() and is_day(r["date"])]
     if not birds:
         groups = sorted({r["species group"] for r in rows if r["species group"]})[:5]
-        raise ImportFailed("There are no bird sightings in this file."
-                           + (f" Found instead: {', '.join(groups)}." if groups else ""))
+        raise ImportFailed(tr("There are no bird sightings in this file.")
+                           + (" " + tr("Found instead: {groups}.", groups=", ".join(groups)) if groups else ""))
 
     # The real species first, so that their name wins over that of a subspecies.
     ids: dict[str, int] = {}
@@ -92,9 +93,9 @@ def import_kml(db: sqlite3.Connection, raw: bytes) -> int:
     try:
         root = ET.fromstring(raw)
     except ET.ParseError as error:
-        raise ImportFailed("This is not a valid KML file.") from error
+        raise ImportFailed(tr("This is not a valid KML file.")) from error
     if root.tag.rsplit("}")[-1] != "kml":
-        raise ImportFailed("This is not a valid KML file.")
+        raise ImportFailed(tr("This is not a valid KML file."))
     known = {r["ext_id"]: r["id"] for r in db.execute("SELECT id, ext_id FROM sightings WHERE ext_id IS NOT NULL")}
     total = 0
     for mark in root.iter():

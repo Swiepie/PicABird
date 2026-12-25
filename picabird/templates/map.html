@@ -1,16 +1,16 @@
 {% extends "data_page.html" %}
-{% block title %}Map{% endblock %}
+{% block title %}{{ tr("Map") }}{% endblock %}
 
 {% block styles %}
 <link rel="stylesheet" href="{{ url_for('static', filename='gen/map.css') }}">
 {% endblock %}
 
 {% block heading %}
-<h1 class="visually-hidden">Map</h1>
+<h1 class="visually-hidden">{{ tr("Map") }}</h1>
 {% endblock %}
 
 {% block data %}
-<label class="check"><input type="checkbox" id="group-points" checked> Group points</label>
+<label class="check"><input type="checkbox" id="group-points" checked> {{ tr("Group points") }}</label>
 <div id="map" class="map"></div>
 {% endblock %}
 

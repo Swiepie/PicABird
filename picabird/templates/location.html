@@ -1,38 +1,38 @@
 {% extends "data_page.html" %}
-{% block title %}Location{% endblock %}
+{% block title %}{{ tr("Location") }}{% endblock %}
 
 {% block heading %}
 <div class="heading">
-    {% with to = url_for('website.places'), label = "Locations", hide = false %}{% include "_back.html" %}{% endwith %}
+    {% with to = url_for('website.places'), label = tr("Locations"), hide = false %}{% include "_back.html" %}{% endwith %}
     <h1 id="place-name"></h1>
-    <a id="show-on-map" class="button" href="{{ url_for('website.map_page') }}">Map</a>
+    <a id="show-on-map" class="button" href="{{ url_for('website.map_page') }}">{{ tr("Map") }}</a>
 </div>
 {% endblock %}
 
 {% block data %}
-<p id="unknown" hidden>This location is not in your data.</p>
+<p id="unknown" hidden>{{ tr("This location is not in your data.") }}</p>
 
 <div id="place" hidden>
     <p id="parent" class="muted"></p>
-    <p id="not-seen" hidden>No sightings with these filters.</p>
+    <p id="not-seen" hidden>{{ tr("No sightings with these filters.") }}</p>
 
     <div id="place-details">
         <dl id="place-stats" class="stats"></dl>
         <section id="parts-section" class="surface">
-            <h2>Sub-areas</h2>
+            <h2>{{ tr("Sub-areas") }}</h2>
             <ul id="parts"></ul>
         </section>
         <section id="photos-section">
-            <h2>Photos</h2>
+            <h2>{{ tr("Photos") }}</h2>
             <ul id="photos" class="photos"></ul>
             <p><a id="all-photos" class="button plain" href="{{ url_for('website.photos') }}"></a></p>
         </section>
         <section>
-            <h2>Species</h2>
+            <h2>{{ tr("Species") }}</h2>
             <div id="species-table" class="table-wrap"></div>
         </section>
         <section class="surface">
-            <h2>Sightings per month</h2>
+            <h2>{{ tr("Sightings per month") }}</h2>
             <ul id="per-month" class="bars"></ul>
         </section>
     </div>

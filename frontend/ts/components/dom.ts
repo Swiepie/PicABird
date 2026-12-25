@@ -1,4 +1,5 @@
 /** Small helpers to build the page and show numbers. */
+import { locale, trn } from "../language";
 
 export function element<T extends HTMLElement = HTMLElement>(id: string): T {
     const found = document.getElementById(id);
@@ -18,18 +19,19 @@ export function h<K extends keyof HTMLElementTagNameMap>(
     return node;
 }
 
-export const formatNumber = (value: number): string => value.toLocaleString("en-GB");
+export const formatNumber = (value: number): string => value.toLocaleString(locale());
 
 /** "1 sighting", "2 sightings". */
-export const sightings = (count: number): string => `${formatNumber(count)} ${count === 1 ? "sighting" : "sightings"}`;
+export const sightings = (count: number): string => 
+    trn(count, "{count} sighting", "{count} sightings", { count: formatNumber(count) });
 
 /** "2025-03-02" becomes "2 Mar 2025". */
 export function formatDate(iso: string): string {
-    return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    return new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 }
 
 export function formatMonth(month: string): string {
-    return new Date(`${month}-01`).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+    return new Date(`${month}-01`).toLocaleDateString(locale(), { month: "short", year: "numeric" });
 }
 
 export function statTiles(container: HTMLElement, stats: [string, number][]): void {

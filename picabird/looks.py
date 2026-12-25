@@ -4,6 +4,7 @@ import re
 import sqlite3
 
 from .db import set_setting, setting
+from .language import tr
 
 COLOURS = {
     "accent": "Main colour",
@@ -158,7 +159,7 @@ def scheme(looks: dict) -> str:
 
 def choices(looks: dict) -> list[tuple[str, str, dict[str, str]]]:
     """The sets for this style: number, name and the dark colours."""
-    names = {**{key: NAMES[key] for key in PRESETS[looks["style"]]},
+    names = {**{key: tr(NAMES[key]) for key in PRESETS[looks["style"]]},
              **{key: row["name"] for key, row in looks["saved"].items()}}
     return [(key, name, of(looks, key)["dark"]) for key, name in names.items()]
 
@@ -234,8 +235,9 @@ def warnings(looks: dict) -> dict[str, str]:
     for mode, now in shown(looks).items():
         behind = {"text": ("background", OVER, "sidebar", "fill", "field", "tint", "hover"),
                   "muted": ("background", OVER), "accent": ("background", OVER), "second": (OVER,)}
-        hard = [COLOURS[name].lower() for name, backs in behind.items()
+        hard = [tr(COLOURS[name]).lower() for name, backs in behind.items()
                 if any(contrast(now[name], now[back]) < READABLE for back in backs)
                 and not (name == "second" and now["second"] == now["accent"])]
-        result[mode] = f"Hard to read: {', '.join(hard)}. Choose more difference with the background." if hard else ""
+        result[mode] = tr("Hard to read: {parts}. Choose more difference with the background.",
+                          parts=", ".join(hard)) if hard else ""
     return result

@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% set wide = true %}
 {% set uploaded = true %}
-{% block title %}Which bird is it?{% endblock %}
+{% block title %}{{ tr("Which bird is it?") }}{% endblock %}
 {% block content %}
 <div class="heading">
-    <h1>Which bird is it?</h1>
-    <a href="{{ url_for('add.index') }}">Add other photos</a>
+    <h1>{{ tr("Which bird is it?") }}</h1>
+    <a href="{{ url_for('add.index') }}">{{ tr("Add other photos") }}</a>
 </div>
-<p>Untick any photos of a different bird.
-    {% if known %}{{ known }} photo{{ "" if known == 1 else "s" }} already {{ "has" if known == 1 else "have" }} a bird.{% endif %}</p>
+<p>{{ tr("Untick any photos of a different bird.") }}
+    {% if known %}{{ trn(known, "{count} photo already has a bird.", "{count} photos already have a bird.") }}{% endif %}</p>
 <div id="groups" data-next="{{ url_for('add.index') }}">
 {% include "_series.html" %}
 </div>
