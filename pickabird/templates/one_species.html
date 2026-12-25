@@ -13,10 +13,10 @@
 {% if sightings %}
 {% set only = {"species": species.key}|tojson|forceescape %}
 {% set first, last = sightings[-1].day|day, sightings[0].day|day %}
-<p class="facts"><strong>{{ sightings|length }}</strong> times seen, {% if first == last %}on {{ first }}{% else %}of {{ first }} to {{ last }}{% endif %}{% if areas[0] %}, mostly in{% endif %}
+<p class="facts"><strong>{{ sightings|length }}</strong> sighting{{ "" if sightings|length == 1 else "s" }}, {% if first == last %}on {{ first }}{% else %}from {{ first }} to {{ last }}{% endif %}{% if areas[0] %}, {{ "in" if areas[1] == sightings|length else "mostly in" }}{% endif %}
     {% for area in areas[0] %}<a class="button plain" href="{{ url_for('website.place', g=area) }}">{{ area }}</a>{% endfor %}
     <a class="button plain" href="{{ url_for('website.map_page') }}" data-filter="{{ only }}">Map</a>
-    <a class="button plain" href="{{ url_for('website.photos') }}" data-filter="{{ only }}">Filter</a></p>
+    <a class="button plain" href="{{ url_for('website.photos') }}" data-filter="{{ only }}">Filter photos</a></p>
 {% endif %}
 
 <section data-sorted-by-good>
@@ -35,7 +35,7 @@
     <h2>Only found online <span class="muted">{{ only_online|length }}</span></h2>
     <ul class="photos" data-gallery>
         {% for o in only_online %}
-        <li><input type="checkbox" class="select" name="online" value="{{ o.id }}" form="together" autocomplete="off" aria-label="Choose">
+        <li><input type="checkbox" class="select" name="online" value="{{ o.id }}" form="together" autocomplete="off" aria-label="Select">
             {{ online_thumb(o, species.name ~ " · " ~ o.day|day) }}
             <span class="muted">{{ o.day|day }}</span>
         </li>
@@ -49,7 +49,7 @@
     <h2>Sightings</h2>
     {% if sightings %}
     <div class="table-wrap"><table>
-        <thead><tr><th>Date</th><th>Time</th><th>Number</th><th>Place</th><th>Notes</th><th>Photos</th><th></th></tr></thead>
+        <thead><tr><th>Date</th><th>Time</th><th>Count</th><th>Location</th><th>Notes</th><th>Photos</th><th></th></tr></thead>
         <tbody>
         {% for s in sightings %}
         <tr><td>{{ s.day|day }}</td><td>{{ s.time }}</td><td>{{ s.count }}</td><td>{{ s.place }}</td><td>{{ s.notes }}</td><td>{{ s.photos or "" }}</td>
@@ -64,8 +64,8 @@
         <form method="post" action="{{ url_for('species.add_sighting', species_id=species.id) }}" class="row">
             <label>Date <input type="date" name="day" value="{{ today }}" required></label>
             <label>Time <input type="time" name="time"></label>
-            <label>Number <input type="number" name="count" value="1" min="1" class="short"></label>
-            <label>Place <input name="place"></label>
+            <label>Count <input type="number" name="count" value="1" min="1" class="short"></label>
+            <label>Location <input name="place"></label>
             <label>Notes <input name="notes"></label>
             <button class="button">Add</button>
         </form>

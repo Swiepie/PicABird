@@ -3,7 +3,7 @@
 {% block content %}
 <h1>Settings</h1>
 <section class="surface" id="style">
-    <h2>Styling</h2>
+    <h2>Appearance</h2>
     <ul class="settings">
         <li>
             <span class="name">Style</span>
@@ -53,8 +53,8 @@
     {% for mode, label in [("light", "light"), ("dark", "dark")] %}
     <section class="surface only-{{ mode }}">
         <div class="heading">
-            <h2>Colours in the {{ label }} view</h2>
-            <button type="button" class="button plain" data-original="{{ mode }}"{% if not own[mode] %} hidden{% endif %}>Original colours</button>
+            <h2>Colours in {{ label }} mode</h2>
+            <button type="button" class="button plain" data-original="{{ mode }}"{% if not own[mode] %} hidden{% endif %}>Reset colours</button>
         </div>
         <ul class="settings colours">
             {% for name, label in colours.items() %}
@@ -67,7 +67,7 @@
                     {% endfor %}
                 </span>
                 {% endif %}
-                <button type="button" class="link" data-usual="{{ mode }}-{{ name }}" aria-label="{{ label }} back to standard"{% if name not in own[mode] %} hidden{% endif %}>Standard</button>
+                <button type="button" class="link" data-usual="{{ mode }}-{{ name }}" aria-label="Reset {{ label }}"{% if name not in own[mode] %} hidden{% endif %}>Reset</button>
                 <input type="color" id="{{ mode }}-{{ name }}" data-group="{{ mode }}" data-name="{{ name }}"{% if name in own[mode] %} data-own="1"{% endif %} value="{{ shown[mode][name] }}" autocomplete="off">
             </li>
             {% endfor %}
@@ -77,12 +77,12 @@
     {% endfor %}
 
     <section class="surface">
-        <h2>Size of the text</h2>
+        <h2>Text size</h2>
         <ul class="settings">
             {% for name, label in sizes.items() %}
             <li>
                 <label for="{{ name }}">{{ label }}</label>
-                <button type="button" class="link" data-value="100" data-for="{{ name }}" aria-label="{{ label }} back to standard"{% if looks.sizes[name] == 100 %} hidden{% endif %}>Standard</button>
+                <button type="button" class="link" data-value="100" data-for="{{ name }}" aria-label="Reset {{ label }}"{% if looks.sizes[name] == 100 %} hidden{% endif %}>Reset</button>
                 <input type="range" id="{{ name }}" data-group="sizes" data-name="{{ name }}" min="{{ limits[0] }}" max="{{ limits[1] }}" step="5" value="{{ looks.sizes[name] }}">
                 <output for="{{ name }}">{{ looks.sizes[name] }}%</output>
             </li>
@@ -90,12 +90,12 @@
         </ul>
     </section>
     <section class="surface">
-        <h2>What weighs heavily in the suggestions?</h2>
+        <h2>What counts most in suggestions?</h2>
         <ul class="settings">
             {% for name, row in parts.items() %}
             <li>
                 <label for="weight-{{ name }}" title="{{ row[1] }}">{{ row[0] }}</label>
-                <button type="button" class="link" data-value="100" data-for="weight-{{ name }}" aria-label="{{ row[0] }} back to standard"{% if weights[name] == 100 %} hidden{% endif %}>Standard</button>
+                <button type="button" class="link" data-value="100" data-for="weight-{{ name }}" aria-label="Reset {{ row[0] }}"{% if weights[name] == 100 %} hidden{% endif %}>Reset</button>
                 <input type="range" id="weight-{{ name }}" data-group="weights" data-name="{{ name }}" min="0" max="{{ heaviest }}" step="25" value="{{ weights[name] }}">
                 <output for="weight-{{ name }}">{{ weights[name] }}%</output>
             </li>
@@ -105,12 +105,12 @@
         <div id="example" class="example" aria-live="polite">{% include "_example.html" %}</div>
     </section>
     <section class="surface" id="keys">
-        <h2>Keys</h2>
+        <h2>Keyboard shortcuts</h2>
         <ul class="settings" data-url="{{ url_for('settings.save_keys') }}">
             {% for name, row in actions.items() %}
             <li>
                 <span class="name">{{ row[0] }}</span>
-                <button type="button" class="link" data-reset-key="{{ name }}" data-usual="{{ row[1] }}"{% if chosen_keys[name] == row[1] %} hidden{% endif %}>Standard</button>
+                <button type="button" class="link" data-reset-key="{{ name }}" aria-label="Reset key for: {{ row[0] }}" data-usual="{{ row[1] }}"{% if chosen_keys[name] == row[1] %} hidden{% endif %}>Reset</button>
                 <button type="button" class="button plain key" data-set-key="{{ name }}" aria-label="Key for: {{ row[0] }}"><span data-key="{{ name }}"></span></button>
             </li>
             {% endfor %}
@@ -138,13 +138,13 @@
         </li>
         {% endif %}
         <li>
-            <span class="name">Made with the work of others</span>
+            <span class="name">Built on the work of others</span>
             <a class="button plain" href="{{ url_for('settings.licences') }}">Credits and licences</a>
         </li>
     </ul>
     <p id="version-status" class="muted" role="status"></p>
     <progress id="version-bar" hidden></progress>
 </section>
-<form method="post" action="{{ url_for('settings.reset') }}"><button class="button plain">Set everything to standard</button></form>
+<form method="post" action="{{ url_for('settings.reset') }}"><button class="button plain">Reset all settings</button></form>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='settings.js') }}"></script>{% if updatable %}<script src="{{ url_for('static', filename='update.js') }}"></script>{% endif %}{% endblock %}

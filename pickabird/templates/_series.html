@@ -20,11 +20,11 @@
     <div class="panel">
         <h2>{{ moment(group.photos[0]) }} <span class="muted">{{ group.photos|length }} photo{{ "" if group.photos|length == 1 else "s" }}</span></h2>
         {% if group.photos|length > 1 %}
-        <p class="picked"><span data-flip-count>{{ group.photos|length }} of {{ group.photos|length }} chosen</span> <button type="button" class="button plain" data-flip-all>Choose none</button></p>
+        <p class="picked"><span data-flip-count>{{ group.photos|length }} of {{ group.photos|length }} selected</span> <button type="button" class="button plain" data-flip-all>Select none</button></p>
         {% endif %}
         <div data-suggestions>
         {{ choices(group.suggestions) }}
-        {% if not group.suggestions %}<p class="muted">{{ "No sighting found on this day." if group.photos[0].taken else "The photo has no date." }}</p>{% endif %}
+        {% if not group.suggestions %}<p class="muted">{{ "No sightings on this day." if group.photos[0].taken else "This photo has no date." }}</p>{% endif %}
         </div>
         <div class="row">
             <label>Another bird <input name="species" list="species-names" autocomplete="off"></label>

@@ -12,7 +12,7 @@
     </div>
 </div>
 {% if not species %}
-<p>No birds yet. Start at <a href="{{ url_for('data.index') }}">Data</a>.</p>
+<p>No birds yet. Start by loading your export in <a href="{{ url_for('data.index') }}">Data</a>.</p>
 {% endif %}
 <ul class="photos cards">
     {% for s in species %}
@@ -20,7 +20,7 @@
         <a class="card" href="{{ url_for('species.detail', species_id=s.id) }}">
             {% if s.cover %}<img src="{{ url_for('photos.image', photo_id=s.cover) }}" alt="" loading="lazy">{% elif s.online_cover %}<img src="{{ url_for('photos.online_image', online_id=s.online_cover) }}" alt="" loading="lazy">{% else %}<span class="no-photo">No photo yet</span>{% endif %}
             <strong>{{ s.name }}</strong>
-            <span class="muted">{% if s.photos or not s.online %}{{ s.photos }} photo{{ "" if s.photos == 1 else "s" }}, {% endif %}{% if s.online %}{{ s.online }} online, {% endif %}{{ s.sightings }} times seen</span>
+            <span class="muted">{% if s.photos or not s.online %}{{ s.photos }} photo{{ "" if s.photos == 1 else "s" }}, {% endif %}{% if s.online %}{{ s.online }} online, {% endif %}{{ s.sightings }} sighting{{ "" if s.sightings == 1 else "s" }}</span>
         </a>
     </li>
     {% endfor %}

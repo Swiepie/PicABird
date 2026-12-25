@@ -8,7 +8,7 @@ export const speciesColumns: Column<SpeciesRow>[] = [
         title: "Species",
         value: (row) => row.name,
         show: (row) =>
-            h("span", {}, speciesLink(row.key, row.name), ...(row.hybrid ? [h("span", { class: "muted" }, " (does not count)")] : [])),
+            h("span", {}, speciesLink(row.key, row.name), ...(row.hybrid ? [h("span", { class: "muted" }, " (not counted)")] : [])),
     },
     { title: "Times seen", value: (row) => row.sightings, show: (row) => formatNumber(row.sightings) },
     { title: "First seen", value: (row) => row.first, show: (row) => formatDate(row.first) },

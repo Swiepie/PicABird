@@ -2,7 +2,7 @@
 {% from "_macros.html" import choices %}
 {% set wide = true %}
 {% macro large(item) %}
-<button type="button" class="thumb" data-large="{{ item.large }}" data-caption="{{ item.caption }}" data-page="{{ item.page }}" data-page-label="To this photo" aria-label="Enlarge photo"><img src="{{ item.large }}" alt="{{ item.caption }}"></button>
+<button type="button" class="thumb" data-large="{{ item.large }}" data-caption="{{ item.caption }}" data-page="{{ item.page }}" data-page-label="Go to this photo" aria-label="Enlarge photo"><img src="{{ item.large }}" alt="{{ item.caption }}"></button>
 {% endmacro %}
 {% macro strip(title, items, pressed) %}
 <section>
@@ -10,7 +10,7 @@
     <ul class="photos strip">
         {% for item in items %}
         <li>
-            <button type="button" class="thumb" data-beside data-src="{{ item.large }}" data-caption="{{ item.caption }}" data-page="{{ item.page }}" aria-pressed="{{ 'true' if pressed and loop.first else 'false' }}" aria-label="Put next to it: {{ item.caption }}">
+            <button type="button" class="thumb" data-beside data-src="{{ item.large }}" data-caption="{{ item.caption }}" data-page="{{ item.page }}" aria-pressed="{{ 'true' if pressed and loop.first else 'false' }}" aria-label="Compare with: {{ item.caption }}">
                 <img src="{{ item.small }}" alt="" loading="lazy"></button>
             <span class="muted">{{ item.short }}</span>
         </li>
@@ -44,7 +44,7 @@
     {% if first %}
     <figure id="beside"{% if not items %} hidden{% endif %}>
         {{ large(first) }}
-        <figcaption><span class="about">{{ first.caption }}</span> <a href="{{ first.page }}"{% if first.page.startswith("https:") %} target="_blank" rel="noopener noreferrer"{% endif %}>To this photo</a></figcaption>
+        <figcaption><span class="about">{{ first.caption }}</span> <a href="{{ first.page }}"{% if first.page.startswith("https:") %} target="_blank" rel="noopener noreferrer"{% endif %}>Go to this photo</a></figcaption>
     </figure>
     {% endif %}
     {# In place of the photo next to it, while you draw a box. #}
@@ -62,7 +62,7 @@
         </div>
     </form>
     <div class="row">
-        <form method="post"><button class="button plain steady" data-widest="No longer a good photo" name="action" value="good">{{ "No longer a good photo" if photo.good else "Good photo" }}</button></form>
+        <form method="post"><button class="button plain steady" data-widest="Not a good photo" name="action" value="good">{{ "Not a good photo" if photo.good else "Good photo" }}</button></form>
         <a class="button plain" href="{{ url_for('photos.best', photo_id=photo.id) }}">Best of the series</a>
         {% if photo.status != "new" %}<form method="post"><button class="button plain" name="action" value="reset">Back to Review</button></form>{% endif %}
     </div>
@@ -76,7 +76,7 @@
         <label>Notes <textarea name="notes" rows="2">{{ photo.notes }}</textarea></label>
         <button class="button" name="action" value="notes">Save</button>
     </form>
-    <p class="muted path">{{ photo.path or "File not found yet" }}{% if photo.path and photo.missing %} (no longer found){% endif %} · {{ photo.width }} × {{ photo.height }}{% if photo.orig_path %}<br>Was first at {{ photo.orig_path }}{% endif %}</p>
+    <p class="muted path">{{ photo.path or "File not found yet" }}{% if photo.path and photo.missing %} (no longer found){% endif %} · {{ photo.width }} × {{ photo.height }}{% if photo.orig_path %}<br>Originally at {{ photo.orig_path }}{% endif %}</p>
 </section>
 </div>
 {% endblock %}

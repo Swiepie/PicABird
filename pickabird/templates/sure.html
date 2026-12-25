@@ -7,7 +7,7 @@
     <h1>Sure suggestions</h1>
 </div>
 {% if groups %}
-<p>Untick what is not right.</p>
+<p>Untick anything that is wrong.</p>
 <form method="post" data-flip>
     <ul class="photos sure">
         {% for group in groups %}
@@ -22,7 +22,7 @@
         </li>
         {% endfor %}
     </ul>
-    <div class="bar-bottom"><span data-flip-count>{{ groups|length }} of {{ groups|length }} chosen</span> <button type="button" class="button plain" data-flip-all>Choose none</button> <button class="button last">Approve ticked</button></div>
+    <div class="bar-bottom"><span data-flip-count>{{ groups|length }} of {{ groups|length }} selected</span> <button type="button" class="button plain" data-flip-all>Select none</button> <button class="button last">Approve selected</button></div>
 </form>
 {% else %}
 <p class="muted">No sure suggestions.</p>

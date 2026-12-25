@@ -13,7 +13,7 @@
         {{ thumb(p, moment(p), sharp=true) }}
         <div class="links">
             <span>{% if p.good %}<span class="star">★ Best</span>{% endif %} {% if p.id == sharpest %}<span class="muted">Sharpest</span>{% endif %}</span>
-            {% if not p.good %}<form method="post" action="{{ url_for('photos.choose_best', photo_id=p.id) }}"><button class="button{{ '' if p.id == sharpest else ' plain' }}">This is the best</button></form>{% endif %}
+            {% if not p.good %}<form method="post" action="{{ url_for('photos.choose_best', photo_id=p.id) }}"><button class="button{{ '' if p.id == sharpest else ' plain' }}">Choose as best</button></form>{% endif %}
         </div>
     </li>
     {% endfor %}

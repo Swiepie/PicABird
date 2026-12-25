@@ -32,7 +32,7 @@ async function send(files) {
         if (next && problems.length === 0) location.href = next;
         else if (next) {
             const link = document.createElement("a");
-            Object.assign(link, { href: next, textContent: "Continue with the others" });
+            Object.assign(link, { href: next, textContent: "Continue with the other photos" });
             status.append(" ", link);
         }
     } catch {

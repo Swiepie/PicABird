@@ -1,6 +1,8 @@
 /* Filters, sortable tables, bars and chart: the pages from the Observation visualiser. */
 .filters { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; padding: 1rem 1.25rem; background: var(--surface); border-radius: var(--radius-l); box-shadow: var(--shadow); }
-.filters .field { flex: 1 1 8.5rem; }
+.filters .field { flex: 1 1 7rem; }
+/* Room for a whole date next to the calendar button. */
+.filters :is(#field-from, #field-to) { flex-basis: 9.25rem; }
 .field { display: grid; gap: 0.25rem; min-width: 0; color: var(--muted); font-size: calc(0.8125rem * var(--small-size)); }
 .filters input { width: 100%; min-width: 0; }
 .filters input[aria-invalid="true"] { border-color: var(--danger); }

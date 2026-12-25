@@ -1,7 +1,7 @@
 {# Bar to edit several photos at once; belongs with gallery(..., select=true) and _select.html.
    actions: "few" without what belongs to one species, "aside" for Set aside. #}
 <form id="together" method="post" action="{{ url_for('photos.edit_together') }}" class="bar-bottom" data-keep-url="{{ url_for('cleanup.keep') if actions != 'aside' }}" data-trash="{{ trash }}" hidden>
-    <strong class="chosen"><span id="together-count">0</span> chosen</strong>
+    <strong class="chosen"><span id="together-count">0</span> selected</strong>
     {% if not actions %}
     <input name="species" list="species-names" autocomplete="off" placeholder="Another bird" aria-label="Another bird">
     <button class="button" name="action" value="move">Move</button>

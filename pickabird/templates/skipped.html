@@ -7,5 +7,5 @@
     <h1>Skipped photos</h1>
     {% if photos %}{% include "_select.html" %}{% endif %}
 </div>
-{% if photos %}{{ gallery(photos, select=true) }}{% include "_edit_together.html" %}{% else %}<p>None.</p>{% endif %}
+{% if photos %}{{ gallery(photos, select=true) }}{% include "_edit_together.html" %}{% else %}<p class="muted">No photos here.</p>{% endif %}
 {% endblock %}

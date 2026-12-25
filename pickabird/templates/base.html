@@ -40,13 +40,13 @@
     <div class="page">
     <main>
         {% if window_problem and not window %}
-        <div class="message error" role="status">The app window could not start, so you see the app in your browser. Reason: {{ window_problem|urlize }}</div>
+        <div class="message error" role="status">The app window could not start, so the app opened in your browser instead. Reason: {{ window_problem|urlize }}</div>
         {% endif %}
         {% block content %}{% endblock %}
     </main>
     {# The same source notice as in the Observation visualiser. #}
     <footer class="site-footer">
-        own data, collected with the help of Waarneming.nl
+        Own data, collected with the help of Waarneming.nl
         (<a href="https://waarneming.nl" target="_blank" rel="noopener noreferrer">waarneming.nl</a>),
         via <a href="https://observation.org" target="_blank" rel="noopener noreferrer">Observation.org</a>
     </footer>
