@@ -35,7 +35,8 @@ def make(name):
 
 def in_the_bin(content):
     root = Path(f"{os.environ['SystemDrive']}\\$Recycle.Bin") if sys.platform == "win32" else Path.home() / ".Trash"
-    return any(path.read_bytes() == content for path in root.rglob("*.jpg"))
+    # Windows puts a "$I" file with the old name next to each file, and can still be writing it.
+    return any(path.read_bytes() == content for path in root.rglob("*.jpg") if not path.name.startswith("$I"))
 
 
 folder = Path(tempfile.mkdtemp(dir=Path.home())).resolve()
