@@ -1,0 +1,21 @@
+{% extends "data_page.html" %}
+{% block title %}Species{% endblock %}
+
+{% block heading %}
+<div class="heading">
+    <h1>Species</h1>
+    <div class="segments">
+        <a href="{{ url_for('species.index') }}">Photos</a>
+        <a href="{{ url_for('website.table') }}" aria-current="page">Table</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block data %}
+<p id="species-count"></p>
+<div id="species-table" class="table-wrap"></div>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='gen/table.js') }}"></script>
+{% endblock %}

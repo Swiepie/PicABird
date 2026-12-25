@@ -1,0 +1,167 @@
+name: Tests and app
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  # Only while the repository is public, because then the test computers are free.
+  frontend:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Is the latest build in git?
+        run: git diff --exit-code -- ../pickabird/static/gen
+  test:
+    if: ${{ !github.event.repository.private }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r requirements.txt -r requirements-recognition.txt pytest pyinstaller
+      - run: python -m tools.get_model
+      - run: python -m pytest
+      - name: The real bin
+        run: python -m tests.trash_check
+        timeout-minutes: 2
+      - name: Window in the same place
+        run: python -m tests.place_check
+        timeout-minutes: 5
+      - name: Using the window
+        run: python -m tests.window_check
+        timeout-minutes: 4
+      - name: Scrolling and the title bar on a Mac
+        if: runner.os == 'macOS'
+        run: python -m tests.mac_check
+        timeout-minutes: 4
+
+      - name: The number of this version
+        shell: bash
+        run: |
+          echo "{\"number\": $GITHUB_RUN_NUMBER, \"day\": \"$(date -u +%F)\"}" > pickabird/version.json
+      - run: python -m tools.licenses
+      - name: Build the app
+        run: >
+          pyinstaller --noconfirm --windowed --name PickABird
+          --icon pickabird/icon/pickabird.${{ runner.os == 'macOS' && 'icns' || 'ico' }}
+          --add-data pickabird/icon:pickabird/icon
+          --add-data pickabird/templates:pickabird/templates
+          --add-data pickabird/model:pickabird/model
+          --add-data pickabird/dutch.json:pickabird
+          --add-data pickabird/version.json:pickabird
+          --add-data pickabird/licences:pickabird/licences
+          --add-data pickabird/static:pickabird/static run.py
+
+      # Starts the built app and start.bat or start.command, as if double-clicked.
+      - name: Start on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          PYTHONPATH: .
+        run: |
+          function Test-App {
+            curl.exe --fail --silent --show-error --output NUL --retry 40 --retry-delay 3 --retry-connrefused http://127.0.0.1:5050/
+            if ($LASTEXITCODE) { throw "No answer" }
+            foreach ($i in 1..20) { $w = Get-Process | Where-Object MainWindowTitle -like "PickABird*"; if ($w) { break }; Start-Sleep 1 }
+            if (-not $w) { throw "No window" }
+          }
+          # As after downloading: Windows then marks every unpacked file as coming from the internet.
+          Get-ChildItem dist\PickABird -Recurse -File -Exclude PickABird.exe | ForEach-Object {
+            Set-Content -LiteralPath $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]", "ZoneId=3"
+          }
+          Start-Process dist\PickABird\PickABird.exe
+          Test-App
+          python tests/app_check.py
+          if ($LASTEXITCODE) { exit 1 }
+          Start-Sleep 5
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Size
+          $shot = New-Object System.Drawing.Bitmap $size.Width, $size.Height
+          [System.Drawing.Graphics]::FromImage($shot).CopyFromScreen(0, 0, 0, 0, $size)
+          $shot.Save("$pwd\screen.png")
+          Stop-Process -Name PickABird -Force
+          Start-Sleep 2
+          Copy-Item dist\PickABird dist2 -Recurse
+          python tests/single_check.py dist/PickABird/PickABird.exe dist2/PickABird.exe
+          if ($LASTEXITCODE) { exit 1 }
+          python tests/update_check.py dist/PickABird/PickABird.exe
+          if ($LASTEXITCODE) { exit 1 }
+          Start-Process cmd.exe -ArgumentList '/c', 'start.bat > start.log 2>&1'
+          try { Test-App } finally { Get-Content start.log }
+          Compress-Archive dist\PickABird PickABird-Windows.zip
+      - name: Start on Mac
+        if: runner.os == 'macOS'
+        run: |
+          test_app() { curl --fail --silent --show-error --output /dev/null --retry 40 --retry-delay 3 --retry-connrefused http://127.0.0.1:5050/; }
+          # On an ordinary Mac the certificates of this Python do not exist, so not here either.
+          python -c 'import os, ssl; p = ssl.get_default_verify_paths(); print(p); [os.rename(x, x + ".gone") for x in {p.openssl_cafile, p.openssl_capath} if os.path.lexists(x)]'
+          python -c 'import urllib.request; urllib.request.urlopen("https://github.com")' 2>&1 | tail -1
+          cmp pickabird/icon/pickabird.icns "dist/PickABird.app/Contents/Resources/$(defaults read "$PWD/dist/PickABird.app/Contents/Info" CFBundleIconFile)"
+          open dist/PickABird.app
+          test_app
+          PYTHONPATH=. python tests/app_check.py
+          sleep 5
+          screencapture -x screen.png || true
+          pkill -x PickABird
+          sleep 2
+          cp -R dist/PickABird.app dist2.app
+          PYTHONPATH=. python tests/single_check.py dist/PickABird.app/Contents/MacOS/PickABird dist2.app/Contents/MacOS/PickABird
+          PYTHONPATH=. python tests/update_check.py dist/PickABird.app
+          ./start.command &
+          test_app
+          ditto -c -k --keepParent dist/PickABird.app PickABird-Mac.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PickABird-${{ runner.os }}
+          path: |
+            PickABird-*.zip
+            *.png
+
+  # This is where the update button in the app gets its new version, see pickabird/update.py.
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: [frontend, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: PickABird-*
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # What is new: the title of the merged pull request.
+          news=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0].title // ""')
+          # In the app version 5 is called 0.5; the tag stays v5, because that is what versions compare.
+          gh release create "v$GITHUB_RUN_NUMBER" PickABird-Windows.zip PickABird-Mac.zip --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Version 0.$GITHUB_RUN_NUMBER" --notes "$news"

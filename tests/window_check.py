@@ -1,0 +1,88 @@
+"""Opens the real window and uses it. Runs on GitHub, on Windows and Mac."""
+import os
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+import webview
+from PIL import ImageGrab
+from waitress import create_server
+
+from pickabird import desktop
+from pickabird.app import create_app
+
+problems = []
+
+
+def finish():
+    print("problems:", problems, flush=True)
+    os._exit(1 if problems else 0)
+
+
+def stuck():
+    problems.append("stuck")
+    finish()
+
+
+watchdog = threading.Timer(100, stuck)
+watchdog.daemon = True
+watchdog.start()
+
+
+def wait_for(what, test, seconds=30):
+    for _ in range(seconds * 2):
+        try:
+            if test():
+                print("ok:", what, flush=True)
+                return
+        except Exception as error:
+            print("waiting:", error, flush=True)
+        time.sleep(0.5)
+    problems.append(what)
+
+
+def use_window():
+    window = webview.windows[0]
+    try:
+        wait_for("page loaded", lambda: "Species" in window.evaluate_js("document.title"))
+        old = window.evaluate_js("document.documentElement.dataset.theme")
+        window.evaluate_js("document.getElementById('theme-toggle').click()")
+        wait_for("dark mode", lambda: window.evaluate_js("document.documentElement.dataset.theme") != old)
+        if sys.platform == "win32":
+            time.sleep(1)
+            form = window.native
+            print("title bar:", ImageGrab.grab().getpixel((form.Left + form.Width // 2, form.Top + 12)), flush=True)
+            window.load_url(URL + "settings")
+            time.sleep(4)
+            window.evaluate_js("""{
+                const input = document.querySelector('[data-group=dark][data-name=sidebar]');
+                input.value = '#803020';
+                input.dispatchEvent(new Event('input'));
+            }""")
+            time.sleep(2)
+            bar = ImageGrab.grab().getpixel((form.Left + form.Width // 2, form.Top + 12))
+            print("title bar after another colour:", bar, flush=True)
+            if bar != (0x80, 0x30, 0x20):
+                problems.append("title bar does not follow")
+        window.load_url(URL + "data")
+        time.sleep(4)  # a script while changing pages never gets an answer
+        wait_for("choose folder", lambda: window.evaluate_js("!!document.querySelector('[name=pick]')"))
+        wait_for("remembered theme", lambda: window.evaluate_js("document.documentElement.dataset.theme") != old)
+        # The file dialogs wait for a person: open one the way the page does, and take a picture.
+        window.evaluate_js("document.querySelector('form[action$=download] button').click()")
+        time.sleep(5)
+        ImageGrab.grab().save("save.png")
+    except Exception as error:
+        problems.append(str(error))
+    finish()
+
+
+data = Path(tempfile.mkdtemp())
+server = create_server(create_app(data), host="127.0.0.1", port=0)
+URL = f"http://127.0.0.1:{server.effective_port}/"
+threading.Thread(target=server.run, daemon=True).start()
+start = webview.start
+webview.start = lambda **options: start(use_window, **options)
+desktop.open_window(URL, data)

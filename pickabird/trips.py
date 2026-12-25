@@ -1,0 +1,323 @@
+"""Sorting a trip: moving photos of a chosen folder to "keep" or "reject".
+
+The folders themselves are the truth: we read again each time what is where. The ORF file with the same
+name always goes along with its JPG. Nothing is overwritten and nothing is deleted.
+"""
+import json
+import os
+import sqlite3
+import threading
+import time
+import traceback
+from collections import defaultdict
+from contextlib import closing
+from dataclasses import dataclass
+from pathlib import Path
+
+from . import history, legacy
+from .db import connect
+from .images import analyse, sharpness
+
+PLACES = {"keep": "keep", "drop": "reject"}
+NAMES = {name for folder in PLACES.values() for name in (folder, legacy.OLD[folder])}
+JPG, RAW = (".jpg", ".jpeg"), ".orf"
+
+Move = tuple[str, str]         # from, to
+_lock = threading.Lock()       # one move at a time
+
+
+@dataclass
+class Contents:
+    photos: list[tuple[str, str]]      # (place, name)
+    raws: dict[tuple[str, str], str]   # which ORF file belongs to which photo
+    alone: int                         # ORF files without a JPG
+
+
+def full(root: Path, place: str, name: str) -> Path:
+    return folder(root, place) / name
+
+
+def folder(root: Path, place: str) -> Path:
+    return legacy.inside(root, PLACES[place]) if place in PLACES else root
+
+
+def _where(root: Path, path: str) -> tuple[str, str]:
+    """The reverse of full()."""
+    parts = Path(path).relative_to(root).parts
+    place = next((place for place in PLACES if folder(root, place).name == parts[0]), "open")
+    return place, str(Path(*parts[place != "open":]))
+
+
+def contents(root: Path) -> Contents:
+    photos, raws = [], []
+    folders = {folder(root, place).name.lower(): place for place in PLACES}
+    for current, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if not d.startswith((".", "$")))
+        parts = Path(current).relative_to(root).parts
+        place = folders.get(parts[0].lower(), "open") if parts else "open"
+        inside = Path(*parts[1:]) if place != "open" else Path(*parts)
+        for name in sorted(files):
+            # A Mac sometimes puts a "._" file next to every file on a card.
+            if name.startswith("."):
+                continue
+            if name.lower().endswith(JPG):
+                photos.append((place, str(inside / name)))
+            elif name.lower().endswith(RAW):
+                raws.append((place, str(inside / name)))
+    owners, alone = _pair(photos, raws)
+    return Contents(photos, owners, alone)
+
+
+def _pair(photos: list, raws: list) -> tuple[dict, int]:
+    """First in the same folder; if the ORFs are separate, with the only photo of that name."""
+    def beside(item):
+        return item[0], str(Path(item[1]).with_suffix("")).lower()
+
+    def stem(item):
+        return Path(item[1]).stem.lower()
+    near, by_stem, count = {}, defaultdict(list), defaultdict(int)
+    for photo in photos:
+        near.setdefault(beside(photo), photo)
+        by_stem[stem(photo)].append(photo)
+    for raw in raws:
+        count[stem(raw)] += 1
+    owners, alone = {}, 0
+    for raw in raws:
+        same = by_stem[stem(raw)]
+        photo = near.get(beside(raw)) or (same[0] if len(same) == 1 and count[stem(raw)] == 1 else None)
+        if photo and photo not in owners:
+            owners[photo] = raw
+        else:
+            alone += 1
+    return owners, alone
+
+
+def refresh(db: sqlite3.Connection, data: Path, trip: sqlite3.Row) -> Contents:
+    """Updates the list with what is in the folders now."""
+    root = Path(trip["path"])
+    with _lock:
+        finish(db, trip["id"])
+        now = contents(root)
+        known = defaultdict(list)
+        for row in db.execute("SELECT * FROM trip_photos WHERE trip_id = ?", [trip["id"]]):
+            known[Path(row["name"]).name, row["mtime"], row["size"]].append(row)
+        for place, name in now.photos:
+            try:
+                stat = full(root, place, name).stat()
+            except OSError:
+                continue
+            same = known[Path(name).name, stat.st_mtime, stat.st_size]
+            # Preferably the same place, because two folders can hold a photo with the same name.
+            row = next((row for row in same if (row["place"], row["name"]) == (place, name)), same[0] if same else None)
+            if row is None:
+                db.execute("INSERT INTO trip_photos (trip_id, name, place, mtime, size) VALUES (?, ?, ?, ?, ?)",
+                           [trip["id"], name, place, stat.st_mtime, stat.st_size])
+                continue
+            same.remove(row)
+            if (row["place"], row["name"]) != (place, name):
+                db.execute("UPDATE trip_photos SET place = ?, name = ? WHERE id = ?", [place, name, row["id"]])
+        gone = [row["id"] for rows in known.values() for row in rows]
+        db.executemany("DELETE FROM trip_photos WHERE id = ?", [[number] for number in gone])
+        db.commit()
+    for number in gone:
+        thumb(data, number).unlink(missing_ok=True)
+    return now
+
+
+def thumb(data: Path, number: int) -> Path:
+    return data / "trips" / f"{number}.jpg"
+
+
+def look_at(db: sqlite3.Connection, data: Path, photo: sqlite3.Row, path: Path) -> None:
+    """The small image and the fingerprint, once per photo."""
+    half = thumb(data, photo["id"]).with_suffix(f".{threading.get_ident()}")
+    try:
+        info = analyse(path, half)
+        os.replace(half, thumb(data, photo["id"]))
+    finally:
+        half.unlink(missing_ok=True)
+    changed = db.execute("UPDATE trip_photos SET taken = :taken, day = :day, width = :width, height = :height, "
+                         "hash = :hash, look = :look WHERE id = :id", {**info, "id": photo["id"]}).rowcount
+    if not changed:  # the trip was just taken off the list
+        thumb(data, photo["id"]).unlink(missing_ok=True)
+    db.commit()
+
+
+def measured(db: sqlite3.Connection, root: Path, photo: sqlite3.Row) -> float:
+    if photo["sharp"] is None:
+        try:
+            value = sharpness(full(root, photo["place"], photo["name"]), None)
+        except OSError:
+            return 0.0
+        db.execute("UPDATE trip_photos SET sharp = ? WHERE id = ?", [value, photo["id"]])
+        return value
+    return photo["sharp"]
+
+
+# Moving
+
+def _is_empty(path: str) -> bool:
+    return os.path.isfile(path) and os.path.getsize(path) == 0
+
+
+def _replace(source: str, target: str) -> None:
+    """Windows does not move a file that is being read, for example to show it. Waiting a moment helps."""
+    for wait in (0.05, 0.1, 0.2, 0.4, 0.8):
+        try:
+            return os.replace(source, target)
+        except PermissionError:
+            if os.name != "nt":
+                raise
+            time.sleep(wait)
+    os.replace(source, target)
+
+
+def _carry(group: list[Move]) -> None:
+    """The JPG and its ORF: both or neither."""
+    done: list[Move] = []
+    try:
+        for source, target in group:
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            open(target, "x").close()  # takes the name, so nothing can be overwritten
+            try:
+                _replace(source, target)
+            except OSError:
+                os.unlink(target)
+                raise
+            done.append((source, target))
+    except OSError:
+        for source, target in reversed(done):
+            if not os.path.lexists(source):
+                _replace(target, source)
+        raise
+
+
+def finish(db: sqlite3.Connection, trip_id: int) -> None:
+    """If the app stopped between a JPG and its ORF, the second one follows now."""
+    busy = db.execute("SELECT busy FROM trips WHERE id = ?", [trip_id]).fetchone()["busy"]
+    if not busy:
+        return
+    for group in json.loads(busy):
+        waiting = [(source, target) for source, target in group if os.path.lexists(source)]
+        for source, target in waiting:
+            if _is_empty(target) and not _is_empty(source):
+                os.unlink(target)  # the empty place we were holding ourselves
+        if 0 < len(waiting) < len(group):
+            try:
+                _carry(waiting)
+            except OSError:
+                traceback.print_exc()
+        _follow(db, [group[0]] if not os.path.lexists(group[0][0]) else [])
+    db.execute("UPDATE trips SET busy = NULL WHERE id = ?", [trip_id])
+    db.commit()
+
+
+def _follow(db: sqlite3.Connection, moves: list[Move]) -> None:
+    """If the trip is in a folder the app also reads in, your bird database knows where the photo went."""
+    for source, target in moves:
+        if os.path.isfile(target):
+            db.execute("UPDATE photos SET path = ? WHERE path = ?", [target, source])
+
+
+def _carry_all(db: sqlite3.Connection, trip_id: int, groups: list[list[Move]]) -> tuple[list, list[str]]:
+    moved, problems = [], []
+    # First write down what we are going to do, see finish().
+    db.execute("UPDATE trips SET busy = ? WHERE id = ?", [json.dumps(groups), trip_id])
+    db.commit()
+    for group in groups:
+        try:
+            _carry(group)
+            moved.append(group)
+        except OSError as error:
+            problems.append(f"{Path(group[0][0]).name} ({error.strerror or error})")
+    _follow(db, [group[0] for group in moved])
+    root = Path(db.execute("SELECT path FROM trips WHERE id = ?", [trip_id]).fetchone()["path"])
+    for group in moved:
+        (source, target) = (_where(root, path) for path in group[0])
+        db.execute("UPDATE trip_photos SET place = ?, name = ? WHERE trip_id = ? AND place = ? AND name = ?",
+                   [*target, trip_id, *source])
+    db.execute("UPDATE trips SET busy = NULL WHERE id = ?", [trip_id])
+    db.commit()
+    return moved, problems
+
+
+def _free(root: Path, place: str, names: list[str], taken: set[str]) -> list[str]:
+    """New names for a photo and its ORF, with the same number if the name is already taken."""
+    number = 1
+    while True:
+        extra = "" if number == 1 else f" ({number})"
+        targets = [str(full(root, place, str(Path(name).with_name(Path(name).stem + extra + Path(name).suffix))))
+                   for name in names]
+        if not any(os.path.lexists(target) or target.lower() in taken for target in targets):
+            taken.update(target.lower() for target in targets)
+            return targets
+        number += 1
+
+
+def move(db: sqlite3.Connection, data: Path, trip: sqlite3.Row, wanted: dict[int, str], text) -> tuple[int, list[str]]:
+    """`wanted`: keep, drop or open per photo. `text(count)` is the notice, also for undo."""
+    root = Path(trip["path"])
+    now = refresh(db, data, trip)
+    with _lock:
+        groups, taken = [], set()
+        for number, place in wanted.items():
+            photo = db.execute("SELECT * FROM trip_photos WHERE id = ? AND trip_id = ?", [number, trip["id"]]).fetchone()
+            if not photo or photo["place"] == place:
+                continue
+            files = [(photo["place"], photo["name"])]
+            if files[0] in now.raws:
+                files.append(now.raws[files[0]])
+            targets = _free(root, place, [name for _, name in files], taken)
+            groups.append([(str(full(root, *file)), target) for file, target in zip(files, targets)])
+        moved, problems = _carry_all(db, trip["id"], groups)
+        if moved:
+            history.remember(db, [], text(len(moved)), moves={"trip": trip["id"], "groups": moved})
+            db.commit()
+    return len(moved), problems
+
+
+def is_known(db: sqlite3.Connection, moves: dict) -> bool:
+    """Is the trip of these moves still in the app?"""
+    trip = db.execute("SELECT path FROM trips WHERE id = ?", [moves["trip"]]).fetchone()
+    # A number from before version 9 can now belong to another folder.
+    return bool(trip) and all(Path(source).is_relative_to(trip["path"])
+                              for group in moves["groups"] for source, _ in group)
+
+
+def undo(db: sqlite3.Connection, moves: dict) -> list[str]:
+    """Puts everything back where it was."""
+    with _lock:
+        finish(db, moves["trip"])
+        back = [[(target, source) for source, target in group] for group in moves["groups"]]
+        return _carry_all(db, moves["trip"], back)[1]
+
+
+class Reader:
+    """Looks at the photos of a trip in the background, separate from the other tasks."""
+
+    def __init__(self, folder: Path):
+        self.folder = folder
+        self.threads: dict[int, threading.Thread] = {}
+
+    def running(self, trip_id: int) -> bool:
+        return trip_id in self.threads and self.threads[trip_id].is_alive()
+
+    def start(self, trip: sqlite3.Row) -> None:
+        if not self.running(trip["id"]):
+            thread = threading.Thread(target=self._run, args=[trip["id"], Path(trip["path"])], daemon=True)
+            self.threads[trip["id"]] = thread
+            thread.start()
+
+    def _run(self, trip_id: int, root: Path) -> None:
+        failed: set[int] = set()
+        with closing(connect(self.folder)) as db:
+            while True:
+                rows = [row for row in db.execute("SELECT * FROM trip_photos WHERE trip_id = ? AND hash IS NULL "
+                                                  "ORDER BY name", [trip_id]) if row["id"] not in failed]
+                if not rows:
+                    return
+                for row in rows[:20]:  # after that we look again, because something may have moved in the meantime
+                    try:
+                        look_at(db, self.folder, row, full(root, row["place"], row["name"]))
+                    except Exception:  # not a readable photo, or just moved
+                        failed.add(row["id"])

@@ -1,0 +1,14 @@
+{% extends "data_page.html" %}
+{% block title %}Locations{% endblock %}
+
+{% block heading %}
+<h1>Locations</h1>
+{% endblock %}
+
+{% block data %}
+<div id="location-table" class="table-wrap"></div>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='gen/locations.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,39 @@
+{# One series in Review: the photos on the left, the suggestions on the right. #}
+{% from "_macros.html" import thumb, choices, moment %}
+<form method="post" action="{{ url_for('review.save') }}" class="group"{% if group.photos|length > 1 %} data-flip{% endif %}>
+    <input type="hidden" name="p" value="{{ page or 1 }}">
+    {% for p in group.photos %}<input type="hidden" name="all" value="{{ p.id }}">{% endfor %}
+    {% if uploaded %}<input type="hidden" name="uploaded" value="1">{% endif %}
+    <ul class="photos big" data-gallery>
+        {% for p in group.photos %}
+        <li class="pick" data-drawable>
+            <label class="tick"><input type="checkbox" class="select" name="photo" value="{{ p.id }}" checked autocomplete="off" aria-label="Photo {{ loop.index }}"></label>
+            {{ thumb(p, moment(p), sharp=true) }}
+            <div class="links">
+                <a href="{{ url_for('photos.detail', photo_id=p.id) }}">Compare</a>
+                {% if recognising %}<button type="button" class="link" data-draw="{{ url_for('add.look', photo_id=p.id) }}" data-area="{{ p.area or '' }}">Draw a box</button>{% endif %}
+                {% if p.good %}<span class="star">★ Best</span>{% endif %}
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    <div class="panel">
+        <h2>{{ moment(group.photos[0]) }} <span class="muted">{{ group.photos|length }} photo{{ "" if group.photos|length == 1 else "s" }}</span></h2>
+        {% if group.photos|length > 1 %}
+        <p class="picked"><span data-flip-count>{{ group.photos|length }} of {{ group.photos|length }} chosen</span> <button type="button" class="button plain" data-flip-all>Choose none</button></p>
+        {% endif %}
+        <div data-suggestions>
+        {{ choices(group.suggestions) }}
+        {% if not group.suggestions %}<p class="muted">{{ "No sighting found on this day." if group.photos[0].taken else "The photo has no date." }}</p>{% endif %}
+        </div>
+        <div class="row">
+            <label>Another bird <input name="species" list="species-names" autocomplete="off"></label>
+            <button class="button">Choose</button>
+        </div>
+        {% if uploaded %}<label class="check"><input type="checkbox" name="good" checked> Good photos</label>{% endif %}
+        <div class="row">
+            <button class="button plain" name="skip">No bird</button>
+            {% if group.photos|length > 1 and not uploaded %}<a class="button plain" data-best href="{{ url_for('photos.best', photo_id=group.photos[0].id) }}">Choose best photo</a>{% endif %}
+        </div>
+    </div>
+</form>

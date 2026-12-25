@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_macros.html" import gallery %}
+{% block title %}Set aside{% endblock %}
+{% block content %}
+<div class="heading">
+    {% with to = url_for('cleanup.index'), label = "Clean up" %}{% include "_back.html" %}{% endwith %}
+    <h1>Set aside <span class="muted small">{{ photos|length or "" }}</span></h1>
+    {% if photos %}{% include "_per_row.html" %}{% include "_select.html" %}{% endif %}
+</div>
+{% if photos %}
+{{ gallery(photos, select=true) }}
+{% with actions = "aside" %}{% include "_edit_together.html" %}{% endwith %}
+{% else %}<p class="muted">None.</p>{% endif %}
+{% endblock %}

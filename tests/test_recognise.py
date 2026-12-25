@@ -1,0 +1,121 @@
+"""Recognition without the real model: that is measured with tools/measure.py."""
+import numpy as np
+import pytest
+from helpers import load, photo, read, save, scene
+
+from tools.get_model import compact, lay_out
+from pickabird import match, recognise
+
+LABELS = [("Common Blackbird", "Turdus merula"), ("Green-winged Teal", "Anas crecca"), ("Common Buzzard", "Buteo buteo"),
+          ("Eurasian Jackdaw", "Corvus monedula"), ("European Robin", "Erithacus rubecula")]
+
+
+@pytest.fixture
+def model(monkeypatch):
+    """A fake model with five species; `see` determines what it sees in every photo."""
+    recognise._index.cache_clear()
+    chances = {}
+    monkeypatch.setattr(recognise, "available", lambda: True)
+    monkeypatch.setattr(recognise, "_species", lambda: LABELS)
+    monkeypatch.setattr(recognise, "embed", lambda source: np.stack([chances["now"]] * 2).astype("float16").tobytes())
+
+    def see(**wanted):
+        values = [wanted.get(name, 0.001) for name in ("merel", "taling", "buizerd", "kauw", "roodborst")]
+        chances["now"] = np.log(np.array(values) / sum(values))
+    yield see
+    recognise._index.cache_clear()
+
+
+def look_at(env, when="2025-03-02T09:16:00"):
+    client, db, photos, data = env
+    load(client)
+    save(scene(1), photos / "a.jpg", when)
+    read(db, data, photos)
+    assert recognise.run(db, lambda *_: None) == 1
+    return match.suggest(db, [photo(db, "a.jpg")])
+
+
+def test_recognition_and_sighting_together_are_strong(env, model):
+    model(merel=0.7, buizerd=0.3)
+    top = look_at(env)[0]
+    assert (top.name, top.strength) == ("Merel", "strong") and top.reason.startswith("recognised, ")
+
+
+def test_recognition_beats_a_nearby_sighting(env, model):
+    model(taling=0.97, merel=0.01)
+    names = [s.name for s in look_at(env)]
+    assert names[0] == "Wintertaling" and "Merel" in names
+
+
+def test_unsure_recognition_follows_the_sighting(env, model):
+    model(merel=0.3, buizerd=0.35, roodborst=0.35)
+    assert look_at(env)[0].name == "Merel"
+
+
+def test_weight_of_recognition_and_of_what_was_seen(env, model):
+    model(taling=0.6, merel=0.4)
+    client, db, *_ = env
+
+    def first(**weights):
+        client.post("/settings", json={"weights": weights})
+        return match.suggest(db, [photo(db, "a.jpg")])[0].name
+    look_at(env)
+    assert first(seen=0) == "Wintertaling"      # only what the model sees
+    assert first(recognition=0) == "Merel"      # only colour and time
+    assert first(seen=300) == "Merel"
+
+
+def test_new_species_can_be_chosen(env, model):
+    model(roodborst=0.99)
+    client, db, *_ = env
+    top = look_at(env, "2025-07-01T09:00:00")[0]
+    assert (top.species_id, top.name, top.strength) == (None, "Roodborst", "strong")
+    page = client.get("/review").text
+    assert 'name="new_species" value="4"' in page and "not looked at yet" not in page
+    client.post("/review", data={"photo": photo(db, "a.jpg")["id"], "new_species": "4"})
+    assert db.execute("SELECT s.key FROM photos p JOIN species s ON s.id = p.species_id").fetchone()[0] \
+        == "Erithacus rubecula"
+
+
+def test_other_scientific_names_are_found(model):
+    assert recognise.find("Coloeus monedula") == 3
+    assert recognise.find("Turdus merula") == 0
+    assert recognise.find("Anas crecca x Buteo buteo") != 1
+    assert recognise.find("Turdus viscivorus") is None
+
+
+def test_edited_photo_is_looked_at_again(env, model):
+    model(merel=0.9)
+    look_at(env)
+    _, db, photos, data = env
+    save(scene(1), photos / "a.jpg", "2025-03-02T09:16:00", quality=50)
+    read(db, data, photos)
+    assert len(recognise.pending(db)) == 1
+
+
+def test_photo_with_a_box_keeps_it(env, model, monkeypatch):
+    model(merel=0.9)
+    look_at(env)
+    _, db, *_ = env
+    asked = []
+    monkeypatch.setattr(recognise, "embed_area", lambda path, area: asked.append(tuple(area)) or b"broken")
+    db.execute("UPDATE photos SET embedding = NULL, area = ?", ['{"x": 0.1, "y": 0.2, "w": 0.3, "h": 0.4}'])
+    assert recognise.run(db, lambda *_: None) == 1 and asked == [(0.1, 0.2, 0.3, 0.4)]
+
+
+def test_unknown_is_no_species_and_doubles_count_together(monkeypatch):
+    labels = [("Rock dove", "Columba livia"), ("", ""), ("Feral pigeon", "Columba livia"),
+              ("Stock dove", "Columba oenas")]
+    monkeypatch.setattr(recognise, "_species", lambda: labels)
+    recognise._index.cache_clear()
+    chances = recognise.probabilities([np.log(np.array([0.2, 0.4, 0.3, 0.1])).astype("float16").tobytes()])
+    assert np.allclose(chances, [0.5, 0, 0, 0.1], atol=0.01) and recognise.find("Columba livia") == 0
+    recognise._index.cache_clear()
+
+
+def test_compact_weights():
+    table = np.array([[1, -2], [0.5, 4], [-1, 1]], "float32")
+    scale, numbers = compact(table, "scale"), compact(table, "numbers")
+    assert numbers.shape == (2, 3) and np.abs(numbers).max() == 127
+    assert np.abs(numbers * scale - table.T).max() <= scale.max() / 2 + 1e-6
+    assert lay_out([1, 64, 65]) == ([0, 64, 128], 256)

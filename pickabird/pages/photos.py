@@ -1,0 +1,231 @@
+"""Photos: comparing, changing the bird, choosing the best, and the images themselves."""
+import json
+import os
+
+from flask import Blueprint, Response, abort, flash, g, jsonify, redirect, render_template, request, send_file, url_for
+
+from .. import history, match, recognise
+from ..images import resized, sharpness
+from ..online import folder, image_url
+from ..web import (
+    assign,
+    checked_numbers,
+    checked_photos,
+    chosen_species,
+    data_folder,
+    go_back,
+    short_date,
+    one,
+    plural,
+    save_and_tidy,
+    will_change,
+)
+
+bp = Blueprint("photos", __name__)
+
+NOT_FOUND = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200">'
+             '<rect width="300" height="200" fill="#8a938e"/>'
+             '<text x="150" y="105" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#fff">'
+             'File not found</text></svg>')
+
+
+def _item(row, caption: str, short: str) -> dict:
+    """A photo that can be put next to the large one."""
+    return {"small": url_for("photos.image", photo_id=row["id"]), "page": url_for("photos.detail", photo_id=row["id"]),
+            "large": url_for("photos.image", photo_id=row["id"], large=1), "caption": caption, "short": short}
+
+
+def _compare_with(photo, species) -> list[dict]:
+    """Only photos of this one bird: first those on your computer, then your online photos."""
+    items = []
+    for near in match.closest(g.db, photo, species["id"]):
+        row = near["photo"]
+        when = f"{near['gap']} difference" if near["gap"] else short_date(row["taken"])
+        items.append(_item(row, f"{species['name']}, {'good photo, ' if row['good'] else ''}{when}", when))
+    for row in match.closest_online(g.db, photo, species["id"]):
+        when = short_date(row["day"])
+        items.append({"small": url_for("photos.online_image", online_id=row["id"]), "page": row["link"],
+                      "large": url_for("photos.online_image", online_id=row["id"], large=1),
+                      "caption": f"{species['name']}, online photo, {when}", "short": f"online, {when}"})
+    return items
+
+
+@bp.get("/photo/<int:photo_id>")
+def detail(photo_id):
+    photo = one("photos", photo_id)
+    species = one("species", photo["species_id"]) if photo["species_id"] else None
+    suggestions = [] if species else match.suggest(g.db, [photo, *match.series(g.db, photo)])
+    # Without a bird you compare with one suggestion at a time, never with a mix.
+    options = [s.species_id for s in suggestions if s.species_id]
+    chosen = request.args.get("bird", type=int)
+    other = species or (one("species", chosen if chosen in options else options[0]) if options else None)
+    return render_template(
+        "photo.html", photo=photo, species=species, other=other, suggestions=suggestions,
+        recognising=recognise.available(),
+        items=_compare_with(photo, other) if other else [],
+        series=[_item(row, "From the same series", row["taken"][11:19]) for row in match.series(g.db, photo)],
+        sighting=one("sightings", photo["sighting_id"]) if photo["sighting_id"] else None)
+
+
+@bp.post("/photo/<int:photo_id>")
+def edit(photo_id):
+    photo = one("photos", photo_id)
+    action = request.form.get("action")
+    if action == "good":
+        will_change([photo_id], "No longer a good photo." if photo["good"] else "Added to the good photos.")
+        g.db.execute("UPDATE photos SET good = 1 - good WHERE id = ?", [photo_id])
+    elif action == "notes":
+        g.db.execute("UPDATE photos SET notes = ? WHERE id = ?", [request.form.get("notes", "").strip(), photo_id])
+        flash("Saved.")
+    elif action == "reset":
+        will_change([photo_id], "The photo is back in Review.")
+        _reset(photo_id)
+    else:
+        species = chosen_species()
+        if species:
+            will_change([photo_id], f"Photo added to {species['name']}.")
+            assign(photo, species["id"])
+    save_and_tidy([photo_id])
+    return redirect(url_for("photos.detail", photo_id=photo_id))
+
+
+def _reset(photo_id: int) -> None:
+    g.db.execute("UPDATE photos SET status='new', species_id=NULL, sighting_id=NULL, online_id=NULL, good=0 "
+                 "WHERE id=?", [photo_id])
+
+
+@bp.get("/hearts")
+def hearts():
+    photos = g.db.execute("SELECT p.*, s.name FROM kept p LEFT JOIN species s ON s.id = p.species_id "
+                          "WHERE p.heart ORDER BY p.taken DESC, p.id DESC").fetchall()
+    online = g.db.execute(
+        "SELECT o.*, g.day, s.name, s.id AS species_id FROM only_online o JOIN sightings g ON g.id = o.sighting_id "
+        "JOIN species s ON s.id = g.species_id WHERE o.heart ORDER BY g.day DESC").fetchall()
+    return render_template("hearts.html", photos=photos, online=online)
+
+
+@bp.post("/heart/<any(p, o):kind><int:number>")
+def heart(kind, number):
+    """Gives or removes a heart, on a photo on your computer (p) or an online photo (o)."""
+    on = request.form.get("on") == "1"
+    photo = one("photos" if kind == "p" else "online_photos", number)
+    if kind == "p":
+        g.db.execute("UPDATE photos SET heart = ? WHERE id = ?", [on, number])
+    # The same photo on the site follows.
+    g.db.execute("UPDATE online_photos SET heart = ? WHERE id = ?", [on, photo["online_id"] if kind == "p" else number])
+    g.db.commit()
+    return jsonify(on=on)
+
+
+@bp.post("/good/<int:photo_id>")
+def good(photo_id):
+    """From the large photo: add to the good photos, or take it out."""
+    photo = one("photos", photo_id)
+    on = request.form.get("on") == "1"
+    if photo["species_id"] is None:
+        abort(400)
+    if on != bool(photo["good"]):
+        history.remember(g.db, [photo_id], "Added to the good photos." if on else "No longer a good photo.")
+        g.db.execute("UPDATE photos SET good = ? WHERE id = ?", [on, photo_id])
+        g.db.commit()
+    return jsonify(on=on)
+
+
+@bp.get("/photo/<any(p, o):kind><int:number>/details")
+def info(kind, number):
+    """The panel next to the large photo: what we know about the photo."""
+    photo = one("photos" if kind == "p" else "online_photos", number)
+    sighting = one("sightings", photo["sighting_id"]) if photo["sighting_id"] else None
+    species_id = photo["species_id"] if kind == "p" else sighting["species_id"]
+    species = one("species", species_id) if species_id else None
+    return render_template("_photo_details.html", photo=photo, own=kind == "p", sighting=sighting, species=species)
+
+
+@bp.post("/photos/together")
+def edit_together():
+    """Several photos at once, from the page of a species or the skipped photos."""
+    back = go_back(url_for("species.index"))
+    photos = checked_photos()
+    ids = [photo["id"] for photo in photos]
+    action = request.form.get("action")
+    if not photos:
+        flash("That only works with photos that are on your computer." if checked_numbers("online")
+              else "Tick at least one photo.", "error")
+        return back
+    if action in ("good", "not-good"):
+        good = action == "good"
+        will_change(ids, f"{plural(len(ids))} {'added to' if good else 'taken out of'} the good photos.")
+        g.db.executemany("UPDATE photos SET good = ? WHERE id = ?", [[good, i] for i in ids])
+    elif action == "reset":
+        will_change(ids, f"{plural(len(ids))} back to Review.")
+        for photo_id in ids:
+            _reset(photo_id)
+    else:
+        species = chosen_species()
+        if not species:
+            return back
+        will_change(ids, f"{plural(len(ids))} added to {species['name']}.")
+        for photo in photos:
+            assign(photo, species["id"])
+    save_and_tidy(ids)
+    return back
+
+
+@bp.get("/photo/<int:photo_id>/series")
+def best(photo_id):
+    """The whole series side by side, with the sharpest as suggestion."""
+    photo = one("photos", photo_id)
+    photos = match.whole_series(g.db, photo)
+    scores = {row["id"]: measured(row) for row in photos}
+    g.db.commit()
+    order = sorted(scores, key=lambda i: -scores[i])
+    return render_template("series.html", photo=photo, photos=photos,
+                           sharpest=order[0] if len(order) > 1 and scores[order[0]] > 0 else None,
+                           species=one("species", photo["species_id"]) if photo["species_id"] else None)
+
+
+def measured(photo) -> float:
+    """The sharpness. It is measured once and then kept."""
+    if photo["sharp"] is not None:
+        return photo["sharp"]
+    try:
+        value = sharpness(photo["path"], json.loads(photo["area"]) if photo["area"] else None)
+    except OSError:
+        return 0.0  # file away for a moment: try again next time
+    g.db.execute("UPDATE photos SET sharp = ? WHERE id = ?", [value, photo["id"]])
+    return value
+
+
+@bp.post("/photo/<int:photo_id>/series")
+def choose_best(photo_id):
+    photo = one("photos", photo_id)
+    ids = [row["id"] for row in match.whole_series(g.db, photo)]
+    will_change(ids, "Best photo of the series chosen.")
+    g.db.executemany("UPDATE photos SET good = ? WHERE id = ?", [[i == photo_id, i] for i in ids])
+    save_and_tidy(ids)
+    return redirect(url_for("photos.best", photo_id=photo_id))
+
+
+@bp.get("/image/<int:photo_id>")
+def image(photo_id):
+    photo = one("photos", photo_id)
+    if "medium" in request.args and photo["path"]:
+        try:
+            return send_file(resized(photo["path"], 1400), mimetype="image/jpeg", max_age=3600)
+        except OSError:
+            pass  # file gone: then the small image
+    if "large" in request.args and photo["path"] and os.path.isfile(photo["path"]):
+        return send_file(photo["path"], mimetype="image/jpeg", max_age=60)
+    thumb = data_folder() / "thumbs" / f"{photo['sha']}.jpg"
+    if thumb.is_file():
+        return send_file(thumb, max_age=60)
+    return Response(NOT_FOUND, mimetype="image/svg+xml")
+
+
+@bp.get("/online/<int:online_id>")
+def online_image(online_id):
+    path = (folder(data_folder()) if "large" in request.args else data_folder() / "online") / f"{online_id}.jpg"
+    if path.is_file():
+        return send_file(path, max_age=3600)
+    # Not downloaded yet: show it directly from the site.
+    return redirect(image_url(one("online_photos", online_id)["link"], online_id))

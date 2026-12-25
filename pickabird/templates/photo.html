@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "_macros.html" import choices %}
+{% set wide = true %}
+{% macro large(item) %}
+<button type="button" class="thumb" data-large="{{ item.large }}" data-caption="{{ item.caption }}" data-page="{{ item.page }}" data-page-label="To this photo" aria-label="Enlarge photo"><img src="{{ item.large }}" alt="{{ item.caption }}"></button>
+{% endmacro %}
+{% macro strip(title, items, pressed) %}
+<section>
+    <h2>{{ title }}</h2>
+    <ul class="photos strip">
+        {% for item in items %}
+        <li>
+            <button type="button" class="thumb" data-beside data-src="{{ item.large }}" data-caption="{{ item.caption }}" data-page="{{ item.page }}" aria-pressed="{{ 'true' if pressed and loop.first else 'false' }}" aria-label="Put next to it: {{ item.caption }}">
+                <img src="{{ item.small }}" alt="" loading="lazy"></button>
+            <span class="muted">{{ item.short }}</span>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endmacro %}
+{% block title %}{{ species.name if species else "Photo" }}{% endblock %}
+{% block content %}
+<div class="heading">
+    {% with to = url_for('species.detail', species_id=species.id) if species else url_for('review.index'), label = species.name if species else "Review" %}{% include "_back.html" %}{% endwith %}
+    <h1>{{ species.name if species else ("Skipped" if photo.status == "skipped" else "No bird yet") }}
+        <span class="muted small">{{ photo.taken|day }}{% if photo.taken %} {{ photo.taken[11:19] }}{% endif %}{% if photo.status == "aside" %} · set aside{% endif %}{% if sighting and sighting.place %} · {{ sighting.place }}{% endif %}</span></h1>
+    {% if sighting and sighting.link %}<a class="button plain" href="{{ sighting.link }}" target="_blank" rel="noopener noreferrer">View online</a>{% endif %}
+</div>
+{% if not species and other %}
+<div class="versus">
+    <span class="muted">Compare with</span><div class="segments">
+    {% for s in suggestions if s.species_id %}
+    <a href="{{ url_for('photos.detail', photo_id=photo.id, bird=s.species_id) }}"{% if s.species_id == other.id %} aria-current="page"{% endif %}>{{ s.name }}</a>
+    {% endfor %}
+</div></div>
+{% endif %}
+{% set this = {"large": url_for('photos.image', photo_id=photo.id, large=1), "caption": "Good photo" if photo.good else "This photo", "page": url_for('photos.detail', photo_id=photo.id)} %}
+{% set first = (items or series or [none])[0] %}
+<div class="compare{% if not items %} single{% endif %}" data-gallery>
+    <figure data-drawable>
+        {{ large(this) }}
+        <figcaption>{{ this.caption }}{% if recognising %} <button type="button" class="link" data-draw="{{ url_for('add.look', photo_id=photo.id) }}" data-area="{{ photo.area or '' }}">Draw a box</button>{% endif %}</figcaption>
+    </figure>
+    {% if first %}
+    <figure id="beside"{% if not items %} hidden{% endif %}>
+        {{ large(first) }}
+        <figcaption><span class="about">{{ first.caption }}</span> <a href="{{ first.page }}"{% if first.page.startswith("https:") %} target="_blank" rel="noopener noreferrer"{% endif %}>To this photo</a></figcaption>
+    </figure>
+    {% endif %}
+    {# In place of the photo next to it, while you draw a box. #}
+    <form method="post" class="box-form surface">
+        <h2>Which bird is it?</h2>
+        <div id="box-result"><p class="muted">The suggestions appear here once you draw a box.</p></div>
+    </form>
+</div>
+<div class="surface decide">
+    <form method="post">
+        {% if suggestions %}{{ choices(suggestions) }}{% endif %}
+        <div class="row">
+            <label>{{ "Another bird" if species else "Bird" }} <input name="species" list="species-names" autocomplete="off"></label>
+            <button class="button">Choose</button>
+        </div>
+    </form>
+    <div class="row">
+        <form method="post"><button class="button plain steady" data-widest="No longer a good photo" name="action" value="good">{{ "No longer a good photo" if photo.good else "Good photo" }}</button></form>
+        <a class="button plain" href="{{ url_for('photos.best', photo_id=photo.id) }}">Best of the series</a>
+        {% if photo.status != "new" %}<form method="post"><button class="button plain" name="action" value="reset">Back to Review</button></form>{% endif %}
+    </div>
+</div>
+{% if not species and other and not items %}<p class="muted">You have no photos of {{ other.name }} to compare with yet.</p>{% endif %}
+{% if items|length > 1 or (items and series) %}{{ strip("Photos of " ~ other.name, items, true) }}{% endif %}
+{% if series %}{{ strip("From the same series", series, false) }}{% endif %}
+<div class="details">
+<section>
+    <form method="post" class="stack">
+        <label>Notes <textarea name="notes" rows="2">{{ photo.notes }}</textarea></label>
+        <button class="button" name="action" value="notes">Save</button>
+    </form>
+    <p class="muted path">{{ photo.path or "File not found yet" }}{% if photo.path and photo.missing %} (no longer found){% endif %} · {{ photo.width }} × {{ photo.height }}{% if photo.orig_path %}<br>Was first at {{ photo.orig_path }}{% endif %}</p>
+</section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='crop.js') }}"></script>{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% set wide = true %}
+{% block title %}Review{% endblock %}
+{% block content %}
+<div class="heading">
+    <h1>Review</h1>
+    {% if groups %}<a class="button plain" href="{{ url_for('review.sure') }}">Approve sure ones together</a>{% endif %}
+</div>
+{% if not groups %}
+<p class="muted">Everything has been reviewed.</p>
+{% endif %}
+{% if unseen and busy %}
+<p class="message">Bird recognition is still busy.</p>
+{% elif unseen %}
+<form method="post" action="{{ url_for('data.start_recognise') }}" class="message">
+    Bird recognition has not looked at {{ unseen }} photo{{ "" if unseen == 1 else "s" }} yet.
+    <button class="link">Recognise now</button>
+</form>
+{% endif %}
+<div id="groups" data-next="{{ url_for('review.index', p=page) }}"{% if wanted %} data-wanted="{{ wanted }}"{% endif %}>
+{% for group in groups %}
+{% include "_series.html" %}
+{% endfor %}
+</div>
+{% if pages > 1 %}
+<div class="pages">
+    {% if page > 1 %}<a class="button plain" data-page-previous href="{{ url_for('review.index', p=page-1) }}">Previous</a>{% else %}<span class="button plain gone">Previous</span>{% endif %}
+    <span>{{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a class="button plain" data-page-next href="{{ url_for('review.index', p=page+1) }}">Next</a>{% else %}<span class="button plain gone">Next</span>{% endif %}
+</div>
+{% endif %}
+<p><a href="{{ url_for('review.skipped') }}">Skipped photos</a></p>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='crop.js') }}"></script>
+<script src="{{ url_for('static', filename='review.js') }}"></script>{% endblock %}

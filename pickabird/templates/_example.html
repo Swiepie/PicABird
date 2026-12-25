@@ -1,0 +1,7 @@
+{% if group %}
+<img src="{{ url_for('photos.image', photo_id=group.photos[0].id) }}" alt="Your first photo in Review">
+<ol>
+    {% for s in group.suggestions[:4] %}<li><strong>{{ s.name }}</strong> <span class="muted">{{ s.strength }} · {{ s.reason }}</span></li>
+    {% else %}<li class="muted">No suggestion for this photo.</li>{% endfor %}
+</ol>
+{% else %}<p class="muted">There are no photos in Review.</p>{% endif %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Credits and licences{% endblock %}
+{% block content %}
+<h1>Credits and licences</h1>
+{% for name, text in texts %}
+<details class="surface"{% if loop.first %} open{% endif %}>
+    <summary>{{ name }}</summary>
+    <pre class="licence">{{ text }}</pre>
+</details>
+{% endfor %}
+{% endblock %}

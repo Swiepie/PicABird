@@ -1,0 +1,22 @@
+name: Measure recognition
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [pickabird/recognise.py, tools/get_model.py, tools/convert.py, tools/measure.py, tools/model/**]
+concurrency:
+  group: recognition-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r requirements.txt -r requirements-recognition.txt
+      - run: python -m tools.get_model
+      - run: python -m tools.measure

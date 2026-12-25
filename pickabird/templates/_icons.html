@@ -1,0 +1,17 @@
+{# Our own line drawings for the sidebar and the drop area. #}
+{% macro icon(name, size=18) %}
+<svg viewBox="0 0 24 24" width="{{ size }}" height="{{ size }}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ {
+    'species.index': '<path d="M16 7h.01M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.3-2.3L2 20M20 7l2 .5-2 .5M10 18v3M14 17.8V21"/>',
+    'website.map_page': '<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13"/>',
+    'website.places': '<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+    'website.photos': '<rect x="3" y="4.5" width="18" height="15" rx="3.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 17 5-4.5 3.5 3 3-2.5L20.5 17"/>',
+    'photos.hearts': '<path d="M12 20.5 4.2 12.7a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z"/>',
+    'website.overview': '<path d="M5 20v-7M12 20V4M19 20v-10"/>',
+    'review.index': '<path d="m4 12.5 5 5L20 6.5"/>',
+    'cleanup.index': '<rect x="3" y="8" width="13" height="13" rx="3"/><path d="M8 4h9a3.500 3.500 0 0 1 3.500 3.500V16M6.500 14.500l2 2 4-4"/>',
+    'trip.index': '<path d="M3 7.500a2.500 2.500 0 0 1 2.500-2.500H9l2.500 2.500h7A2.500 2.500 0 0 1 21 10v7a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 3 17zM8.500 13.500l2.500 2.500 4.500-4.500"/>',
+    'add.index': '<path d="M12 5v14M5 12h14"/>',
+    'data.index': '<ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.7 3.400 3 7.5 3s7.5-1.300 7.5-3V6M4.5 12c0 1.7 3.400 3 7.5 3s7.5-1.300 7.5-3"/>',
+    'settings.index': '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>',
+}[name]|safe }}</svg>
+{% endmacro %}

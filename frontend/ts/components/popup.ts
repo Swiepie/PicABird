@@ -1,0 +1,33 @@
+/** What you see when you click a sighting on the map. */
+import type { Dataset, Sighting } from "../models/types";
+import { chronological, indexSpecies } from "../stats/species";
+import { formatDate, h, locationLink, speciesLink } from "./dom";
+import { thumbnail } from "./photo";
+
+/** Returns a function that builds the contents of a popup, only when you click. */
+export function popupBuilder(dataset: Dataset): (sightings: Sighting[]) => HTMLElement {
+    const species = indexSpecies(dataset);
+
+    return (sightings) =>
+        h(
+            "div",
+            { class: "popup" },
+            // Several sightings can be at the same point: newest first.
+            ...[...sightings].sort((a, b) => chronological(b, a)).map((sighting) => {
+                const group = species.of(sighting);
+                const date = formatDate(sighting.date) + (sighting.time ? `, ${sighting.time}` : "");
+                const photos = dataset.photos
+                    .filter((photo) => photo.sightingId === sighting.id)
+                    .map((photo) => ({ photo, caption: `${group.name} · ${date}` }));
+                return h(
+                    "article",
+                    {},
+                    h("strong", {}, speciesLink(group.key, group.name)),
+                    h("div", {}, date + (sighting.count > 1 ? ` · ${sighting.count} individuals` : "")),
+                    h("div", {}, locationLink({ l: sighting.locationId }, sighting.locationId)),
+                    // At most three in the little window; the large view browses through all of them.
+                    ...photos.slice(0, 3).map((_, i) => thumbnail(photos, i)),
+                );
+            }),
+        );
+}

@@ -1,0 +1,334 @@
+/* Colours, layout and parts that every page uses.
+   In the style of macOS: a sidebar, calm surfaces, no gradients. */
+:root {
+    --text: #1d1d1f;
+    --background: #f5f5f7;
+    --surface: #ffffff;
+    --sidebar: #ebebee;
+    --accent: #1b6e4a;
+    --on-accent: #ffffff;
+    --second: var(--accent);
+    --marker: #1b6e4a;
+    --on-marker: #ffffff;
+    --danger: #c0271d;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 16px rgb(0 0 0 / 0.04);
+    color-scheme: light;
+
+    /* Derived, so they keep matching colours you choose yourself (looks.py). */
+    --muted: color-mix(in srgb, var(--text) 68%, var(--surface));
+    --line: color-mix(in srgb, var(--text) 14%, var(--surface));
+    --fill: color-mix(in srgb, var(--text) 11%, var(--surface));
+    --hover: color-mix(in srgb, var(--text) 6%, var(--surface));
+    --field: color-mix(in srgb, var(--text) 1%, var(--surface));
+    --tint: color-mix(in srgb, var(--accent) 16%, var(--surface));
+
+    /* Size of the text, 1 is normal. */
+    --text-size: 1;
+    --title-size: 1;
+    --small-size: 1;
+
+    /* Round corners: further inside the radius gets smaller, so the edges run parallel. */
+    --smooth: 1;
+    --radius-l: calc(1.25rem * var(--smooth));
+    --radius-m: calc(0.75rem * var(--smooth));
+    --radius-s: calc(0.5rem * var(--smooth));
+}
+
+:root[data-theme="dark"] {
+    --text: #f5f5f7;
+    --background: #161617;
+    --surface: #232325;
+    --sidebar: #1e1e20;
+    --accent: #56c98d;
+    --on-accent: #0a2116;
+    --marker: #277a53;
+    --danger: #ff7a70;
+    --shadow: none;
+    color-scheme: dark;
+}
+
+/* Apple's smooth corner: the curve starts one and a half times as far from the corner.
+   Where the browser does not know this, they stay ordinary round corners. */
+@supports (corner-shape: squircle) {
+    :root { --smooth: 1.528; }
+    * { corner-shape: squircle; }
+    .button, .count, .segments, .segments > *, .swatch, .theme-toggle, .round, .dot, .cluster { corner-shape: round; }
+}
+
+* { box-sizing: border-box; }
+
+/* A scrollbar that appears must not push the page aside. */
+/* No bouncing past the end of the page. Not in WebKit: there this rule on html blocks
+   all scrolling with a trackpad. The window on the Mac turns the bouncing off itself (desktop.py). */
+@supports not (font: -apple-system-body) {
+    html { overscroll-behavior: none; }
+}
+html { scrollbar-gutter: stable; font-size: calc(100% * var(--text-size)); }
+
+/* Without this rule a display value of its own wins over the hidden attribute. */
+[hidden] { display: none !important; }
+
+body {
+    display: grid;
+    grid-template-columns: 14.5rem minmax(0, 1fr);
+    min-height: 100vh;
+    margin: 0;
+    color: var(--text);
+    background: var(--background);
+    font: 0.9375rem/1.47 -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Sidebar */
+.sidebar {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 1.25rem 0.75rem;
+    overflow-y: auto;
+    overscroll-behavior: none;
+    background: var(--sidebar);
+    border-right: 1px solid var(--line);
+}
+
+.site-title { padding: 0 0.625rem 1rem; color: var(--text); font-size: calc(1.1875rem * var(--title-size)); font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
+.sidebar nav { display: grid; gap: 0.125rem; margin-bottom: 1.25rem; }
+.sidebar nav span.title { padding: 0 0.625rem 0.25rem; color: var(--muted); font-size: calc(0.75rem * var(--small-size)); font-weight: 600; }
+
+.sidebar nav a {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.4375rem 0.625rem;
+    color: var(--text);
+    text-decoration: none;
+    border-radius: var(--radius-s);
+}
+
+.sidebar nav a svg { flex: none; color: var(--accent); }
+.sidebar nav a:hover { background: var(--fill); }
+.sidebar nav a[aria-current="page"] { color: var(--on-accent); background: var(--accent); font-weight: 600; }
+.sidebar nav a[aria-current="page"] svg { color: inherit; }
+
+.count { margin-left: auto; padding: 0 0.5rem; color: var(--muted); background: var(--fill); font-size: calc(0.8125rem * var(--small-size)); font-weight: 600; border-radius: 1rem; }
+[aria-current="page"] .count { color: var(--accent); background: var(--on-accent); }
+
+.sidebar .last { margin: auto 0 0.75rem; }
+
+.theme-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0.25rem;
+    padding: 0.4375rem 0.75rem;
+    align-self: start;
+    font: inherit;
+    font-size: calc(0.875rem * var(--small-size));
+    color: var(--text);
+    background: var(--fill);
+    border: 0;
+    border-radius: 2rem;
+    cursor: pointer;
+}
+
+.theme-toggle .to-light,
+:root[data-theme="dark"] .theme-toggle .to-dark { display: none; }
+:root[data-theme="dark"] .theme-toggle .to-light { display: contents; }
+.theme-toggle .to-dark { display: contents; }
+
+/* On a Mac the app runs up to the top of the window. A strip stays free behind the three buttons. */
+[data-window="mac"] { --bar: 28px; scroll-padding-top: var(--bar); }
+[data-window="mac"] .sidebar { border-top: var(--bar) solid var(--sidebar); padding-top: 0.75rem; }
+[data-window="mac"] body::before { content: ""; position: fixed; z-index: 25; top: 0; right: 0; left: 0; height: var(--bar); background: var(--background); }
+[data-window="mac"] .sidebar { z-index: 30; }
+[data-window="mac"] main { padding-top: calc(var(--bar) + 1rem); }
+
+/* Contents */
+.page { display: flex; flex-direction: column; min-width: 0; }
+main { flex: 1; width: 100%; max-width: 82rem; margin: 0 auto; padding: 2rem 2.25rem 3rem; }
+.wide-page main { max-width: none; }
+
+h1 { margin: 0 0 1.25rem; font-size: calc(1.875rem * var(--title-size)); font-weight: 700; line-height: 1.15; letter-spacing: -0.022em; }
+h2 { margin: 0 0 0.75rem; font-size: calc(1.1875rem * var(--title-size)); font-weight: 600; letter-spacing: -0.014em; }
+section { margin-bottom: 2.25rem; }
+/* Nothing looks like a link on a website: a name is ordinary text that lights up
+   under the mouse, and everything else is a small button. */
+a { color: inherit; text-decoration: none; }
+main a:not([class], .segments *) { border-radius: 0.25rem; transition: background-color 0.15s, box-shadow 0.15s; }
+main a:not([class], .segments *):hover { background: var(--fill); box-shadow: 0 0 0 0.25rem var(--fill); }
+td a, .photos a { font-weight: 500; }
+.link, p a:not(.button), .links a, figcaption a, main .heading > a:not(.button, .back) {
+    display: inline-block;
+    padding: 0.125rem 0.75rem;
+    font: inherit;
+    font-size: calc(0.875rem * var(--small-size));
+    font-weight: 500;
+    color: var(--text);
+    background: var(--fill);
+    border: 0;
+    border-radius: 2rem !important;
+    corner-shape: round;
+    cursor: pointer;
+}
+:is(.link, p a:not(.button), .links a, figcaption a, main .heading > a:not(.button, .back)):hover { background: color-mix(in srgb, var(--text) 16%, var(--surface)); box-shadow: none; }
+.button:hover { color: var(--on-accent); }
+.button.plain:hover, .segments a:hover, .sidebar a:hover { color: var(--text); }
+.sidebar nav a[aria-current]:hover { color: var(--on-accent); }
+.muted { color: var(--muted); font-weight: normal; }
+.small { font-size: 1rem; letter-spacing: 0; }
+.site-footer { padding: 1rem 2.25rem; color: var(--muted); font-size: calc(0.8125rem * var(--small-size)); }
+
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+
+.surface {
+    padding: 1.25rem;
+    background: var(--surface);
+    border-radius: var(--radius-l);
+    box-shadow: var(--shadow);
+}
+
+.message { margin: 0 0 1.25rem; padding: 0.75rem 1rem; background: var(--tint); border-radius: var(--radius-m); }
+.message.error { color: var(--danger); background: var(--surface); box-shadow: inset 0 0 0 1px var(--danger); }
+
+.message form { display: inline; }
+#toast { position: fixed; z-index: 40; bottom: 1.5rem; left: 50%; max-width: 90vw; padding: 0.75rem 1.25rem; transform: translateX(-50%); background: var(--surface); border-radius: var(--radius-l); box-shadow: 0 0 0 1px var(--line), 0 8px 28px rgb(0 0 0 / 0.22); }
+body:has(.bar-bottom:not([hidden])) #toast { bottom: 6.5rem; }
+#toast .error { color: var(--danger); }
+
+/* Buttons */
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.25rem;
+    padding: 0 1.125rem;
+    font: inherit;
+    font-weight: 500;
+    color: var(--on-accent);
+    background: var(--accent);
+    border: 0;
+    border-radius: 2rem;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.button.plain, .button.danger { color: var(--text); background: var(--fill); }
+.button.danger { color: var(--danger); }
+/* As wide as the longest text it can hold, so nothing beside it jumps. */
+.steady { flex-direction: column; }
+.steady::after { content: attr(data-widest); height: 0; overflow: hidden; visibility: hidden; }
+.gone { visibility: hidden; }
+.button:hover { filter: brightness(0.94); }
+.button:active { filter: brightness(0.88); }
+.button:disabled { opacity: 0.45; cursor: default; filter: none; }
+
+.segments { display: inline-flex; padding: 0.1875rem; background: var(--fill); border-radius: 2rem; }
+.segments > * { padding: 0.25rem 1.125rem; font: inherit; color: var(--text); text-decoration: none; background: none; border: 0; border-radius: 2rem; cursor: pointer; }
+.segments > * { font-weight: 500; }
+.segments [aria-current="page"], .segments [aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / 0.14); }
+
+.back { display: inline-grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; background: var(--fill); border-radius: 50% !important; corner-shape: round; }
+.back:hover { background: color-mix(in srgb, var(--text) 18%, var(--surface)) !important; box-shadow: none !important; }
+.back svg { margin-right: 1px; }
+.back[hidden] { display: none; }
+
+/* Forms */
+.heading, .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
+.heading { align-items: center; min-height: 2.25rem; margin-bottom: 1.25rem; }
+.heading > h1.tight { margin-right: 0; }
+.heading > h1.tight + input { margin-right: auto; }
+.heading h1 { margin: 0 auto 0 0; }
+.row { margin: 0.75rem 0; }
+
+label { display: grid; gap: 0.25rem; color: var(--muted); font-size: calc(0.8125rem * var(--small-size)); }
+
+input, textarea, select {
+    max-width: 100%;
+    height: 2.25rem;
+    padding: 0 0.75rem;
+    font: inherit;
+    font-size: 0.9375rem;
+    color: var(--text);
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-s);
+}
+
+input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+textarea { height: auto; padding: 0.5rem 0.75rem; }
+input[type="file"] { height: auto; padding: 0.375rem 0; background: none; border: 0; }
+input[type="file"]::file-selector-button { height: 2.25rem; margin-right: 0.75rem; padding: 0 1rem; font: inherit; color: var(--text); background: var(--fill); border: 0; border-radius: 2rem; }
+input[type="search"] { border-radius: 2rem; padding: 0 1rem; }
+input[type="checkbox"] { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
+.check { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0 0 0.75rem; font-size: 0.9375rem; color: var(--text); }
+
+/* Figures */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.75rem; margin: 0 0 2rem; }
+.stats div { padding: 0.875rem 1.125rem; background: var(--surface); border-radius: var(--radius-l); box-shadow: var(--shadow); }
+.stats dt { color: var(--muted); font-size: calc(0.8125rem * var(--small-size)); }
+.stats dd { margin: 0; font-size: calc(1.75rem * var(--title-size)); font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+/* Photos */
+.photos { --gap: 1rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1.125rem var(--gap); margin: 0; padding: 0; list-style: none; }
+/* You choose how many are in a row (sizes.js), but never narrower than 7rem. */
+[data-perspecies] .photos.cards, [data-perphotos] .photos:not(.cards, .strip, .big, .sure) { grid-template-columns: repeat(auto-fill, minmax(max(7rem, (100% - (var(--per) - 1) * var(--gap)) / var(--per) - 0.5px), 1fr)); }
+[data-perphotos] .photos { --per: var(--per-photos); }
+[data-perspecies] .photos.cards { --per: var(--per-species); }
+html:has(.per-row) { overflow-anchor: none; }
+.per-row { display: inline-flex; align-items: center; gap: 0.25rem; }
+.per-row input { width: 7rem; height: 1.5rem; padding: 0; background: none; border: 0; accent-color: var(--accent); }
+.per-row button { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; color: var(--muted); background: none; border: 0; border-radius: var(--radius-s); cursor: pointer; }
+.per-row button:hover { color: var(--text); background: var(--fill); }
+.photos li { position: relative; min-width: 0; font-size: calc(0.875rem * var(--small-size)); }
+.photos img, .popup img, .no-photo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; margin-bottom: 0.375rem; object-fit: cover; background: var(--fill); border-radius: var(--radius-m); }
+.no-photo { display: grid; place-items: center; color: var(--muted); }
+.photos a.no-photo { font-weight: normal; }
+.thumb { display: block; width: 100%; padding: 0; font: inherit; background: none; border: 0; border-radius: var(--radius-m); cursor: zoom-in; }
+
+/* When pointed at you see the whole photo, not cropped. */
+/* Hearts: an outline, and filled when on. */
+.heart { position: absolute; z-index: 1; top: 0.5rem; right: 0.5rem; display: grid; place-items: center; width: 1.875rem; height: 1.875rem; padding: 0; color: var(--second); background: var(--surface); border: 0; border-radius: 50%; corner-shape: round; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); cursor: pointer; transition: opacity 0.15s; }
+.heart svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.heart[aria-pressed="true"] svg { fill: currentColor; }
+@media (hover: hover) {
+    .photos .heart[aria-pressed="false"]:not(:focus-visible) { opacity: 0; }
+    .photos li:hover .heart, .photos .thumb:focus + .heart { opacity: 1 !important; }
+}
+/* The border around the photo you are on, with the mouse or the arrow keys. */
+.thumb img { outline: 3px solid transparent; outline-offset: 2px; transition: outline-color 0.15s; }
+.thumb:focus { outline: none; }
+.thumb:focus img { outline-color: var(--accent); }
+@media (hover: hover) {
+    .thumb:hover img { outline-color: var(--accent); }
+    .thumb:hover img, .thumb:focus-visible img { object-fit: contain; }
+}
+
+/* Tables */
+.table-wrap { margin-bottom: 1rem; padding: 0.25rem 1.25rem; overflow-x: auto; overscroll-behavior-x: none; background: var(--surface); border-radius: var(--radius-l); box-shadow: var(--shadow); }
+table { width: 100%; min-width: 34rem; border-collapse: collapse; }
+th, td { padding: 0.625rem 0.75rem 0.625rem 0; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+tbody tr:last-child td { border-bottom: 0; }
+th { color: var(--muted); font-size: calc(0.8125rem * var(--small-size)); font-weight: 500; }
+
+/* Narrow window: the sidebar becomes a bar at the top that scrolls sideways. */
+@media (max-width: 52rem) {
+    body { display: block; }
+    .sidebar { flex-direction: row; align-items: center; gap: 0.5rem; height: auto; padding: 0.5rem 0.75rem; z-index: 30; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    .sidebar nav, .sidebar .last { display: flex; margin: 0; }
+    .sidebar nav a { white-space: nowrap; }
+    .sidebar nav a svg, .sidebar nav span.title, .site-title { display: none; }
+    .theme-toggle { margin: 0 0 0 auto; white-space: nowrap; }
+    main { padding: 1.25rem 1rem 2rem; }
+}
+
+/* A question before something happens. */
+.ask { width: min(26rem, 90vw); padding: 1.5rem; color: var(--text); background: var(--surface); border: 0; border-radius: var(--radius-l); box-shadow: 0 12px 48px rgb(0 0 0 / 0.35); }
+.ask::backdrop { background: rgb(0 0 0 / 0.35); }
+.ask h2 { margin: 0 0 0.5rem; }
+.ask p { margin: 0 0 0.375rem; }
+.ask .row { justify-content: end; margin: 1.25rem 0 0; }
+#menu { position: fixed; z-index: 50; padding: 0.375rem; background: var(--surface); border-radius: var(--radius-m); box-shadow: 0 0 0 1px var(--line), 0 8px 28px rgb(0 0 0 / 0.25); }

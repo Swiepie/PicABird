@@ -1,0 +1,204 @@
+/* The pages of your own photo database. */
+.path { overflow-wrap: anywhere; }
+.notes { white-space: pre-line; }
+.message progress { display: block; width: 100%; margin-top: 0.4rem; }
+progress { accent-color: var(--accent); }
+summary { width: fit-content; margin: 0.75rem 0; padding: 0.25rem 0.875rem; font-weight: 500; background: var(--fill); border-radius: 2rem; corner-shape: round; cursor: pointer; }
+summary:hover { background: color-mix(in srgb, var(--text) 16%, var(--surface)); }
+.stack { display: grid; gap: 0.75rem; max-width: 36rem; margin: 0.75rem 0; justify-items: start; }
+.stack label { width: 100%; }
+.short { width: 6rem; }
+.wide { width: 24rem; }
+.details { max-width: 72rem; }
+section.surface { margin-bottom: 1.25rem; }
+section.surface > :last-child { margin-bottom: 0; }
+
+.card { display: block; height: 100%; padding: 0.5rem 0.5rem 0.625rem; color: var(--text); background: var(--surface); border: 2px solid var(--line); border-radius: calc(var(--radius-m) + 0.5rem); transition: border-color 0.15s; }
+.card:hover, .card:focus { color: var(--text); border-color: var(--accent); outline: none; }
+.card strong { display: block; font-size: 1.125rem; line-height: 1.3; font-weight: 600; }
+
+.photos.strip { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
+.strip .thumb { cursor: pointer; }
+.thumb[aria-pressed="true"] img { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Review: the photos on the left, a fixed panel with the suggestions on the right. */
+.group { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.25rem; align-items: start; margin-bottom: 1.5rem; padding: 1.25rem; background: var(--surface); border-radius: calc(var(--radius-m) + 1.25rem); box-shadow: var(--shadow); }
+.panel { position: sticky; top: calc(1.25rem + var(--bar, 0px)); max-height: calc(100vh - 2.5rem - var(--bar, 0px)); overflow-y: auto; padding: 3px; }
+.panel .row { flex-wrap: nowrap; }
+.panel .row label { flex: 1; min-width: 0; }
+.panel .row input { width: 100%; }
+
+/* The first photo over the full width, the others two next to each other. */
+.photos.big { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.photos.big li:first-child { grid-column: 1 / -1; }
+.photos.big img { aspect-ratio: 3 / 2; background: var(--hover); }
+.photos.big li:first-child img { height: auto; max-height: min(78vh, 70rem); aspect-ratio: auto; object-fit: contain; }
+/* You may click just beside the tick. */
+.tick { display: none; position: absolute; z-index: 1; top: 0; left: 0; padding: 0.75rem 1.25rem 1.25rem 0.75rem; cursor: pointer; }
+[data-flip] .tick { display: block; }
+.tick .select { display: block; position: static; width: 2rem; height: 2rem; margin: 0; cursor: pointer; }
+.picked { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 0.5rem 0; font-variant-numeric: tabular-nums; }
+.pick:has([type="checkbox"]:not(:checked)) img { opacity: 0.35; }
+.links { padding-top: 0.375rem; align-items: center; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; }
+
+.choices { display: grid; gap: 0.5rem; max-width: 32rem; margin: 0.75rem 0; }
+.choices summary { margin: 0.25rem 0; }
+.choice { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 0.75rem; align-items: baseline; width: 100%; padding: 0.625rem 0.875rem; font: inherit; text-align: left; color: var(--text); background: var(--hover); border: 0; border-radius: var(--radius-m); cursor: pointer; }
+.choice strong { font-weight: 600; }
+.choice .strength, .choice .reason { color: var(--muted); font-size: calc(0.8125rem * var(--small-size)); }
+.choice .reason { grid-column: 1 / -1; }
+.choice.strong { background: var(--tint); }
+.choice.strong .strength { color: var(--second); font-weight: 600; }
+.choice:hover { background: var(--fill); }
+.pages { display: flex; justify-content: center; align-items: center; gap: 1.5rem; margin: 1.5rem 0; }
+
+@media (max-width: 68rem) {
+    .group { grid-template-columns: minmax(0, 1fr); }
+    .panel { position: static; max-height: none; }
+}
+
+/* The series the keys apply to now. */
+.group { scroll-margin-top: 1rem; }
+.group.active { outline: 3px solid var(--second); }
+.star { color: var(--second); font-weight: 600; }
+.photos.big.even li:first-child { grid-column: auto; }
+.photos.big.even li img { height: auto; max-height: 70vh; aspect-ratio: auto; object-fit: contain; }
+.photos.sure { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
+.photos.sure strong { display: block; font-size: 1rem; }
+
+kbd { display: inline-block; min-width: 1.5em; padding: 0 0.375em; font: inherit; font-size: calc(0.8125rem * var(--small-size)); font-weight: 500; line-height: 1.6; text-align: center; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 0.375rem; }
+/* The digits only work for the active series, so they are only shown there. */
+.group:not(.active) .choice kbd { display: none; }
+
+/* Bar that stays in view at the bottom. */
+.bar-bottom { position: sticky; z-index: 5; bottom: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 1.25rem 0; padding: 0.75rem 1rem; background: var(--surface); border-radius: var(--radius-l); box-shadow: 0 0 0 1px var(--line), 0 8px 28px rgb(0 0 0 / 0.18); }
+.bar-bottom .last { margin-left: auto; }
+.select { display: none; position: absolute; z-index: 1; top: 0.5rem; left: 0.5rem; width: 1.5rem; height: 1.5rem; }
+:is(.selecting, .tidy) .select, main:has([data-always]) .select { display: block; }
+:is(.selecting, .tidy, main:has([data-always])) .photos:has(.select) .thumb { cursor: pointer; }
+:is(.selecting, .tidy, main:has([data-always])) li:has(.select:checked) :is(img, .no-photo) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.lasso { position: absolute; z-index: 6; pointer-events: none; background: color-mix(in srgb, var(--accent) 18%, transparent); border: 1px solid var(--accent); border-radius: 2px; }
+.lassoing { user-select: none; -webkit-user-select: none; }
+
+/* Clean up: what you do not keep becomes lighter. */
+.trip { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.75rem; }
+.trip > div { flex: 1; min-width: 0; }
+.trip > div > * { display: block; }
+.trip form { margin: 0; }
+.segments .muted { font-weight: 400; }
+.tidy { margin-bottom: 1.25rem; }
+.tidy > .heading { margin-bottom: 0.875rem; }
+.tidy > .heading h2 { margin: 0 auto 0 0; }
+.tidy [data-kept] { min-width: 11rem; text-align: right; }
+.tidy.some li:not(:has(.select:checked)) img { opacity: 0.45; }
+.enlarge { position: absolute; z-index: 1; top: 2.75rem; right: 0.5rem; display: grid; place-items: center; width: 1.875rem; height: 1.875rem; padding: 0; color: var(--text); background: var(--surface); border: 0; border-radius: 50%; corner-shape: round; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); cursor: zoom-in; }
+@media (hover: hover) {
+    .enlarge:not(:focus-visible) { opacity: 0; }
+    li:hover .enlarge, .thumb:focus ~ .enlarge { opacity: 1; }
+}
+
+/* Adding and pointing out */
+.drop { display: grid; place-items: center; align-content: center; gap: 0.75rem; min-height: 26rem; padding: 2rem; text-align: center; background: var(--surface); border: 2px dashed var(--line); border-radius: calc(var(--radius-l) * 1.4); }
+.drop svg { color: var(--accent); }
+.drop strong { font-size: 1.25rem; font-weight: 600; }
+.drop.over { background: var(--tint); border-color: var(--accent); }
+.drop .button { font-size: 0.9375rem; color: var(--on-accent); }
+.stage-crop { display: grid; place-items: center; margin-bottom: 0.5rem; }
+.crop { position: relative; overflow: hidden; line-height: 0; border-radius: var(--radius-m); cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
+.crop img { display: block; max-width: 100%; max-height: calc(100vh - 13rem); min-height: 16rem; object-fit: contain; pointer-events: none; }
+.area { position: absolute; border: 2px solid #fff; border-radius: 0.5rem; box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.5); cursor: move; }
+.area i { position: absolute; width: 1.125rem; height: 1.125rem; background: #fff; border: 2px solid #1b6e4a; border-radius: 50%; corner-shape: round; }
+.area .nw { left: -0.625rem; top: -0.625rem; cursor: nwse-resize; }
+.area .ne { right: -0.625rem; top: -0.625rem; cursor: nesw-resize; }
+.area .sw { left: -0.625rem; bottom: -0.625rem; cursor: nesw-resize; }
+.area .se { right: -0.625rem; bottom: -0.625rem; cursor: nwse-resize; }
+.crop + .muted { margin: 0.5rem 0 0; }
+.photos.big .drawing { grid-column: 1 / -1; }
+.photos.big .drawing .crop img { width: auto; height: auto; min-height: 0; max-width: 100%; max-height: 78vh; margin: 0; aspect-ratio: auto; border-radius: 0; }
+.pick.drawing > .tick { display: none; }
+.box-form, .compare:has(.drawing) #beside { display: none; }
+.compare:has(.drawing) { grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr); }
+.compare:has(.drawing) .box-form { display: block; }
+.compare .crop img { width: auto; min-height: 0; }
+.busy { opacity: 0.5; }
+
+/* Comparing: two photos as large as the window allows. */
+.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+.compare.single { grid-template-columns: minmax(0, 1fr); }
+.compare figure { min-width: 0; margin: 0; }
+.compare .thumb { overflow: hidden; background: var(--fill); border-radius: var(--radius-l); }
+.compare { align-items: start; }
+.compare img { display: block; width: 100%; height: auto; max-height: calc(100vh - 14rem); object-fit: contain; }
+.compare figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; padding-top: 0.5rem; }
+.versus { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+
+@media (max-width: 48rem) {
+    .compare { grid-template-columns: minmax(0, 1fr); }
+    .compare img { max-height: 75vh; }
+}
+
+/* Settings: every row has a name on the left and the choice on the right. */
+:root:not([data-theme="dark"]) .only-dark, :root[data-theme="dark"] .only-light { display: none; }
+.settings { margin: 0; padding: 0; list-style: none; }
+.settings li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; min-height: 3.25rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+.settings li:last-child { border-bottom: 0; }
+.settings label { margin-right: auto; font-size: 0.9375rem; color: var(--text); }
+.settings output { width: 3rem; text-align: right; font-variant-numeric: tabular-nums; }
+.settings input[type="color"] { width: 3.25rem; height: 2rem; padding: 0.1875rem; cursor: pointer; }
+.settings input[type="range"] { width: 16rem; padding: 0; accent-color: var(--accent); background: none; border: 0; }
+.swatches { display: flex; gap: 0.5rem; }
+.swatch { width: 1.5rem; height: 1.5rem; padding: 0; border: 0; border-radius: 50%; cursor: pointer; }
+.presets { display: flex; flex-wrap: wrap; justify-content: end; gap: 0.5rem; }
+.preset { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.3125rem 0.75rem 0.3125rem 0.3125rem; font: inherit; color: var(--text); background: var(--fill); border: 0; border-radius: var(--radius-s); cursor: pointer; }
+.preset[aria-pressed="true"] { font-weight: 600; box-shadow: 0 0 0 2px var(--accent); }
+.preset span { display: flex; gap: 0.25rem; padding: 0.4375rem; border-radius: var(--radius-s); }
+.preset i { width: 0.75rem; height: 0.75rem; border-radius: 50%; corner-shape: round; }
+.colours { columns: 2; column-gap: 3rem; }
+.colours li { break-inside: avoid; }
+.colours li:last-child { border-bottom: 1px solid var(--line); }
+@media (max-width: 68rem) { .colours { columns: 1; } }
+.settings label .muted { display: block; font-size: calc(0.8125rem * var(--small-size)); }
+h3 { margin: 1.25rem 0 0.75rem; font-size: 0.9375rem; font-weight: 600; }
+.example { display: flex; flex-wrap: wrap; gap: 1.25rem; }
+.example img { width: 14rem; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-m); }
+.example ol { flex: 1; min-width: 16rem; margin: 0; padding-left: 1.25rem; }
+.example li { padding: 0.25rem 0; }
+.example li .muted { display: block; font-size: calc(0.8125rem * var(--small-size)); }
+/* The button keeps its place free, otherwise what is next to it jumps. */
+.settings .link[hidden], .heading > [data-original][hidden] { display: inline-flex !important; visibility: hidden; }
+.naming { display: flex; flex-wrap: wrap; justify-content: end; gap: 0.5rem; }
+.chosen { min-width: 5.5rem; font-variant-numeric: tabular-nums; }
+.heading > #job { max-width: 36rem; margin: 0; padding: 0.375rem 0.875rem; }
+#job progress { display: inline-block; width: 10rem; margin: 0 0 0 0.5rem; vertical-align: middle; }
+.settings .name { margin-right: auto; }
+.button.key { min-width: 5rem; }
+.button.recording { color: var(--on-accent); background: var(--accent); }
+
+/* One line with figures and buttons, so the photos start right away. */
+.facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin: -0.375rem 0 1.5rem; color: var(--muted); }
+.facts strong { color: var(--text); font-size: calc(1.625rem * var(--title-size)); font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
+.facts .button { margin-left: 0.25rem; }
+.button:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Below the two photos: what you can do with the left one. */
+.decide { display: flex; flex-wrap: wrap; align-items: end; gap: 0 1.5rem; margin-bottom: 1.5rem; padding: 0.5rem 1.25rem; }
+
+/* The buttons stay in view, also with a portrait photo. */
+.compare:has(+ .decide) { margin-bottom: 0.875rem; }
+.compare:has(+ .decide) figure:not(.drawing) img { max-height: calc(100vh - 17rem); }
+
+/* The ticks of Photos are next to the title, which also holds the number of photos. */
+.heading .check { margin: 0; }
+#page-heading:has(#photo-order) ~ #content #result-count { display: none; }
+#page-heading:has(#photo-order) ~ #content .filters { margin-bottom: 1.25rem; }
+
+/* Data: two columns. "To another computer" needs the full width. */
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin-bottom: 1.25rem; }
+.two > section.surface { margin: 0; }
+.two > .whole { order: 1; grid-column: 1 / -1; }
+@media (max-width: 68rem) {
+    .two { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Credits and licences */
+.licence { margin: 1rem 0 0; font: inherit; font-size: calc(0.8125rem * var(--small-size)); white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% set wide = true %}
+{% block title %}Point out the bird{% endblock %}
+{% block content %}
+<div class="heading">
+    <h1>Where is the bird? <span class="muted small">{{ photo.taken|day }}{% if photo.taken %} {{ photo.taken[11:16] }}{% endif %}</span></h1>
+    <a href="{{ url_for('add.index') }}">Add another photo</a>
+</div>
+<form method="post" class="group">
+    <div>
+        <div class="stage-crop"><div id="crop" class="crop" data-url="{{ url_for('add.look', photo_id=photo.id) }}" data-area="{{ photo.area or '' }}">
+            <img src="{{ url_for('photos.image', photo_id=photo.id, large=1) }}" alt="The photo" draggable="false">
+        </div></div>
+        <div class="links">
+            <span class="muted">Draw a box around the bird.</span>
+            <button type="button" id="whole" class="link" hidden>Use whole photo</button>
+        </div>
+    </div>
+    <div class="panel">
+        <h2>Which bird is it?</h2>
+        {% if species %}<p>Now under {{ species.name }}.</p>{% endif %}
+        {% if not recognising %}<p class="muted">Bird recognition is not available.</p>{% endif %}
+        <div id="result" aria-live="polite"><p class="muted">Looking…</p></div>
+        <div class="row">
+            <label>Another bird <input name="species" list="species-names" autocomplete="off"></label>
+            <button class="button">Choose</button>
+        </div>
+        <label class="check"><input type="checkbox" name="good" checked> Good photo</label>
+    </div>
+</form>
+<script src="{{ url_for('static', filename='crop.js') }}" defer></script>
+{% endblock %}

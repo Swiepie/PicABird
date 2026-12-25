@@ -1,0 +1,82 @@
+"""Measures how good recognition is on recent photos of Belgian and Dutch birds.
+
+The photos come from iNaturalist and are from after the release of the model, so the model does not know them.
+A few photos are in there twice, under two species; the model can get at most one of those right.
+"""
+import collections
+import io
+import json
+import sys
+import time
+import urllib.request
+
+import numpy as np
+
+from pickabird import recognise
+
+SPECIES = """Turdus merula;Turdus philomelos;Turdus iliacus;Turdus pilaris;Erithacus rubecula;Parus major
+Cyanistes caeruleus;Periparus ater;Poecile montanus;Poecile palustris;Aegithalos caudatus;Sitta europaea;Certhia brachydactyla
+Troglodytes troglodytes;Passer domesticus;Passer montanus;Fringilla coelebs;Fringilla montifringilla;Chloris chloris
+Carduelis carduelis;Spinus spinus;Linaria cannabina;Pyrrhula pyrrhula;Emberiza citrinella;Emberiza schoeniclus
+Coloeus monedula;Corvus corone;Pica pica;Garrulus glandarius;Sturnus vulgaris;Columba palumbus;Streptopelia decaocto
+Buteo buteo;Falco tinnunculus;Accipiter nisus;Circus aeruginosus;Dendrocopos major;Picus viridis;Alcedo atthis
+Anas platyrhynchos;Anas crecca;Mareca strepera;Mareca penelope;Spatula clypeata;Aythya fuligula;Aythya ferina
+Tadorna tadorna;Anser anser;Anser albifrons;Branta canadensis;Branta leucopsis;Alopochen aegyptiaca;Cygnus olor
+Ardea cinerea;Ardea alba;Egretta garzetta;Ciconia ciconia;Platalea leucorodia;Phalacrocorax carbo;Podiceps cristatus
+Tachybaptus ruficollis;Fulica atra;Gallinula chloropus;Vanellus vanellus;Haematopus ostralegus;Limosa limosa
+Numenius arquata;Tringa totanus;Gallinago gallinago;Calidris alpina;Chroicocephalus ridibundus;Larus argentatus
+Larus fuscus;Larus canus;Motacilla alba;Motacilla cinerea;Motacilla flava;Anthus pratensis;Alauda arvensis
+Hirundo rustica;Phylloscopus collybita;Phylloscopus trochilus;Sylvia atricapilla;Saxicola rubicola
+Phoenicurus phoenicurus;Phoenicurus ochruros;Oenanthe oenanthe;Regulus regulus;Regulus ignicapilla"""
+PER_SPECIES = 4
+
+
+def get(url: str) -> bytes:
+    request = urllib.request.Request(url, headers={"User-Agent": "pickabird/1.0"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return response.read()
+
+
+def main() -> None:
+    names = SPECIES.replace("\n", ";").split(";")
+    numbers = [recognise.find(name) for name in names]
+    print("not found in the model:", [n for n, i in zip(names, numbers) if i is None])
+    score, wrong = collections.Counter(), []
+    timing = 0.0
+    for name, number in zip(names, numbers):
+        if number is None:
+            continue
+        query = name.replace(" ", "+")
+        found = json.loads(get(
+            f"https://api.inaturalist.org/v1/observations?taxon_name={query}&place_id=7008,7506&quality_grade=research"
+            f"&photos=true&photo_license=cc0,cc-by,cc-by-nc&created_d1=2026-09-01&per_page={PER_SPECIES}"))["results"]
+        for observation in found:
+            raw = get(observation["photos"][0]["url"].replace("square", "large"))
+            start = time.time()
+            embedding = recognise.embed(io.BytesIO(raw))
+            timing += time.time() - start
+            both = np.frombuffer(embedding, "float16").reshape(2, -1)
+            score["photos"] += 1
+            for view, blob in (("both", embedding), ("whole", both[:1].tobytes()), ("middle", both[1:].tobytes())):
+                chances = recognise.probabilities([blob])
+                order = np.argsort(-chances)
+                known = sorted((i for i in numbers if i is not None), key=lambda i: -chances[i])
+                score[f"{view}: first of all species"] += order[0] == number
+                score[f"{view}: first of these {len(names)}"] += known[0] == number
+                score[f"{view}: in the first three of these {len(names)}"] += number in known[:3]
+                if view == "both" and known[0] != number:
+                    wrong.append(f"{name} -> {recognise.label(known[0])[1]} ({chances[known[0]]:.2f})")
+                if view == "both" and chances[known[0]] >= 0.6:
+                    score["sure (0.6 or more)"] += 1
+                    score["sure and correct"] += known[0] == number
+        time.sleep(1)
+    total = score["photos"]
+    print(f"{total} photos, {timing / max(total, 1):.2f} seconds per photo")
+    for key, value in sorted(score.items()):
+        print(f"{key}: {value} ({value / total:.0%})")
+    print("error:", *wrong, sep="\n  ")
+    sys.exit(total < 100)
+
+
+if __name__ == "__main__":
+    main()

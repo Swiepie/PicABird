@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Trips{% endblock %}
+{% block content %}
+<div class="heading">
+    <h1>Trips</h1>
+    <form method="post" class="row">
+        {% if picker %}<button class="button" name="pick" value="1">Choose folder</button>
+        {% else %}<input name="path" class="wide" placeholder="Path of the folder" aria-label="Path of the folder" required><button class="button">Open</button>{% endif %}
+    </form>
+</div>
+{% if not trips %}<p class="muted">Choose a folder with photos to sort.</p>{% endif %}
+{% for trip in trips %}
+<div class="surface trip">
+    <div><strong>{{ trip.name }}</strong><span class="muted path">{{ trip.path }}</span></div>
+    <span class="muted">{% if not trip.here %}Folder not found{% elif trip.left %}{{ trip.left }} left to choose{% endif %}</span>
+    <form method="post" action="{{ url_for('trip.forget', trip_id=trip.id) }}"><button class="button plain" title="The photos stay where they are">Remove from list</button></form>
+    <a class="button{{ ' gone' if not trip.here }}" href="{{ url_for('trip.detail', trip_id=trip.id) }}">Sort</a>
+</div>
+{% endfor %}
+{% endblock %}

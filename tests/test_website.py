@@ -1,0 +1,43 @@
+"""The pages from the Observation visualiser: do they get the right data?"""
+from helpers import load, photo, read, save, scene
+
+
+def test_data_for_the_pages(env):
+    client, db, photos, data = env
+    load(client)
+    db.execute("INSERT INTO species (key, name, source) VALUES ('Anser anser x Branta canadensis', 'Hybride', 'hand')")
+    db.execute("INSERT INTO sightings (species_id, day, place) "
+               "VALUES (last_insert_rowid(), '2025-06-01', 'Bos - Noord')")
+    db.execute("INSERT INTO sightings (species_id, day) SELECT id, '2025-06-02' FROM species WHERE name = 'Merel'")
+    db.commit()
+    content = client.get("/website/data").json
+    assert {s["id"]: s["hybrid"] for s in content["species"]} == {
+        "Turdus merula": False, "Anas crecca": False, "Buteo buteo": False, "Anser anser x Branta canadensis": True}
+    assert {"id": "Bos - Noord", "area": "Bos", "subarea": "Noord"} in content["locations"]
+    assert "No location" in [place["id"] for place in content["locations"]]
+    ids = [s["id"] for s in content["sightings"]]
+    assert len(set(ids)) == 5 and sum(number < 0 for number in ids) == 2
+    [online] = content["photos"]
+    assert online["page"] == "https://waarnemingen.be/photos/501/" and online["sightingId"] == 1
+
+    # With a photo on the computer it is added, replacing the same online photo.
+    save(scene(1), photos / "a.jpg", "2025-03-02T09:16:00")
+    read(db, data, photos)
+    number = photo(db, "a.jpg")["id"]
+    client.post("/review", data={"photo": number, "species": "Merel"})
+    assert len(client.get("/website/data").json["photos"]) == 2
+    db.execute("UPDATE photos SET online_id = 501")
+    db.commit()
+    [own] = client.get("/website/data").json["photos"]
+    assert own["page"] == f"/photo/{number}" and own["id"] == 501
+
+
+def test_every_page_opens(env):
+    client, db, *_ = env
+    load(client)
+    for page in ("/map", "/species/table", "/locations", "/location?g=Bos", "/photos", "/overview"):
+        assert 'data-url="/website/data"' in client.get(page).text
+    merel = db.execute("SELECT id FROM species WHERE name='Merel'").fetchone()[0]
+    assert client.get("/species/find?s=Turdus+merula").location == f"/species/{merel}"
+    page = client.get(f"/species/{merel}").text
+    assert "mostly in" in page and "/location?g=Testbos" in page

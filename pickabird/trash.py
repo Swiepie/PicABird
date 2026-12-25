@@ -1,0 +1,162 @@
+"""Photos to the computer's bin. If that fails, the file stays where it is.
+
+This app itself never deletes a photo.
+"""
+import os
+import shutil
+import sqlite3
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from . import organise
+from .online import FOLDER
+from .scan import file_sha
+
+NAME = {"win32": "Recycle Bin"}.get(sys.platform, "bin")
+WAIT = 10  # seconds, if the app is just moving files
+
+
+@dataclass
+class Result:
+    done: int = 0
+    problems: list[str] = field(default_factory=list)
+
+
+def _to_trash(path: Path) -> None:
+    """Raises an OSError if it is not possible, for example on a disk without a bin."""
+    if sys.platform == "darwin":
+        from Foundation import NSURL, NSFileManager
+        done, _, error = NSFileManager.defaultManager().trashItemAtURL_resultingItemURL_error_(
+            NSURL.fileURLWithPath_(str(path)), None, None)
+        if not done:
+            raise OSError(error.localizedDescription())
+    elif sys.platform == "win32":
+        _to_recycle_bin(path)
+    else:
+        from send2trash.plat_other import send2trash
+        send2trash(str(path))
+
+
+def _to_recycle_bin(path: Path) -> None:
+    """Without a recycle bin, for example on a network drive, Windows sometimes really deletes a file.
+
+    So we hold on to it until we see that it is in the recycle bin, and otherwise it comes back.
+    """
+    spare = path.with_name(f"{path.name}.kept-aside")
+    try:
+        os.link(path, spare)  # the same file under a second name, so done at once
+    except OSError:
+        with open(path, "rb") as source, open(spare, "xb") as target:
+            shutil.copyfileobj(source, target)
+        shutil.copystat(path, spare)
+    try:
+        size, landed = path.stat().st_size, _recycle(path)
+        if not landed or not os.path.exists(landed) or os.path.getsize(landed) != size:
+            raise OSError("no recycle bin on this disk")
+    finally:
+        if os.path.lexists(path):
+            spare.unlink()
+        elif sys.exc_info()[0]:
+            os.rename(spare, path)
+        else:
+            spare.unlink()
+
+
+def _recycle(path: Path) -> str | None:
+    """Where the file is in the recycle bin, or nothing if it did not get there."""
+    import pythoncom
+    from send2trash.win.IFileOperationProgressSink import FileOperationProgressSink
+    from win32com.shell import shell, shellcon
+    pythoncom.CoInitialize()
+    try:
+        action = pythoncom.CoCreateInstance(shell.CLSID_FileOperation, None, pythoncom.CLSCTX_ALL,
+                                            shell.IID_IFileOperation)
+        # Without asking, and with the recycle bin: FOFX_ADDUNDORECORD and FOFX_RECYCLEONDELETE.
+        action.SetOperationFlags(shellcon.FOF_NOCONFIRMATION | shellcon.FOF_NOERRORUI | shellcon.FOF_SILENT
+                                 | shellcon.FOFX_EARLYFAILURE | 0x20000000 | 0x00080000)
+        watch = FileOperationProgressSink()  # stops if Windows itself says it would really delete
+        item = shell.SHCreateItemFromParsingName(str(path), None, shell.IID_IShellItem)
+        action.DeleteItem(item, pythoncom.WrapObject(watch, shell.IID_IFileOperationProgressSink))
+        action.PerformOperations()
+        return None if action.GetAnyOperationsAborted() else watch.newItem
+    except pythoncom.com_error as error:
+        raise OSError(error.strerror) from error
+    finally:
+        pythoncom.CoUninitialize()
+
+
+def throw_away(path: Path) -> None:
+    try:
+        _to_trash(path)
+    except Exception as error:
+        raise OSError(f"cannot be moved to the {NAME}") from error
+    if os.path.lexists(path):
+        raise OSError(f"is still at {path}")
+
+
+def _check(photo: sqlite3.Row) -> Path:
+    """Only the file we know goes away, not something else that got that name in the meantime."""
+    path = Path(photo["path"])
+    if not photo["path"] or not path.is_file():
+        raise OSError("file not found")
+    stat = path.stat()
+    if (stat.st_mtime, stat.st_size) != (photo["mtime"], photo["size"]) and file_sha(path) != photo["sha"]:
+        raise OSError("changed in the meantime, read your photos in again first")
+    return path
+
+
+def _own(db: sqlite3.Connection, data: Path, photo_id: int) -> None:
+    photo = db.execute("SELECT * FROM photos WHERE id = ? AND trashed IS NULL", [photo_id]).fetchone()
+    if not photo:
+        return
+    path = _check(photo)
+    # Remember first, only then remove: if the app stops halfway, the photo does not come back as new.
+    db.execute("UPDATE photos SET trashed = path, path = '', missing = 1 WHERE id = ?", [photo_id])
+    # The photo on the site must not replace it.
+    db.execute("UPDATE online_photos SET removed = 1 WHERE id = ?", [photo["online_id"]])
+    db.commit()
+    try:
+        throw_away(path)
+    except OSError:
+        if path.is_file():
+            db.execute("UPDATE photos SET trashed = NULL, path = ?, missing = 0 WHERE id = ?", [str(path), photo_id])
+            db.execute("UPDATE online_photos SET removed = 0 WHERE id = ?", [photo["online_id"]])
+            db.commit()
+        raise
+    (data / "thumbs" / f"{photo['sha']}.jpg").unlink(missing_ok=True)
+
+
+def _online(db: sqlite3.Connection, data: Path, online_id: int) -> None:
+    """Only the copy on this computer. Nothing changes on the site itself."""
+    if not db.execute("SELECT 1 FROM online_photos WHERE id = ?", [online_id]).fetchone():
+        return
+    path = data / FOLDER / f"{online_id}.jpg"
+    if path.is_file():
+        throw_away(path)
+    db.execute("UPDATE online_photos SET removed = 1 WHERE id = ?", [online_id])
+    db.commit()
+
+
+def remove(db: sqlite3.Connection, data: Path, photos: list[int], online: list[int]) -> Result:
+    result = Result()
+    if not organise.lock.acquire(timeout=WAIT):
+        result.problems.append("the app is moving photos now, try again later")
+        return result
+    try:
+        for action, numbers in ((_own, photos), (_online, online)):
+            for number in numbers:
+                try:
+                    action(db, data, number)
+                    result.done += 1
+                except OSError as error:
+                    name = Path(_path(db, number) if action is _own else f"online photo {number}").name
+                    result.problems.append(f"{name} ({error.strerror or error})")
+    finally:
+        organise.lock.release()
+    return result
+
+
+def _path(db: sqlite3.Connection, photo_id: int) -> str:
+    row = db.execute("SELECT path, trashed FROM photos WHERE id = ?", [photo_id]).fetchone()
+    return row["path"] or row["trashed"] or f"photo {photo_id}"
