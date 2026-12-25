@@ -53,7 +53,7 @@ groups.addEventListener("submit", async (event) => {
         }
         setActive(groups.children[Math.min(index, groups.children.length - 1)], true);
     } catch {
-        toast([["error", "Saving failed. Restart the app."]]);
+        toast([["error", tr("Saving failed. Restart the app.")]]);
     } finally {
         delete group.dataset.busy;
         group.classList.remove("busy");

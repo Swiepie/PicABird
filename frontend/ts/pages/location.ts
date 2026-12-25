@@ -6,6 +6,7 @@ import { startPage } from "../components/page";
 import { heartButton, thumbnail } from "../components/photo";
 import { speciesColumns } from "../components/species-table";
 import { renderTable, type SortState } from "../components/table";
+import { tr } from "../language";
 import { compareAreas } from "../stats/locations";
 import { overview } from "../stats/overview";
 import { allPhotos, pickPhotos } from "../stats/photos";
@@ -46,17 +47,17 @@ startPage({
         element("not-seen").hidden = here.length > 0;
         element("parent").replaceChildren(
             ...(location && places[0].subarea
-                ? ["Sub-area of ", locationLink({ g: places[0].area }, places[0].area)]
+                ? [`${tr("Sub-area of")} `, locationLink({ g: places[0].area }, places[0].area)]
                 : []),
         );
         if (here.length === 0) return;
 
         const [found] = compareAreas(dataset, here);
         statTiles(element("place-stats"), [
-            ["Visits", found.visits],
-            ["Species", found.species],
-            ["New species", found.newSpecies],
-            ["Sightings", found.sightings],
+            [tr("Visits"), found.visits],
+            [tr("Species"), found.species],
+            [tr("New species"), found.newSpecies],
+            [tr("Sightings"), found.sightings],
         ]);
 
         const parts = area ? found.subareas : [];
@@ -78,7 +79,7 @@ startPage({
         const pictures = picked.map(({ photo, date, species }) => ({ photo, caption: `${species.name} · ${formatDate(date)}` }));
         element("photos-section").hidden = picked.length === 0;
         const total = allPhotos(dataset, here).length;
-        allPhotosLink.textContent = total === 1 ? "View in Photos" : `View all ${formatNumber(total)} photos`;
+        allPhotosLink.textContent = total === 1 ? tr("View in Photos") : tr("View all {count} photos", { count: formatNumber(total) });
         element("photos").replaceChildren(
             ...picked.map(({ date, species }, i) =>
                 h(

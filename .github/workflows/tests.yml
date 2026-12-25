@@ -73,6 +73,7 @@ jobs:
           --add-data picabird/templates:picabird/templates
           --add-data picabird/model:picabird/model
           --add-data picabird/dutch.json:picabird
+          --add-data picabird/nl.json:picabird
           --add-data picabird/version.json:picabird
           --add-data picabird/licences:picabird/licences
           --add-data picabird/static:picabird/static run.py

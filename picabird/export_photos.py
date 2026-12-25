@@ -12,6 +12,7 @@ from datetime import date
 from pathlib import Path
 
 from .jobs import Stopped
+from .language import tr, trn
 from .online import FOLDER
 from .organise import claim, file_name
 
@@ -42,7 +43,7 @@ def choose(db: sqlite3.Connection, data: Path, what: str, species_id: int | None
             continue
         path = Path(row["path"]) if row["key"][0] == "p" else data / FOLDER / f"{row['path']}.jpg"
         if row["path"] and path.is_file():
-            found.append(Item(path, row["name"] or "No bird", row["day"]))
+            found.append(Item(path, row["name"] or tr("No bird"), row["day"]))
         else:
             without += 1
     return found, without
@@ -73,11 +74,12 @@ def to_folder(items: list[Item], target: Path, progress) -> str:
         except OSError as error:
             copy.unlink(missing_ok=True)
             if error.errno == errno.ENOSPC:
-                raise Stopped(f"There is no space left. {done} of {len(items)} photos are in {root}.") from error
+                raise Stopped(tr("There is no space left. {done} of {total} photos are in {folder}.",
+                                 done=done, total=len(items), folder=root)) from error
             failed += 1
     copied = len(items) - failed
-    return (f"{copied} photo{'' if copied == 1 else 's'} exported to {root}."
-            + (f" {failed} failed." if failed else ""))
+    return (trn(copied, "{count} photo exported to {folder}.", "{count} photos exported to {folder}.", folder=root)
+            + (" " + tr("{count} failed.", count=failed) if failed else ""))
 
 
 def to_zip(items: list[Item]):

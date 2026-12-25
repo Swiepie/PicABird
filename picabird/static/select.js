@@ -15,7 +15,7 @@ const chosenChanged = () => document.dispatchEvent(new CustomEvent("chosen"));
 function setSelecting(on) {
     if (!selectButton || on === document.body.classList.contains("selecting")) return;
     document.body.classList.toggle("selecting", on);
-    selectButton.textContent = on ? "Done" : "Select";
+    selectButton.textContent = on ? tr("Done") : tr("Select");
     together.hidden = !on;
     if (!on) for (const box of chosenBoxes()) box.checked = false;
     chosenChanged();
@@ -29,7 +29,7 @@ if (together) {
         for (const button of together.querySelectorAll("[data-delete], [data-needs]")) button.disabled = count === 0;
         together.querySelector("[data-compare]").disabled = count < 2;
         const all = together.querySelector("[data-all]");
-        if (all) all.textContent = count && count === selectBoxes().length ? "Select none" : "Select all";
+        if (all) all.textContent = count && count === selectBoxes().length ? tr("Select none") : tr("Select all");
     });
     chosenChanged();
     together.querySelector("[data-all]")?.addEventListener("click", () => {
@@ -47,8 +47,8 @@ document.addEventListener("chosen", () => {
     for (const root of document.querySelectorAll("[data-flip]")) {
         const boxes = selectBoxes(root);
         const count = boxes.filter((box) => box.checked).length;
-        root.querySelector("[data-flip-count]").textContent = `${count} of ${boxes.length} selected`;
-        root.querySelector("[data-flip-all]").textContent = count === boxes.length ? "Select none" : "Select all";
+        root.querySelector("[data-flip-count]").textContent = tr("{count} of {total} selected", { count, total: boxes.length });
+        root.querySelector("[data-flip-all]").textContent = count === boxes.length ? tr("Select none") : tr("Select all");
     }
 });
 document.addEventListener("click", (event) => {
@@ -198,22 +198,23 @@ together?.querySelector("[data-delete]")?.addEventListener("click", (event) => {
 });
 
 function askToDelete(button, boxes) {
-    const photos = (count) => (count === 1 ? "1 photo" : `${count} photos`);
+    const photos = trn(boxes.length, "{count} photo", "{count} photos");
     const has = (selector) => boxes.filter((box) => box.parentElement.querySelector(selector)).length;
     const hearts = has('.heart[aria-pressed="true"]');
     const good = has('.thumb[data-good="1"]');
     const online = boxes.filter((box) => box.name === "online").length;
-    const special = [hearts && `${hearts} with a heart`, good && `${good} ${good === 1 ? "good photo" : "good photos"}`].filter(Boolean).join(" and ");
+    const special = [hearts && tr("{count} with a heart", { count: hearts }), good && trn(good, "{count} good photo", "{count} good photos")].filter(Boolean).join(tr(" and "));
     const name = together.dataset.trash;
-    const lines = [special && `This includes ${special}.`, online && `${online} only found online: ${online === 1 ? "it stays" : "they stay"} on the website itself.`].filter(Boolean);
-    const confirm = make("button", { type: "button", className: "button danger" }, `Move to the ${name}`);
-    const cancel = make("button", { type: "button", className: "button plain" }, "Cancel");
-    const dialog = make("dialog", { className: "ask" }, make("h2", {}, `Move ${photos(boxes.length)} to the ${name}?`),
+    const lines = [special && tr("This includes {what}.", { what: special }), online && trn(online, "{count} only found online: it stays on the website itself.",
+        "{count} only found online: they stay on the website itself.")].filter(Boolean);
+    const confirm = make("button", { type: "button", className: "button danger" }, tr("Move to the {bin}", { bin: name }));
+    const cancel = make("button", { type: "button", className: "button plain" }, tr("Cancel"));
+    const dialog = make("dialog", { className: "ask" }, make("h2", {}, tr("Move {photos} to the {bin}?", { photos, bin: name })),
         ...lines.map((line) => make("p", {}, line)), make("div", { className: "row" }, cancel, confirm));
     cancel.addEventListener("click", () => dialog.close());
     confirm.addEventListener("click", () => {
         cancel.disabled = confirm.disabled = true;
-        confirm.textContent = "Moving…";
+        confirm.textContent = tr("Moving…");
         together.requestSubmit(button);
     });
     // While deleting you can no longer cancel.
@@ -243,10 +244,10 @@ for (const group of document.querySelectorAll(".tidy")) setupPick(group);
 
 function setupPick(group) {
     const boxes = selectBoxes(group);
-    const [yes, no] = (group.dataset.words ?? "kept, set aside").split(", ");
+    const words = group.dataset.words ?? tr("{kept} kept, {rest} set aside");
     const show = () => {
         const kept = boxes.filter((box) => box.checked).length;
-        group.querySelector("[data-kept]").textContent = kept ? `${kept} ${yes}, ${boxes.length - kept} ${no}` : "Choose what to keep";
+        group.querySelector("[data-kept]").textContent = kept ? tr(words, { kept, rest: boxes.length - kept }) : tr("Choose what to keep");
         group.querySelector("[data-rest]").disabled = kept === 0 || kept === boxes.length;
         group.classList.toggle("some", kept > 0);
     };

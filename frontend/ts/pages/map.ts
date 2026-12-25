@@ -3,6 +3,7 @@ import { MarkerClusterGroup } from "leaflet.markercluster";
 import { element, formatNumber } from "../components/dom";
 import { startPage } from "../components/page";
 import { popupBuilder } from "../components/popup";
+import { tr } from "../language";
 import type { Sighting } from "../models/types";
 
 const GROUP_KEY = "map-group";
@@ -80,7 +81,7 @@ function addFullscreenButton(target: L.Map): void {
 
     const update = () => {
         const full = document.fullscreenElement === container || container.classList.contains("full");
-        const label = full ? "Exit full screen" : "Full screen";
+        const label = full ? tr("Exit full screen") : tr("Full screen");
         button.innerHTML = full ? SHRINK : EXPAND;
         button.title = label;
         button.setAttribute("aria-label", label);
@@ -120,7 +121,8 @@ function createMap(): L.Map {
         className: "street-tiles",
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     });
-    const created = L.map("map", { layers: [street] });
+    const created = L.map("map", { layers: [street], zoomControl: false });
+    L.control.zoom({ zoomInTitle: tr("Zoom in"), zoomOutTitle: tr("Zoom out") }).addTo(created);
     addFullscreenButton(created);
     created.setView([50.85, 4.35], 8);
     return created;

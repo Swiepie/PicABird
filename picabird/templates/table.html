@@ -1,12 +1,12 @@
 {% extends "data_page.html" %}
-{% block title %}Species{% endblock %}
+{% block title %}{{ tr("Species") }}{% endblock %}
 
 {% block heading %}
 <div class="heading">
-    <h1>Species</h1>
+    <h1>{{ tr("Species") }}</h1>
     <div class="segments">
-        <a href="{{ url_for('species.index') }}">Photos</a>
-        <a href="{{ url_for('website.table') }}" aria-current="page">Table</a>
+        <a href="{{ url_for('species.index') }}">{{ tr("Photos") }}</a>
+        <a href="{{ url_for('website.table') }}" aria-current="page">{{ tr("Table") }}</a>
     </div>
 </div>
 {% endblock %}

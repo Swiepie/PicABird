@@ -2,6 +2,7 @@
 from flask import Blueprint, flash, g, get_flashed_messages, jsonify, redirect, render_template, request, url_for
 
 from .. import history, match, recognise, trash, trips
+from ..language import tr
 from ..web import assign, checked_photos, chosen_species, go_back, job, one, plural, save_and_tidy, will_change
 
 bp = Blueprint("review", __name__)
@@ -48,15 +49,16 @@ def save():
     photos = checked_photos()
     species = None
     if not photos:
-        flash("Tick at least one photo.", "error")
+        flash(tr("Tick at least one photo."), "error")
     elif "skip" in request.form:
-        will_change([p["id"] for p in photos], f"{plural(len(photos))} skipped.")
+        will_change([p["id"] for p in photos], tr("{photos} skipped.", photos=plural(len(photos))))
         for photo in photos:
             g.db.execute("UPDATE photos SET status='skipped', species_id=NULL, sighting_id=NULL WHERE id=?",
                          [photo["id"]])
         save_and_tidy([photo["id"] for photo in photos])
     elif species := chosen_species():
-        will_change([p["id"] for p in photos], f"{plural(len(photos))} added to {species['name']}.")
+        will_change([p["id"] for p in photos],
+                    tr("{photos} added to {bird}.", photos=plural(len(photos)), bird=species["name"]))
         for photo in photos:
             assign(photo, species["id"])
             if "uploaded" in request.form:
@@ -108,7 +110,7 @@ def approve():
     for ids in read("all").keys() - chosen.keys():
         g.db.executemany("UPDATE photos SET doubt = 1 WHERE id = ?", [[int(i)] for i in ids.split(",")])
     if work:
-        will_change([photo["id"] for photo, _ in work], f"{plural(len(work))} approved.")
+        will_change([photo["id"] for photo, _ in work], tr("{photos} approved.", photos=plural(len(work))))
         for photo, species in work:
             assign(photo, species["id"])
     save_and_tidy([photo["id"] for photo, _ in work])
@@ -122,17 +124,17 @@ def undo():
     result = history.undo(g.db)
     if result and not result[1]:
         result, url = None, None
-        text = f"Take your photos out of the {trash.NAME} yourself. The app finds them at the next scan."
+        text = tr("Take your photos out of the {bin} yourself. The app finds them at the next scan.", bin=tr(trash.NAME))
         if not _wants_json():
             flash(text)
     elif result:
         text, ids = result
         save_and_tidy(ids)
-        flash(f"Undone: {text}")
+        flash(tr("Undone: {text}", text=text))
         first = one("photos", ids[0])
         url = url_for("review.index", photo=ids[0]) if first["status"] == "new" else None
     else:
-        text, url = "There is nothing to undo.", None
+        text, url = tr("There is nothing to undo."), None
         if not _wants_json():
             flash(text)
     if _wants_json():
@@ -143,15 +145,15 @@ def undo():
 def _undo_trip(text: str, moves: dict):
     if not trips.is_known(g.db, moves):
         g.db.commit()
-        text = "Your last choice was for a trip that is no longer in the app. Those photos stay where they are."
+        text = tr("Your last choice was for a trip that is no longer in the app. Those photos stay where they are.")
         if _wants_json():
             return jsonify(done=False, text=text, url=None)
         flash(text)
         return go_back(url_for("trip.index"))
     problems = trips.undo(g.db, moves)
-    flash(f"Undone: {text}")
+    flash(tr("Undone: {text}", text=text))
     if problems:
-        flash(f"{plural(len(problems))} not put back: " + "; ".join(problems[:3]) + ".", "error")
+        flash(tr("{photos} not put back: {problems}.", photos=plural(len(problems)), problems="; ".join(problems[:3])), "error")
     if _wants_json():
         return jsonify(done=True, text=text, url=None)
     return go_back(url_for("trip.index"))

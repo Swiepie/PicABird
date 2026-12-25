@@ -1,4 +1,5 @@
 /** What every page with data does: load, filter and draw. */
+import { tr } from "../language";
 import type { Dataset, Sighting } from "../models/types";
 import { applyFilters } from "../stats/filter";
 import { element, formatNumber, sightings } from "./dom";
@@ -30,7 +31,7 @@ export async function startPage({ render, hiddenFilters = [] }: PageOptions): Pr
         element("content").hidden = false;
         const update = (selection: Sighting[]) => {
             element("result-count").textContent =
-                `${formatNumber(selection.length)} of ${sightings(dataset.sightings.length)}`;
+                tr("{count} of {sightings}", { count: formatNumber(selection.length), sightings: sightings(dataset.sightings.length) });
             render(dataset, selection);
         };
         const filters = setupFilters(dataset, (next) => update(applyFilters(dataset, next)), hiddenFilters);
@@ -38,7 +39,7 @@ export async function startPage({ render, hiddenFilters = [] }: PageOptions): Pr
     } catch (error) {
         console.error(error);
         const message = element("load-error");
-        message.textContent = "Your data could not be shown. Restart the app.";
+        message.textContent = tr("Your data could not be shown. Restart the app.");
         message.hidden = false;
     }
 }

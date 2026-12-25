@@ -1,2 +1,2 @@
 {% from "_macros.html" import choices %}
-{% if suggestions %}{{ choices(suggestions) }}{% else %}<p class="muted">No suggestion. Choose the bird yourself.</p>{% endif %}
+{% if suggestions %}{{ choices(suggestions) }}{% else %}<p class="muted">{{ tr("No suggestion. Choose the bird yourself.") }}</p>{% endif %}

@@ -6,6 +6,7 @@ from flask import Blueprint, Response, abort, flash, g, jsonify, redirect, rende
 
 from .. import history, match, recognise
 from ..images import resized, sharpness
+from ..language import tr
 from ..online import folder, image_url
 from ..web import (
     assign,
@@ -23,10 +24,11 @@ from ..web import (
 
 bp = Blueprint("photos", __name__)
 
+# With the text in it.
 NOT_FOUND = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200">'
              '<rect width="300" height="200" fill="#8a938e"/>'
              '<text x="150" y="105" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#fff">'
-             'File not found</text></svg>')
+             '{}</text></svg>')
 
 
 def _item(row, caption: str, short: str) -> dict:
@@ -40,13 +42,13 @@ def _compare_with(photo, species) -> list[dict]:
     items = []
     for near in match.closest(g.db, photo, species["id"]):
         row = near["photo"]
-        when = f"{near['gap']} apart" if near["gap"] else short_date(row["taken"])
-        items.append(_item(row, f"{species['name']}, {'good photo, ' if row['good'] else ''}{when}", when))
+        when = tr("{time} apart", time=near["gap"]) if near["gap"] else short_date(row["taken"])
+        items.append(_item(row, ", ".join([species["name"], *([tr("good photo")] if row["good"] else []), when]), when))
     for row in match.closest_online(g.db, photo, species["id"]):
         when = short_date(row["day"])
         items.append({"small": url_for("photos.online_image", online_id=row["id"]), "page": row["link"],
                       "large": url_for("photos.online_image", online_id=row["id"], large=1),
-                      "caption": f"{species['name']}, online photo, {when}", "short": f"online, {when}"})
+                      "caption": f"{species['name']}, {tr('online photo')}, {when}", "short": f"online, {when}"})
     return items
 
 
@@ -63,7 +65,7 @@ def detail(photo_id):
         "photo.html", photo=photo, species=species, other=other, suggestions=suggestions,
         recognising=recognise.available(),
         items=_compare_with(photo, other) if other else [],
-        series=[_item(row, "From the same series", row["taken"][11:19]) for row in match.series(g.db, photo)],
+        series=[_item(row, tr("From the same series"), row["taken"][11:19]) for row in match.series(g.db, photo)],
         sighting=one("sightings", photo["sighting_id"]) if photo["sighting_id"] else None)
 
 
@@ -72,18 +74,18 @@ def edit(photo_id):
     photo = one("photos", photo_id)
     action = request.form.get("action")
     if action == "good":
-        will_change([photo_id], "No longer a good photo." if photo["good"] else "Added to the good photos.")
+        will_change([photo_id], tr("No longer a good photo.") if photo["good"] else tr("Added to the good photos."))
         g.db.execute("UPDATE photos SET good = 1 - good WHERE id = ?", [photo_id])
     elif action == "notes":
         g.db.execute("UPDATE photos SET notes = ? WHERE id = ?", [request.form.get("notes", "").strip(), photo_id])
-        flash("Saved.")
+        flash(tr("Saved."))
     elif action == "reset":
-        will_change([photo_id], "The photo is back in Review.")
+        will_change([photo_id], tr("The photo is back in Review."))
         _reset(photo_id)
     else:
         species = chosen_species()
         if species:
-            will_change([photo_id], f"Photo added to {species['name']}.")
+            will_change([photo_id], tr("Photo added to {bird}.", bird=species["name"]))
             assign(photo, species["id"])
     save_and_tidy([photo_id])
     return redirect(url_for("photos.detail", photo_id=photo_id))
@@ -125,7 +127,7 @@ def good(photo_id):
     if photo["species_id"] is None:
         abort(400)
     if on != bool(photo["good"]):
-        history.remember(g.db, [photo_id], "Added to the good photos." if on else "No longer a good photo.")
+        history.remember(g.db, [photo_id], tr("Added to the good photos.") if on else tr("No longer a good photo."))
         g.db.execute("UPDATE photos SET good = ? WHERE id = ?", [on, photo_id])
         g.db.commit()
     return jsonify(on=on)
@@ -149,22 +151,23 @@ def edit_together():
     ids = [photo["id"] for photo in photos]
     action = request.form.get("action")
     if not photos:
-        flash("That only works with photos that are on your computer." if checked_numbers("online")
-              else "Tick at least one photo.", "error")
+        flash(tr("That only works with photos that are on your computer.") if checked_numbers("online")
+              else tr("Tick at least one photo."), "error")
         return back
     if action in ("good", "not-good"):
         good = action == "good"
-        will_change(ids, f"{plural(len(ids))} {'added to' if good else 'taken out of'} the good photos.")
+        will_change(ids, tr("{photos} added to the good photos.", photos=plural(len(ids))) if good
+                    else tr("{photos} taken out of the good photos.", photos=plural(len(ids))))
         g.db.executemany("UPDATE photos SET good = ? WHERE id = ?", [[good, i] for i in ids])
     elif action == "reset":
-        will_change(ids, f"{plural(len(ids))} back to Review.")
+        will_change(ids, tr("{photos} back to Review.", photos=plural(len(ids))))
         for photo_id in ids:
             _reset(photo_id)
     else:
         species = chosen_species()
         if not species:
             return back
-        will_change(ids, f"{plural(len(ids))} added to {species['name']}.")
+        will_change(ids, tr("{photos} added to {bird}.", photos=plural(len(ids)), bird=species["name"]))
         for photo in photos:
             assign(photo, species["id"])
     save_and_tidy(ids)
@@ -200,7 +203,7 @@ def measured(photo) -> float:
 def choose_best(photo_id):
     photo = one("photos", photo_id)
     ids = [row["id"] for row in match.whole_series(g.db, photo)]
-    will_change(ids, "Best photo of the series chosen.")
+    will_change(ids, tr("Best photo of the series chosen."))
     g.db.executemany("UPDATE photos SET good = ? WHERE id = ?", [[i == photo_id, i] for i in ids])
     save_and_tidy(ids)
     return redirect(url_for("photos.best", photo_id=photo_id))
@@ -219,7 +222,7 @@ def image(photo_id):
     thumb = data_folder() / "thumbs" / f"{photo['sha']}.jpg"
     if thumb.is_file():
         return send_file(thumb, max_age=60)
-    return Response(NOT_FOUND, mimetype="image/svg+xml")
+    return Response(NOT_FOUND.format(tr("File not found")), mimetype="image/svg+xml")
 
 
 @bp.get("/online/<int:online_id>")

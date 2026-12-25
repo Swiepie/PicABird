@@ -19,6 +19,7 @@ from pathlib import Path
 
 from . import single
 from .jobs import Stopped
+from .language import tr
 from .online import explain, trusted
 
 LATEST = os.environ.get("PICABIRD_UPDATE") or "https://api.github.com/repos/Swiepie/PicABird/releases/latest"
@@ -56,7 +57,7 @@ def _open(url: str, kind: str):
         return urllib.request.urlopen(request, timeout=30, context=trusted())
     except urllib.error.HTTPError as error:
         if error.code == 404:
-            raise Stopped("There is no version available yet.") from error
+            raise Stopped(tr("There is no version available yet.")) from error
         raise Stopped(explain(error)) from error
     except OSError as error:
         raise Stopped(explain(error)) from error
@@ -71,7 +72,7 @@ def newest() -> dict | None:
         return None
     file = next((file for file in release["assets"] if file["name"] == FILES.get(sys.platform)), None)
     if not file:
-        raise Stopped("The latest version has no file for this computer.")
+        raise Stopped(tr("The latest version has no file for this computer."))
     return {"number": number, "news": release.get("body") or "", "url": file["url"], "size": file["size"],
             "digest": file.get("digest") or ""}
 
@@ -90,9 +91,9 @@ def fetch(data: Path, version: dict, progress) -> Path:
                 done += len(block)
                 progress(done, version["size"])
     except OSError as error:
-        raise Stopped(f"The download was interrupted ({error}). Try again.") from error
+        raise Stopped(tr("The download was interrupted ({error}). Try again.", error=error)) from error
     if version["digest"] != f"sha256:{digest.hexdigest()}":
-        raise Stopped("The download is damaged. Try again.")
+        raise Stopped(tr("The download is damaged. Try again."))
     if sys.platform == "darwin":  # zipfile does not keep links, and every Mac app contains those
         subprocess.run(["ditto", "-x", "-k", str(packed), str(folder)], check=True)
         app = folder / "PicABird.app"
@@ -102,7 +103,7 @@ def fetch(data: Path, version: dict, progress) -> Path:
         app = folder / "PicABird" / "PicABird.exe"
     packed.unlink()
     if not app.exists():
-        raise Stopped("There is no app in the download.")
+        raise Stopped(tr("There is no app in the download."))
     return app
 
 
@@ -126,13 +127,14 @@ def _original(app: Path) -> Path:
     find.restype, find.argtypes = ctypes.c_void_p, [ctypes.c_void_p, ctypes.c_void_p]
     found = find(objc.pyobjc_id(NSURL.fileURLWithPath_(str(app))), None)
     if not found:
-        raise Stopped("Drag the app to your Applications folder first, open it there and try again.")
+        raise Stopped(tr("Drag the app to your Applications folder first, open it there and try again."))
     return Path(objc.objc_object(c_void_p=found).path())
 
 
 def check_place(app: Path) -> None:
     if not os.access(app.parent, os.W_OK):
-        raise Stopped(f"The app may not change anything in {app.parent}. Put it in another folder and try again.")
+        raise Stopped(tr("The app may not change anything in {folder}. Put it in another folder and try again.",
+                         folder=app.parent))
 
 
 def hand_over(new: Path, old: Path) -> None:
@@ -176,7 +178,7 @@ def replace(pairs: list[tuple[Path, Path]]) -> None:
         for _, old in pairs:
             _remove(_aside(old))
             # Windows sometimes holds the files a little longer after the app has closed.
-            _wait_for(lambda: _rename(old, _aside(old)), f"{old.name} is still in use")
+            _wait_for(lambda: _rename(old, _aside(old)), "the app is still in use")
             moved.append(old)
         for new, old in pairs:
             _copy(new, old)

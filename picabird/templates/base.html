@@ -1,6 +1,6 @@
 {% from "_icons.html" import icon %}
 <!doctype html>
-<html lang="en"{% if window %} data-window="{{ window }}"{% endif %}>
+<html lang="{{ language }}"{% if window %} data-window="{{ window }}"{% endif %}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,14 +14,16 @@
     {% block styles %}{% endblock %}
     {% if style == "lighttable" %}<link rel="stylesheet" href="{{ url_for('static', filename='lighttable.css') }}">{% endif %}
     <style id="own-looks">{{ own_looks }}</style>
+    {% if language != "en" %}<script src="{{ url_for('settings.texts') }}"></script>{% endif %}
+    <script src="{{ url_for('static', filename='language.js') }}"></script>
     <script src="{{ url_for('static', filename='theme.js') }}"></script>
 </head>
 <body data-keys="{{ keys|tojson|forceescape }}" data-heart-url="{{ url_for('photos.heart', kind='p', number=0)[:-2] }}" data-good-url="{{ url_for('photos.good', photo_id=0)[:-1] }}" data-info-url="{{ url_for('photos.info', kind='p', number=0)[:-10] }}" data-news-url="{{ url_for('data.news') if news }}" data-undo-url="{{ url_for('review.undo') }}" data-species-url="{{ url_for('website.species') }}" data-location-url="{{ url_for('website.place') }}"{% if wide %} class="wide-page"{% endif %}>
     {% set here = {'website.table': 'species.index', 'website.place': 'website.places'}.get(request.endpoint, request.endpoint) %}
     <header class="sidebar">
         <a class="site-title" href="{{ url_for('species.index') }}">PicABird</a>
-        {% for title, pages in [('Birds', [('species.index', 'Species'), ('website.photos', "Photos"), ('photos.hearts', 'Hearts'), ('website.map_page', 'Map'), ('website.places', 'Locations'), ('website.overview', 'Overview')]),
-                                ('Manage', [('review.index', 'Review'), ('cleanup.index', 'Clean up'), ('trip.index', 'Trips'), ('add.index', 'Add'), ('data.index', 'Data')])] %}
+        {% for title, pages in [(tr("Birds"), [('species.index', tr("Species")), ('website.photos', tr("Photos")), ('photos.hearts', tr("Hearts")), ('website.map_page', tr("Map")), ('website.places', tr("Locations")), ('website.overview', tr("Overview"))]),
+                                (tr("Manage"), [('review.index', tr("Review")), ('cleanup.index', tr("Clean up")), ('trip.index', tr("Trips")), ('add.index', tr("Add")), ('data.index', tr("Data"))])] %}
         <nav aria-label="{{ title }}">
             <span class="title" aria-hidden="true">{{ title }}</span>
             {% for page, label in pages %}
@@ -29,26 +31,26 @@
             {% endfor %}
         </nav>
         {% endfor %}
-        <nav class="last" aria-label="App">
-            <a href="{{ url_for('settings.index') }}"{% if here == 'settings.index' %} aria-current="page"{% endif %}>{{ icon('settings.index') }}Settings</a>
+        <nav class="last" aria-label="{{ tr("App") }}">
+            <a href="{{ url_for('settings.index') }}"{% if here == 'settings.index' %} aria-current="page"{% endif %}>{{ icon('settings.index') }}{{ tr("Settings") }}</a>
         </nav>
-        <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Dark mode" hidden>
-            <span class="to-dark"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg> Dark</span>
-            <span class="to-light"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg> Light</span>
+        <button type="button" id="theme-toggle" class="theme-toggle" aria-label="{{ tr("Dark mode") }}" hidden>
+            <span class="to-dark"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg> {{ tr("Dark") }}</span>
+            <span class="to-light"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg> {{ tr("Light") }}</span>
         </button>
     </header>
     <div class="page">
     <main>
         {% if window_problem and not window %}
-        <div class="message error" role="status">The app window could not start, so the app opened in your browser instead. Reason: {{ window_problem|urlize }}</div>
+        <div class="message error" role="status">{{ tr("The app window could not start, so the app opened in your browser instead. Reason:") }} {{ window_problem|urlize }}</div>
         {% endif %}
         {% block content %}{% endblock %}
     </main>
     {# The same source notice as in the Observation visualiser. #}
     <footer class="site-footer">
-        Own data, collected with the help of Waarneming.nl
+        {{ tr("Own data, collected with the help of Waarneming.nl") }}
         (<a href="https://waarneming.nl" target="_blank" rel="noopener noreferrer">waarneming.nl</a>),
-        via <a href="https://observation.org" target="_blank" rel="noopener noreferrer">Observation.org</a>
+        {{ tr("via") }} <a href="https://observation.org" target="_blank" rel="noopener noreferrer">Observation.org</a>
     </footer>
     </div>
     <datalist id="species-names">{% for s in all_species() %}<option value="{{ s.name }}">{{ s.key }}</option>{% endfor %}</datalist>
@@ -57,7 +59,7 @@
     <div id="toast" role="status">
         {% for category, text in messages %}
         <div class="{{ 'error' if category == 'error' }}">{{ text }}
-            {% if category == "undo" %}<form method="post" action="{{ url_for('review.undo') }}" data-undo><button class="link">Undo</button></form>{% endif %}</div>
+            {% if category == "undo" %}<form method="post" action="{{ url_for('review.undo') }}" data-undo><button class="link">{{ tr("Undo") }}</button></form>{% endif %}</div>
         {% endfor %}
     </div>
     {% endif %}{% endwith %}

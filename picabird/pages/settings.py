@@ -2,10 +2,11 @@
 import time
 from pathlib import Path
 
-from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, g, json, jsonify, redirect, render_template, request, url_for
 
-from .. import desktop, keys, looks, match, single, update, weights
+from .. import desktop, keys, language, looks, match, single, update, weights
 from ..jobs import Stopped
+from ..language import tr
 from ..web import data_folder, job
 from .review import waiting_groups
 
@@ -27,7 +28,7 @@ def index():
                            sizes=looks.SIZES, limits=(looks.SMALLEST, looks.LARGEST), accents=ACCENTS,
                            weights=weights.load(g.db), parts=weights.LABELS, heaviest=weights.LARGEST,
                            group=_example(), actions=keys.ACTIONS, chosen_keys=keys.load(g.db),
-                           warnings=looks.warnings(current),
+                           warnings=looks.warnings(current), languages=language.LANGUAGES,
                            version=update.current(), version_name=update.label(update.current()["number"]), updatable=update.possible(),
                            updated=update.result(data_folder()))
 
@@ -48,6 +49,18 @@ def save():
         weights.save(g.db, chosen)
         answer["example"] = render_template("_example.html", group=_example())
     return jsonify(answer)
+
+
+@bp.post("/language")
+def choose_language():
+    language.choose(g.db, request.form.get("language", ""))
+    return redirect(url_for("settings.index"))
+
+
+@bp.get("/texts.js")
+def texts():
+    """The translations for the scripts on every page."""
+    return Response(f"window.TEXTS = {json.dumps(language.texts())};", mimetype="text/javascript")
 
 
 @bp.post("/style")
@@ -73,9 +86,9 @@ def keep_colours():
         current["own"][old] = {}
         current[looks.FIELDS[current["style"]]] = looks.keep(current, name, now)
         looks.save(g.db, current)
-        flash(f"{name} has been saved.")
+        flash(tr("{name} has been saved.", name=name))
     else:
-        flash("Give your colours a name.", "error")
+        flash(tr("Give your colours a name."), "error")
     return redirect(url_for("settings.index"))
 
 
@@ -90,14 +103,14 @@ def edit_colours(key):
     others = [row["name"].casefold() for other, row in current["saved"].items() if other != key]
     if request.form.get("action") == "delete":
         del current["saved"][key]
-        flash(f"{old} has been deleted.")
+        flash(tr("{name} has been deleted.", name=old))
     elif not name:
-        flash("Give your colours a name.", "error")
+        flash(tr("Give your colours a name."), "error")
     elif name.casefold() in others:
-        flash(f"You already have a set called {name}.", "error")
+        flash(tr("You already have a set called {name}.", name=name), "error")
     else:
         current["saved"][key]["name"] = name
-        flash(f"{old} is now called {name}." if name != old else "Saved.")
+        flash(tr("{old} is now called {name}.", old=old, name=name) if name != old else tr("Saved."))
     looks.save(g.db, current)
     return redirect(url_for("settings.index"))
 
@@ -160,17 +173,17 @@ def install_version():
         update.check_place(old)
         version = update.newest()
         if not version:
-            return "You already have the latest version."
+            return tr("You already have the latest version.")
         new = update.fetch(data, version, progress)
         update.hand_over(new, old)
         desktop.close()
         # Until the app is closed, no other task may start.
         time.sleep(update.PATIENCE)
-        raise Stopped("The app could not close itself. Close it yourself and open it again.")
+        raise Stopped(tr("The app could not close itself. Close it yourself and open it again."))
     if not update.possible():
         abort(404)
-    if not job().start("Downloading the new version", work):
-        return {"problem": f"Wait until this is done: {job().state['title'].lower()}."}
+    if not job().start(tr("Downloading the new version"), work):
+        return {"problem": tr("Wait until this is done: {task}.", task=job().state["title"].lower())}
     return {}
 
 
@@ -179,5 +192,5 @@ def reset():
     looks.save(g.db, {"saved": looks.load(g.db)["saved"]})  # what you saved, we do not throw away
     weights.save(g.db, weights.Weights())
     keys.save(g.db, {})
-    flash("All settings have been reset.")
+    flash(tr("All settings have been reset."))
     return redirect(url_for("settings.index"))

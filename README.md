@@ -137,6 +137,8 @@ You can change all of these in **Settings**.
 
 ### Settings
 
+The app is in English or Dutch: choose the **Language** at the top of the page.
+
 ![The Species page in dark mode](docs/dark.webp)
 
 Choose light or dark, the style (**Standard** or **Light table**, which has four sets of colours) and the size of the text. You
@@ -182,8 +184,9 @@ camera stored in them goes along too.
 
 ### Coming from Vogelfotos
 
-PicABird is the new, English version of Vogelfotos. It uses the same data, so your photos, choices, colours and folders are
-kept. Folders that already exist keep their Dutch names, such as `Vogelfotos-gegevens` and `vogels`.
+PicABird is the new version of Vogelfotos. It starts in English; choose Dutch in **Settings**. It uses the same data, so
+your photos, choices, colours and folders are kept. Folders that already exist keep their Dutch names, such as
+`Vogelfotos-gegevens` and `vogels`.
 
 ## How a suggestion is made
 
@@ -249,6 +252,7 @@ picabird/
   history.py       undo
   keys.py          the keys
   names.py         Dutch names (dutch.json)
+  language.py      the language of the app (nl.json has the Dutch texts)
   match.py         linking photos to birds
   recognise.py     recognising birds with the model
   online.py        downloading online photos
@@ -275,5 +279,8 @@ python -m pytest
 ```
 
 `python -m tools.get_model` fetches the recognition model once; `start.bat` and `start.command` do this by themselves.
+
+A new text in the app goes through `tr("…")`, or `trn` for singular and plural, with its Dutch translation in
+`picabird/nl.json`. A test says so if one is missing.
 
 Changed something in `frontend/`? Then run `npm ci` and `npm run build` there, and commit the output too.

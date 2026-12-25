@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% from "_macros.html" import gallery %}
-{% block title %}Skipped{% endblock %}
+{% block title %}{{ tr("Skipped") }}{% endblock %}
 {% block content %}
 <div class="heading">
-    {% with to = url_for('review.index'), label = "Review" %}{% include "_back.html" %}{% endwith %}
-    <h1>Skipped photos</h1>
+    {% with to = url_for('review.index'), label = tr("Review") %}{% include "_back.html" %}{% endwith %}
+    <h1>{{ tr("Skipped photos") }}</h1>
     {% if photos %}{% include "_select.html" %}{% endif %}
 </div>
-{% if photos %}{{ gallery(photos, select=true) }}{% include "_edit_together.html" %}{% else %}<p class="muted">No photos here.</p>{% endif %}
+{% if photos %}{{ gallery(photos, select=true) }}{% include "_edit_together.html" %}{% else %}<p class="muted">{{ tr("No photos here.") }}</p>{% endif %}
 {% endblock %}

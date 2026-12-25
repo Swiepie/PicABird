@@ -1,4 +1,5 @@
 /** The filter bar. The choice is kept when you go to another page. */
+import { tr } from "../language";
 import type { Dataset } from "../models/types";
 import { wholeYear } from "../stats/dates";
 import { type Filters, NO_FILTERS } from "../stats/filter";
@@ -40,7 +41,7 @@ export function locationChoices(dataset: Dataset): Choice[] {
         const parts = (areas.get(area) ?? []).filter((location) => location.subarea);
         if (parts.length === 0) return [{ value: `g:${area}`, label: area }];
         return [
-            { value: `g:${area}`, label: `${area} (all)` },
+            { value: `g:${area}`, label: tr("{area} (all)", { area }) },
             ...parts
                 .sort((a, b) => byName(a.subarea, b.subarea))
                 .map((location) => ({ value: `l:${location.id}`, label: location.id })),
@@ -66,7 +67,7 @@ export function setupFilters(dataset: Dataset, onChange: (filters: Filters) => v
     const showActive = (filters: Filters) => {
         const count = activeCount(filters);
         reset.hidden = count === 0;
-        toggle.textContent = count === 0 ? "Filters" : `Filters (${count})`;
+        toggle.textContent = count === 0 ? tr("Filters") : `${tr("Filters")} (${count})`;
     };
 
     const groups = [...indexSpecies(dataset).groups.values()].sort((a, b) => byName(a.name, b.name));

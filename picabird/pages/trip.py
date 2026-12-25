@@ -21,6 +21,7 @@ from flask import (
 
 from .. import desktop, history, similar, trips
 from ..images import resized
+from ..language import tr
 from ..web import checked_numbers, data_folder, go_back, one, plural
 
 bp = Blueprint("trip", __name__, url_prefix="/trips")
@@ -54,7 +55,7 @@ def add():
         try:
             path = desktop.choose_folder()
         except Exception:
-            flash("The dialog did not open. Paste the path of your folder in the field.", "error")
+            flash(tr("The dialog did not open. Paste the path of your folder in the field."), "error")
     if not path:
         return redirect(url_for("trip.index"))
     folder = Path(path).expanduser()
@@ -71,16 +72,16 @@ def add():
 
 def _refuse(folder: Path) -> str:
     if not folder.is_absolute() or not folder.is_dir():
-        return f"The folder “{folder}” does not exist."
+        return tr("The folder “{folder}” does not exist.", folder=folder)
     folder = folder.resolve()
     library = [Path(row["path"]).resolve() for row in g.db.execute("SELECT path FROM folders")]
     data = data_folder().resolve()
     if any(root.is_relative_to(folder) for root in library):
-        return "This folder already contains your birds. Choose the folder of one trip."
+        return tr("This folder already contains your birds. Choose the folder of one trip.")
     if folder.is_relative_to(data) or data.is_relative_to(folder):
-        return "The app keeps its data in this folder. Choose the folder of one trip."
+        return tr("The app keeps its data in this folder. Choose the folder of one trip.")
     if folder.name.lower() in trips.NAMES:
-        return f"Choose the folder that contains “{folder.name}”."
+        return tr("Choose the folder that contains “{folder}”.", folder=folder.name)
     return ""
 
 
@@ -100,7 +101,7 @@ def forget(trip_id):
 def detail(trip_id):
     trip = one("trips", trip_id)
     if not os.path.isdir(trip["path"]):
-        flash(f"The folder {trip['path']} is not available now. Is the card or disk in your computer?", "error")
+        flash(tr("The folder {folder} is not available now. Is the card or disk in your computer?", folder=trip["path"]), "error")
         return redirect(url_for("trip.index"))
     now = trips.refresh(g.db, data_folder(), trip)
     _reader().start(trip)
@@ -138,13 +139,13 @@ def reading(trip_id):
 
 def _move(trip: sqlite3.Row, wanted: dict[int, str], text) -> None:
     if not os.path.isdir(trip["path"]):
-        flash("The folder of this trip is not available now.", "error")
+        flash(tr("The folder of this trip is not available now."), "error")
         return
     count, problems = trips.move(g.db, data_folder(), trip, wanted, text)
     if count:
         flash(text(count), "undo")
     if problems:
-        flash(f"{plural(len(problems))} not moved: " + "; ".join(problems[:3]) + ".", "error")
+        flash(tr("{photos} not moved: {problems}.", photos=plural(len(problems)), problems="; ".join(problems[:3])), "error")
 
 
 @bp.post("/<int:trip_id>")
@@ -155,27 +156,27 @@ def choose(trip_id):
         abort(400)
     numbers = checked_numbers("photo")
     if numbers:
-        where = "put back" if to == "open" else f"moved to “{trips.folder(Path(trip["path"]), to).name}”"
-
         def text(count):
-            return f"{plural(count)} {where}."
+            if to == "open":
+                return tr("{photos} put back.", photos=plural(count))
+            return tr("{photos} moved to “{folder}”.", photos=plural(count), folder=trips.folder(Path(trip["path"]), to).name)
         if request.accept_mimetypes.best == "application/json":
             return _move_one(trip, numbers[0], to, text)
         _move(trip, dict.fromkeys(numbers, to), text)
     else:
-        flash("Choose at least one photo.", "error")
+        flash(tr("Choose at least one photo."), "error")
     return go_back(url_for("trip.detail", trip_id=trip_id))
 
 
 def _move_one(trip: sqlite3.Row, number: int, to: str, text):
     """One photo, from the large view. That shows by itself what went wrong."""
     if not os.path.isdir(trip["path"]):
-        return jsonify(problem="The folder of this trip is not available now.")
+        return jsonify(problem=tr("The folder of this trip is not available now."))
     _, problems = trips.move(g.db, data_folder(), trip, {number: to}, text)
     row = g.db.execute("SELECT place FROM trip_photos WHERE id = ? AND trip_id = ?", [number, trip["id"]]).fetchone()
     if problems:
-        return jsonify(problem=f"Not moved: {problems[0]}.")
-    return jsonify(problem="" if row else "This photo is no longer there.")
+        return jsonify(problem=tr("Not moved: {problem}.", problem=problems[0]))
+    return jsonify(problem="" if row else tr("This photo is no longer there."))
 
 
 @bp.post("/<int:trip_id>/back")
@@ -184,9 +185,9 @@ def step_back(trip_id):
     one("trips", trip_id)
     last = history.last_trip(g.db, trip_id)
     if not last:
-        return jsonify(problem="There is nothing to undo.")
+        return jsonify(problem=tr("There is nothing to undo."))
     problems = trips.undo(g.db, last[1])
-    return jsonify(problem=f"Not put back: {problems[0]}." if problems else "")
+    return jsonify(problem=tr("Not put back: {problem}.", problem=problems[0]) if problems else "")
 
 
 @bp.post("/<int:trip_id>/from-group")
@@ -198,9 +199,9 @@ def choose_from(trip_id):
         kept = set(group)
     if kept & set(group):
         _move(trip, {number: "keep" if number in kept else "drop" for number in group},
-              lambda count: f"{len(kept)} kept, {len(group) - len(kept)} rejected.")
+              lambda count: tr("{kept} kept, {rest} rejected.", kept=len(kept), rest=len(group) - len(kept)))
     else:
-        flash("Choose at least one photo to keep.", "error")
+        flash(tr("Choose at least one photo to keep."), "error")
     return go_back(url_for("trip.detail", trip_id=trip_id, map="doubles"))
 
 
@@ -245,9 +246,9 @@ def reveal(number):
     raw = trips.contents(root).raws.get((photo["place"], photo["name"]))
     path = trips.full(root, *raw) if raw else path
     if not path.is_file():
-        return jsonify(problem="This file is no longer there.")
+        return jsonify(problem=tr("This file is no longer there."))
     try:
         desktop.reveal(path)
     except (OSError, desktop.subprocess.SubprocessError) as error:
-        return jsonify(problem=f"The folder did not open: {error}.")
+        return jsonify(problem=tr("The folder did not open: {error}.", error=error))
     return jsonify(problem="")

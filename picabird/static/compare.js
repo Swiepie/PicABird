@@ -33,7 +33,7 @@ function openCompare(boxes, group, button) {
 
     const makePane = (start) => {
         const image = make("img", { draggable: false, alt: "" });
-        const failed = make("p", { hidden: true }, "This photo could not be loaded.");
+        const failed = make("p", { hidden: true }, tr("This photo could not be loaded."));
         const stage = make("div", { className: "stage" }, image, failed);
         const about = make("span", { className: "about" });
         const keep = make("button", { type: "button", className: "wide" });
@@ -69,13 +69,13 @@ function openCompare(boxes, group, button) {
             image.src = large;
             stage.dataset.reveal = item.querySelector(".thumb")?.dataset.reveal ?? "";
             stage.dataset.revealLabel = item.querySelector(".thumb")?.dataset.revealLabel ?? "";
-            const marks = [item.querySelector('.heart[aria-pressed="true"]') && "heart", item.querySelector('.thumb[data-good="1"]') && "good photo",
-                item.querySelector("[data-sharpest]:not([hidden])") && "sharpest"];
-            about.textContent = [text, ...marks, items.length > 2 && `${index + 1} of ${items.length}`].filter(Boolean).join(" · ");
+            const marks = [item.querySelector('.heart[aria-pressed="true"]') && tr("heart"), item.querySelector('.thumb[data-good="1"]') && tr("good photo"),
+                item.querySelector("[data-sharpest]:not([hidden])") && tr("sharpest")];
+            about.textContent = [text, ...marks, items.length > 2 && tr("{number} of {total}", { number: index + 1, total: items.length })].filter(Boolean).join(" · ");
             pane.mark();
         };
         pane.mark = () => {
-            keep.textContent = direct ? "Keep this one" : group ? "Keep" : "Select";
+            keep.textContent = direct ? tr("Keep this one") : group ? tr("Keep") : tr("Select");
             if (!direct) keep.setAttribute("aria-pressed", String(items[pane.index].box.checked));
         };
         /** The next photo that is not in the other frame yet. */
@@ -136,7 +136,7 @@ function openCompare(boxes, group, button) {
             zoomTo(pane, before * event.scale, event);
         });
         const buttons = items.length > 2
-            ? [symbol("left", "Previous photo", () => pane.step(-1)), symbol("right", "Next photo", () => pane.step(1))] : [];
+            ? [symbol("left", tr("Previous photo"), () => pane.step(-1)), symbol("right", tr("Next photo"), () => pane.step(1))] : [];
         pane.element = make("section", {}, stage, make("footer", {}, ...buttons, about, keep));
         return pane;
     };
@@ -177,21 +177,21 @@ function openCompare(boxes, group, button) {
         form.submit();
     };
 
-    const lock = make("button", { type: "button", className: "wide", title: "Zoom and move" }, "Move together");
+    const lock = make("button", { type: "button", className: "wide", title: tr("Zoom and move") }, tr("Move together"));
     const showLock = () => lock.setAttribute("aria-pressed", String(locked));
     lock.addEventListener("click", () => {
         locked = !locked;
         showLock();
     });
-    const top = make("header", {}, symbol("left", "Back", () => dialog.close(), "back"),
-        make("div", { className: "title" }, make("strong", {}, "Compare")), make("div", { className: "actions" }, lock));
+    const top = make("header", {}, symbol("left", tr("Back"), () => dialog.close(), "back"),
+        make("div", { className: "title" }, make("strong", {}, tr("Compare"))), make("div", { className: "actions" }, lock));
     if (title) top.querySelector("strong").textContent = title;
     // If one is already on "keep", you start with that.
     const first = Math.max(0, group ? boxes.findIndex((box) => box.checked) : 0);
     panes.push(makePane(first), makePane(first === 0 ? 1 : 0));
     const dialog = make("dialog", { className: "viewer versus-view" }, make("div", { className: "frame" }, top,
         make("div", { className: "panes" }, ...panes.map((pane) => pane.element))));
-    dialog.setAttribute("aria-label", "Compare");
+    dialog.setAttribute("aria-label", tr("Compare"));
     dialog.addEventListener("keydown", (event) => {
         if (items.length > 2 && event.key === "ArrowLeft") panes[1].step(-1);
         if (items.length > 2 && event.key === "ArrowRight") panes[1].step(1);

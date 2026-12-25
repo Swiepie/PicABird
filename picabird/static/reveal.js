@@ -12,7 +12,7 @@ document.addEventListener("contextmenu", (event) => {
         menu.remove();
         const { problem } = await fetch(reveal, { method: "POST" })
             .then((response) => response.json())
-            .catch(() => ({ problem: "The app is not responding." }));
+            .catch(() => ({ problem: tr("The app is not responding.") }));
         if (problem) toast([["error", problem]]);
     });
     // An open photo is above the page, so the menu must be inside it.

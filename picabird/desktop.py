@@ -14,6 +14,8 @@ try:
 except ImportError:  # then run.py opens the browser
     webview = None
 
+from .language import tr
+
 ICONS = Path(__file__).parent / "icon"
 mode = "starting"  # afterwards "window" or "browser"; single.py of a second app asks for it
 problem = ""  # why there was no window, for the notice in the browser
@@ -57,8 +59,8 @@ def _prepare_windows() -> None:
         unblock(Path(sys._MEIPASS))
     from webview.platforms.winforms import is_chromium
     if not is_chromium:
-        raise RuntimeError("Microsoft Edge WebView2 is missing on this computer. Install it for free from "
-                           "https://developer.microsoft.com/microsoft-edge/webview2 and restart the app.")
+        raise RuntimeError(tr("Microsoft Edge WebView2 is missing on this computer. Install it for free from {address} "
+                              "and restart the app.", address="https://developer.microsoft.com/microsoft-edge/webview2"))
 
 
 def unblock(folder: Path) -> None:
@@ -257,7 +259,7 @@ def reveal(path: Path) -> None:
     elif sys.platform == "win32":
         _reveal_on_windows(path)
     else:
-        raise OSError("this only works on Windows and Mac")
+        raise OSError(tr("this only works on Windows and Mac"))
 
 
 def _reveal_on_windows(path: Path) -> None:

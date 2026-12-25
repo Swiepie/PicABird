@@ -18,7 +18,7 @@ function setupSizes(list) {
         slider.min = -most();
         slider.max = -FEWEST;
         slider.value = -now();
-        slider.title = `${now()} per row`;
+        slider.title = tr("{count} per row", { count: now() });
         slider.setAttribute("aria-valuetext", slider.title);
     };
     const set = (count, anchor) => {

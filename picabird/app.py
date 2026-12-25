@@ -1,14 +1,16 @@
 """Puts the app together. It only listens on this computer."""
 import os
+from contextlib import closing
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from flask import Flask, abort, g, request
 from markupsafe import Markup
 
-from . import desktop, keys, looks, trash, web
+from . import desktop, keys, language, looks, trash, web
 from .db import connect, data_dir, prepare
 from .jobs import Job
+from .language import tr, trn
 from .online import Downloader
 from .pages import add, cleanup, data, photos, review, settings, species, trip, website
 from .trips import Reader
@@ -18,6 +20,8 @@ def create_app(folder: Path | None = None, download: bool = False) -> Flask:
     """`download`: may the app fetch your online photos?"""
     folder = (folder or data_dir()).resolve()
     prepare(folder)
+    with closing(connect(folder)) as db:
+        language.load(db)
     app = Flask(__name__)
     # Only for the short notices; there is no sign-in.
     app.secret_key = os.urandom(24)
@@ -25,6 +29,7 @@ def create_app(folder: Path | None = None, download: bool = False) -> Flask:
     app.config.update(DATA=folder, MAX_CONTENT_LENGTH=8 * 1024 ** 3, JOB=job,
                       DOWNLOADER=Downloader(folder, job, allowed=download), TRIPS=Reader(folder))
     app.add_template_filter(web.short_date, "day")
+    app.jinja_env.globals.update(tr=tr, trn=trn)
     for page in (species, website, review, add, cleanup, photos, data, settings, trip):
         app.register_blueprint(page.bp)
 
@@ -51,7 +56,8 @@ def create_app(folder: Path | None = None, download: bool = False) -> Flask:
         waiting = g.db.execute("SELECT COUNT(*) FROM photos WHERE status='new' AND missing=0").fetchone()[0]
         return {"waiting": waiting, "all_species": web.all_species, "keys": keys.load(g.db),
                 "window": desktop.style(), "window_problem": desktop.problem, "news": job.news is not None,
-                "trash": trash.NAME, "file_manager": desktop.FILE_MANAGER, "style": chosen["style"],
+                "trash": tr(trash.NAME), "file_manager": tr(desktop.FILE_MANAGER), "style": chosen["style"],
+                "language": language.current,
                 "own_looks": Markup(looks.css(chosen))}
 
     return app

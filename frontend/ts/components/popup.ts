@@ -1,4 +1,5 @@
 /** What you see when you click a sighting on the map. */
+import { tr } from "../language";
 import type { Dataset, Sighting } from "../models/types";
 import { chronological, indexSpecies } from "../stats/species";
 import { formatDate, h, locationLink, speciesLink } from "./dom";
@@ -23,7 +24,7 @@ export function popupBuilder(dataset: Dataset): (sightings: Sighting[]) => HTMLE
                     "article",
                     {},
                     h("strong", {}, speciesLink(group.key, group.name)),
-                    h("div", {}, date + (sighting.count > 1 ? ` · ${sighting.count} individuals` : "")),
+                    h("div", {}, date + (sighting.count > 1 ? ` · ${tr("{count} individuals", { count: sighting.count })}` : "")),
                     h("div", {}, locationLink({ l: sighting.locationId }, sighting.locationId)),
                     // At most three in the little window; the large view browses through all of them.
                     ...photos.slice(0, 3).map((_, i) => thumbnail(photos, i)),

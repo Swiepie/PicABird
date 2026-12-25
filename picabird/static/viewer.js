@@ -65,7 +65,7 @@ function setupDecide(url, items, show, current) {
     const send = async (path, body) => {
         const answer = await fetch(path, { method: "POST", body, headers: { Accept: "application/json" } })
             .then((response) => (response.ok ? response.json() : Promise.reject()))
-            .catch(() => ({ problem: "That failed. Try again." }));
+            .catch(() => ({ problem: tr("That failed. Try again.") }));
         problem.textContent = answer.problem;
         problem.hidden = !answer.problem;
         return !answer.problem;
@@ -105,8 +105,8 @@ function setupDecide(url, items, show, current) {
         element.dataset.to = to;
         return element;
     };
-    const back = make("button", { type: "button", className: "wide", title: keyLabel(shortcuts.undo), onclick: undo }, "Undo");
-    const bar = make("div", { className: "verdict" }, option("drop", "Bad"), option("keep", "Good"), back);
+    const back = make("button", { type: "button", className: "wide", title: keyLabel(shortcuts.undo), onclick: undo }, tr("Undo"));
+    const bar = make("div", { className: "verdict" }, option("drop", tr("Bad")), option("keep", tr("Good")), back);
     return {
         bar, problem, choose, undo,
         mark: () => {
@@ -117,7 +117,10 @@ function setupDecide(url, items, show, current) {
             }
             back.classList.toggle("gone", !items.some((item) => item.choice));
         },
-        summary: () => ["keep", "drop"].map((to) => `${items.filter((item) => item.choice === to).length} ${to === "keep" ? "good" : "bad"}`).join(", "),
+        summary: () => tr("{good} good, {bad} bad", {
+            good: items.filter((item) => item.choice === "keep").length,
+            bad: items.filter((item) => item.choice === "drop").length,
+        }),
         /** Only when everything has moved is the page behind it right again. */
         close: async () => {
             if (!changed) return false;
@@ -141,7 +144,7 @@ function openViewer(items, start, onClose, decideUrl) {
     };
 
     const image = make("img");
-    const failed = make("p", { hidden: true }, "This photo could not be loaded.");
+    const failed = make("p", { hidden: true }, tr("This photo could not be loaded."));
     const stage = make("div", { className: "stage" }, image, failed);
     image.addEventListener("error", () => {
         image.hidden = true;
@@ -171,7 +174,7 @@ function openViewer(items, start, onClose, decideUrl) {
         stage.dataset.reveal = items[index].reveal ?? "";
         stage.dataset.revealLabel = items[index].revealLabel ?? "";
         failed.hidden = true;
-        failed.textContent = "This photo could not be loaded.";
+        failed.textContent = tr("This photo could not be loaded.");
         image.hidden = false;
         zoom = 1;
         // The small image first, so you are not looking at nothing while the large one loads.
@@ -181,10 +184,10 @@ function openViewer(items, start, onClose, decideUrl) {
         layout();
         const [first, ...rest] = caption.split(" · ");
         name.textContent = first;
-        about.textContent = [...rest, items.length > 1 ? `${index + 1} of ${items.length}` : ""].filter(Boolean).join(" · ");
+        about.textContent = [...rest, items.length > 1 ? tr("{number} of {total}", { number: index + 1, total: items.length }) : ""].filter(Boolean).join(" · ");
         link.hidden = !page;
         link.href = page ?? "";
-        link.textContent = pageLabel ?? "Compare";
+        link.textContent = pageLabel ?? tr("Compare");
         const outside = page?.startsWith("https:");
         link.target = outside ? "_blank" : "";
         link.rel = outside ? "noopener noreferrer" : "";
@@ -199,7 +202,7 @@ function openViewer(items, start, onClose, decideUrl) {
         failed.hidden = false;
         failed.textContent = decide.summary();
         stage.dataset.reveal = "";
-        name.textContent = "Done";
+        name.textContent = tr("Done");
         about.textContent = "";
         showStrip();
         decide.mark();
@@ -235,7 +238,7 @@ function openViewer(items, start, onClose, decideUrl) {
         panel.dataset.key = key;
         const text = await fetch(`${document.body.dataset.infoUrl}${key}/details`)
             .then((response) => (response.ok ? response.text() : Promise.reject()))
-            .catch(() => '<p class="muted">The details could not be loaded.</p>');
+            .catch(() => `<p class="muted">${tr("The details could not be loaded.")}</p>`);
         // Browsed on in the meantime? Then the answer comes too late.
         if (panel.dataset.key !== key) return;
         panel.innerHTML = text;
@@ -246,7 +249,7 @@ function openViewer(items, start, onClose, decideUrl) {
         void showInfo();
     };
 
-    const heart = button("heart", "Heart", "heart", () => {});
+    const heart = button("heart", tr("Heart"), "heart", () => {});
     // Also remember the heart of another photo, for when you browse back.
     const remember = ({ detail }) => {
         for (const item of items) if (item.heart === detail.key) item.hearted = detail.on;
@@ -255,7 +258,7 @@ function openViewer(items, start, onClose, decideUrl) {
 
     // Only for photos on your computer with a bird.
     const toggleGood = () => void setGood(items[index].heart, items[index].good !== "1");
-    const star = button("star", "Good photo", "star", toggleGood);
+    const star = button("star", tr("Good photo"), "star", toggleGood);
     let sorted = false;
     const rememberGood = ({ detail }) => {
         for (const item of items) if (item.heart === detail.key) item.good = detail.on ? "1" : "0";
@@ -265,7 +268,7 @@ function openViewer(items, start, onClose, decideUrl) {
     document.addEventListener("good", rememberGood);
 
     // Where you choose photos, you can do so here too.
-    const pick = make("button", { type: "button", className: "wide", title: "Space bar" }, "Select");
+    const pick = make("button", { type: "button", className: "wide", title: tr("Space bar") }, tr("Select"));
     const showChosen = () => {
         pick.hidden = !items[index].box;
         pick.setAttribute("aria-pressed", String(Boolean(items[index].box?.checked)));
@@ -279,9 +282,9 @@ function openViewer(items, start, onClose, decideUrl) {
     };
     pick.addEventListener("click", togglePick);
 
-    const info = button("", "Data", "info", toggleInfo);
-    const previous = button("previous", "Previous photo", "left", () => step(-1));
-    const next = button("next", "Next photo", "right", () => step(1));
+    const info = button("", tr("Data"), "info", toggleInfo);
+    const previous = button("previous", tr("Previous photo"), "left", () => step(-1));
+    const next = button("next", tr("Next photo"), "right", () => step(1));
     previous.hidden = next.hidden = items.length < 2;
 
     // Full screen; where that is not possible, the photo fills the window.
@@ -293,7 +296,7 @@ function openViewer(items, start, onClose, decideUrl) {
             dialog.focus(); // a moved button loses focus, and then the keys no longer work
         }
         full.innerHTML = drawing(DRAWINGS[on ? "shrink" : "expand"]);
-        full.title = on ? "Exit full screen" : "Full screen";
+        full.title = on ? tr("Exit full screen") : tr("Full screen");
         full.setAttribute("aria-label", full.title);
         wake();
         layout();
@@ -304,7 +307,7 @@ function openViewer(items, start, onClose, decideUrl) {
         if (on) await frame.requestFullscreen?.().catch(() => {});
         else if (document.fullscreenElement === frame) await document.exitFullscreen();
     };
-    const full = button("", "Full screen", "expand", toggleFull);
+    const full = button("", tr("Full screen"), "expand", toggleFull);
     const left = () => {
         if (isFull() && document.fullscreenElement !== frame) setFull(false);
     };
@@ -397,7 +400,7 @@ function openViewer(items, start, onClose, decideUrl) {
     });
 
     const top = make("header", {},
-        button("back", "Back", "left", () => dialog.close()),
+        button("back", tr("Back"), "left", () => dialog.close()),
         previous, make("div", { className: "title" }, name, about),
         make("div", { className: "actions" }, pick, star, heart, info, full, link), next);
     const frame = make("div", { className: "frame" }, top, stage, strip, panel);
@@ -408,7 +411,7 @@ function openViewer(items, start, onClose, decideUrl) {
     frame.addEventListener("pointermove", wake);
     document.addEventListener("fullscreenchange", left);
     const dialog = make("dialog", { className: "viewer" }, frame);
-    dialog.setAttribute("aria-label", "Photo");
+    dialog.setAttribute("aria-label", tr("Photo"));
     dialog.addEventListener("keydown", (event) => {
         const key = pressed(event);
         if (items.length > 1 && event.key === "ArrowLeft") step(-1);

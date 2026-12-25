@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import organise
+from .language import tr
 from .online import FOLDER
 from .scan import file_sha
 
@@ -53,7 +54,7 @@ def _to_recycle_bin(path: Path) -> None:
     try:
         size, landed = path.stat().st_size, _recycle(path)
         if not landed or not os.path.exists(landed) or os.path.getsize(landed) != size:
-            raise OSError("no recycle bin on this disk")
+            raise OSError(tr("no recycle bin on this disk"))
     finally:
         if os.path.lexists(path):
             spare.unlink()
@@ -90,19 +91,19 @@ def throw_away(path: Path) -> None:
     try:
         _to_trash(path)
     except Exception as error:
-        raise OSError(f"cannot be moved to the {NAME}") from error
+        raise OSError(tr("cannot be moved to the {bin}", bin=tr(NAME))) from error
     if os.path.lexists(path):
-        raise OSError(f"is still at {path}")
+        raise OSError(tr("is still at {path}", path=path))
 
 
 def _check(photo: sqlite3.Row) -> Path:
     """Only the file we know goes away, not something else that got that name in the meantime."""
     path = Path(photo["path"])
     if not photo["path"] or not path.is_file():
-        raise OSError("file not found")
+        raise OSError(tr("file not found"))
     stat = path.stat()
     if (stat.st_mtime, stat.st_size) != (photo["mtime"], photo["size"]) and file_sha(path) != photo["sha"]:
-        raise OSError("changed in the meantime, read your photos in again first")
+        raise OSError(tr("changed in the meantime, read your photos in again first"))
     return path
 
 
@@ -141,7 +142,7 @@ def _online(db: sqlite3.Connection, data: Path, online_id: int) -> None:
 def remove(db: sqlite3.Connection, data: Path, photos: list[int], online: list[int]) -> Result:
     result = Result()
     if not organise.lock.acquire(timeout=WAIT):
-        result.problems.append("the app is moving photos now, try again later")
+        result.problems.append(tr("the app is moving photos now, try again later"))
         return result
     try:
         for action, numbers in ((_own, photos), (_online, online)):
@@ -150,7 +151,7 @@ def remove(db: sqlite3.Connection, data: Path, photos: list[int], online: list[i
                     action(db, data, number)
                     result.done += 1
                 except OSError as error:
-                    name = Path(_path(db, number) if action is _own else f"online photo {number}").name
+                    name = Path(_path(db, number) if action is _own else tr("online photo {number}", number=number)).name
                     result.problems.append(f"{name} ({error.strerror or error})")
     finally:
         organise.lock.release()
@@ -159,4 +160,4 @@ def remove(db: sqlite3.Connection, data: Path, photos: list[int], online: list[i
 
 def _path(db: sqlite3.Connection, photo_id: int) -> str:
     row = db.execute("SELECT path, trashed FROM photos WHERE id = ?", [photo_id]).fetchone()
-    return row["path"] or row["trashed"] or f"photo {photo_id}"
+    return row["path"] or row["trashed"] or tr("photo {number}", number=photo_id)

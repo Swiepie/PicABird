@@ -18,16 +18,16 @@
     async function search() {
         find.disabled = true;
         found.hidden = true;
-        status.textContent = "Checking…";
+        status.textContent = tr("Checking…");
         try {
             const { problem, version, news } = await post(section.dataset.findUrl);
             if (version) {
-                found.querySelector(".name").textContent = `Version ${version} is available${news ? `: ${news}` : ""}`;
+                found.querySelector(".name").textContent = tr("Version {number} is available", { number: version }) + (news ? `: ${news}` : "");
                 found.hidden = false;
             }
-            stop(problem ?? (version ? "" : "You have the latest version."));
+            stop(problem ?? (version ? "" : tr("You have the latest version.")));
         } catch {
-            stop("Checking failed. Try again.");
+            stop(tr("Checking failed. Try again."));
         }
     }
 
@@ -36,7 +36,7 @@
         try {
             state = await (await fetch(section.dataset.stateUrl)).json();
         } catch {
-            stop("The new version will open by itself.");
+            stop(tr("The new version will open by itself."));
             find.disabled = install.disabled = true;
             return;
         }
@@ -46,8 +46,8 @@
             bar.value = state.done;
         }
         status.textContent = state.total && state.done >= state.total
-            ? "The app will close and reopen in the new version. This takes a moment."
-            : "The new version is being downloaded. The app then closes briefly and reopens by itself.";
+            ? tr("The app will close and reopen in the new version. This takes a moment.")
+            : tr("The new version is being downloaded. The app then closes briefly and reopens by itself.");
         setTimeout(follow, 700);
     }
 
@@ -61,7 +61,7 @@
             bar.hidden = false;
             follow();
         } catch {
-            stop("Updating failed. Try again.");
+            stop(tr("Updating failed. Try again."));
         }
     });
 }

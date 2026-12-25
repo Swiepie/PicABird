@@ -13,7 +13,7 @@ async function sendOne(file, together) {
 
 async function send(files) {
     if (files.length === 0) {
-        status.textContent = "That is not a file. Drag the photos from a folder.";
+        status.textContent = tr("That is not a file. Drag the photos from a folder.");
         return;
     }
     const all = [...files];
@@ -21,7 +21,7 @@ async function send(files) {
     const problems = [];
     try {
         for (const [index, file] of all.entries()) {
-            status.textContent = all.length === 1 ? "Adding…" : `Photo ${index + 1} of ${all.length}…`;
+            status.textContent = all.length === 1 ? tr("Adding…") : tr("Photo {number} of {total}…", { number: index + 1, total: all.length });
             const answer = await sendOne(file, all.length > 1);
             if (answer.error) problems.push(answer.error);
             else added.push(answer);
@@ -32,11 +32,11 @@ async function send(files) {
         if (next && problems.length === 0) location.href = next;
         else if (next) {
             const link = document.createElement("a");
-            Object.assign(link, { href: next, textContent: "Continue with the other photos" });
+            Object.assign(link, { href: next, textContent: tr("Continue with the other photos") });
             status.append(" ", link);
         }
     } catch {
-        status.textContent = "Adding failed.";
+        status.textContent = tr("Adding failed.");
     }
     input.value = "";
 }

@@ -1,6 +1,6 @@
 {# Smaller or larger: more or fewer photos in a row. See static/sizes.js. #}
-<div class="per-row" role="group" aria-label="Size of the photos">
-    <button type="button" data-per-row="1" title="Smaller" aria-label="Smaller"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z"/></svg></button>
-    <input type="range" id="per-row" step="1" aria-label="Photos per row" autocomplete="off">
-    <button type="button" data-per-row="-1" title="Larger" aria-label="Larger"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></button>
+<div class="per-row" role="group" aria-label="{{ tr("Size of the photos") }}">
+    <button type="button" data-per-row="1" title="{{ tr("Smaller") }}" aria-label="{{ tr("Smaller") }}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z"/></svg></button>
+    <input type="range" id="per-row" step="1" aria-label="{{ tr("Photos per row") }}" autocomplete="off">
+    <button type="button" data-per-row="-1" title="{{ tr("Larger") }}" aria-label="{{ tr("Larger") }}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></button>
 </div>

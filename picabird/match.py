@@ -9,6 +9,7 @@ from math import exp
 from . import recognise, weights
 from .db import setting
 from .images import distance, similarity
+from .language import tr
 from .names import in_dutch
 from .weights import Weights
 
@@ -87,8 +88,11 @@ def sighting_gap(photo: sqlite3.Row, sighting: sqlite3.Row, offset: float) -> fl
 
 def gap_text(value: float) -> str:
     if value < 90:
-        return f"{round(value)} sec"
-    return f"{round(value / 60)} min" if value < 5400 else f"{value / 3600:.1f} hours"
+        return tr("{number} sec", number=round(value))
+    if value < 5400:
+        return tr("{number} min", number=round(value / 60))
+    hours, tenths = divmod(round(value / 360), 10)
+    return tr("{hours}.{tenths} hours", hours=hours, tenths=tenths)
 
 
 def near_photo(gap: float) -> float:
@@ -113,7 +117,9 @@ def combine(weight: Weights, time_score: float, alike: float) -> float:
 
 
 def colour_text(alike: float) -> str:
-    return "colours match " + ("good" if alike >= 0.7 else "a little" if alike >= 0.4 else "little")
+    if alike >= 0.7:
+        return tr("colours match good")
+    return tr("colours match a little") if alike >= 0.4 else tr("colours match little")
 
 
 @dataclass
@@ -164,22 +170,22 @@ def _score(photo: sqlite3.Row, known: list, seen: list, offset: float, weight: W
             compared[other["species_id"]] += 1
             if compared[other["species_id"]] <= COMPARE_PER_SPECIES:
                 alike = similarity(photo["look"], other["look"])
-                offer(other, near_photo(gap), alike, f"{gap_text(gap)} from a photo, {colour_text(alike)}")
+                offer(other, near_photo(gap), alike, f"{tr('{time} from a photo', time=gap_text(gap))}, {colour_text(alike)}")
     else:
         for other in known:
             alike = similarity(photo["look"], other["look"])
-            offer(other, 0, alike, f"no date, {colour_text(alike)}")
+            offer(other, 0, alike, f"{tr('no date')}, {colour_text(alike)}")
 
     for sighting in seen:
         alike = similarity(photo["look"], sighting["look"]) if sighting["look"] else 0
         colours = f", {colour_text(alike)}" if sighting["look"] else ""
         gap = sighting_gap(photo, sighting, offset)
         if not photo["taken"]:
-            offer(sighting, 0, alike, "no date" + colours)
+            offer(sighting, 0, alike, tr("no date") + colours)
         elif gap is None:
-            offer(sighting, SAME_DAY, alike, "seen on the same day" + colours)
+            offer(sighting, SAME_DAY, alike, tr("seen on the same day") + colours)
         else:
-            offer(sighting, near_sighting(gap), alike, f"{gap_text(gap)} from your sighting" + colours)
+            offer(sighting, near_sighting(gap), alike, tr("{time} from your sighting", time=gap_text(gap)) + colours)
     return best
 
 
@@ -235,13 +241,13 @@ def _with_recognition(db: sqlite3.Connection, evidence: dict[int, tuple], chance
         numbers.add(number)
         chance = float(chances[number]) if number is not None else UNKNOWN_CHANCE
         fits, reason, _ = evidence.get(species["id"], (0, "", ""))
-        seen = "cannot be recognised itself" if number is None else chance_text(chance)
+        seen = tr("cannot be recognised itself") if number is None else chance_text(chance)
         result.append(Suggestion(species["id"], species["name"], score(chance, NOT_SEEN + fits),
                                  ", ".join(filter(None, [seen, reason])), number=number))
     unknown = (int(n) for n in (-chances).argsort() if n not in numbers)
     for number in islice(unknown, new):
         result.append(Suggestion(None, recognise.label(number, in_dutch(db))[0], score(chances[number], NOT_IN_DATABASE),
-                                 chance_text(chances[number]) + ", new in your database", number=number))
+                                 f"{chance_text(chances[number])}, {tr('new in your database')}", number=number))
 
     total = sum(item.score for item in result) or 1
     for item in result:
@@ -253,7 +259,9 @@ def _with_recognition(db: sqlite3.Connection, evidence: dict[int, tuple], chance
 
 
 def chance_text(chance: float) -> str:
-    return "recognised" if chance >= 0.6 else "looks like it" if chance >= 0.1 else "does not look like it"
+    if chance >= 0.6:
+        return tr("recognised")
+    return tr("looks like it") if chance >= 0.1 else tr("does not look like it")
 
 
 def bursts(photos: list) -> list[Group]:

@@ -1,27 +1,27 @@
 {% extends "data_page.html" %}
-{% block title %}Overview{% endblock %}
+{% block title %}{{ tr("Overview") }}{% endblock %}
 
 {% block heading %}
-<h1>Overview</h1>
+<h1>{{ tr("Overview") }}</h1>
 {% endblock %}
 
 {% block data %}
 <dl id="totals" class="stats"></dl>
 <section class="surface">
-    <h2>Growth of your species list</h2>
+    <h2>{{ tr("Growth of your species list") }}</h2>
     <div id="growth"></div>
 </section>
 <section class="surface">
-    <h2>Most seen</h2>
+    <h2>{{ tr("Most seen") }}</h2>
     <ol id="top-species" class="bars"></ol>
 </section>
 <section class="surface">
-    <h2>Sightings per weekday</h2>
+    <h2>{{ tr("Sightings per weekday") }}</h2>
     <p id="busiest-day"></p>
     <ul id="per-weekday" class="bars"></ul>
 </section>
 <section class="surface">
-    <h2>Sightings per month</h2>
+    <h2>{{ tr("Sightings per month") }}</h2>
     <ul id="per-month" class="bars"></ul>
 </section>
 {% endblock %}
