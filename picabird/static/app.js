@@ -78,7 +78,7 @@ if (!aboutPhoto) {
         back.setAttribute("aria-label", back.title);
     }
     // From Review you also go back once you have chosen the bird.
-    const review = /^\/review\?photo=(\d+)$/.exec(origin?.url)?.[1];
+    const review = origin?.url === "/review/sure" ? "sure" : /^\/review\?photo=(\d+)$/.exec(origin?.url)?.[1];
     for (const form of review ? document.querySelectorAll("main form") : []) {
         form.append(make("input", { type: "hidden", name: "review", value: review }));
         form.addEventListener("submit", () => sessionStorage.setItem("back", "1"));
@@ -207,8 +207,11 @@ async function undo() {
         const { done, text, url } = await response.json();
         if (!done) toast([["message", text]]);
         // In Review you go back to the photo; elsewhere you stay where you were.
-        else if (url && /^\/(review|add)/.test(location.pathname)) location.href = url;
-        else location.reload();
+        else if (url && /^\/(review$|add)/.test(location.pathname)) location.href = url;
+        else {
+            sessionStorage.setItem("back", "1");
+            location.reload();
+        }
     } catch {
         toast([["error", tr("Could not undo that.")]]);
     } finally {
@@ -235,6 +238,13 @@ addEventListener("keydown", (event) => {
         return;
     }
     if (pressed(event) !== shortcuts.back) return;
+    // Right after choosing a bird you are among the sure suggestions again. Pressing the key then must not take you away.
+    const notice = location.pathname === "/review/sure" && document.getElementById("toast");
+    if (notice) {
+        event.preventDefault();
+        notice.remove();
+        return;
+    }
     const open = document.querySelector(".drawing [data-draw]") ?? document.querySelector("a.back:not([hidden])");
     if (!open) return;
     event.preventDefault();

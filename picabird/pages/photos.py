@@ -89,6 +89,8 @@ def edit(photo_id):
             assign(photo, species["id"])
             if "review" in request.form:  # you came from Review, so you carry on there
                 save_and_tidy([photo_id])
+                if request.form["review"] == "sure":
+                    return redirect(url_for("review.sure"))
                 return redirect(url_for("review.index", photo=request.form.get("review", photo_id, type=int)))
     save_and_tidy([photo_id])
     return redirect(url_for("photos.detail", photo_id=photo_id))

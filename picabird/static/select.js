@@ -59,16 +59,20 @@ document.addEventListener("click", (event) => {
     chosenChanged();
 });
 
-// Back in Review, what you had unticked is still unticked.
+// Back in Review, what you had unticked is still unticked. A series can have lost a photo by then, so the photos count.
 const flipBoxes = () => selectBoxes().filter((box) => box.closest("[data-flip]"));
+const photosOf = (box) => box.value.split(":").pop().split(",");
 if (returned && flipBoxes().length) {
-    const unticked = JSON.parse(sessionStorage.getItem("unticked")) ?? [];
-    for (const box of flipBoxes()) box.checked = !unticked.includes(box.value);
-    chosenChanged();
+    const { path, photos } = JSON.parse(sessionStorage.getItem("unticked")) ?? {};
+    if (path === location.pathname) {
+        for (const box of flipBoxes()) box.checked = !photosOf(box).some((photo) => photos.includes(photo));
+        chosenChanged();
+    }
 }
 addEventListener("pagehide", () => {
     const boxes = flipBoxes();
-    if (boxes.length) sessionStorage.setItem("unticked", JSON.stringify(boxes.filter((box) => !box.checked).map((box) => box.value)));
+    const photos = boxes.filter((box) => !box.checked).flatMap(photosOf);
+    if (boxes.length) sessionStorage.setItem("unticked", JSON.stringify({ path: location.pathname, photos }));
 });
 
 // A click on the photo then chooses it, instead of showing it large.

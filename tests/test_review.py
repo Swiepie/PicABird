@@ -160,6 +160,7 @@ def test_after_choosing_a_bird_for_one_photo_you_stay_in_review(env):
     def choose(photo_id, **more):
         return client.post(f"/photo/{photo_id}", data={"species": "Merel", **more}).location
     assert choose(before) == f"/photo/{before}"                             # not from Review
+    assert choose(before, review="sure") == "/review/sure"
     assert choose(ids[2], review=ids[2]) == f"/review?photo={ids[2]}"
     page = client.get(f"/review?photo={ids[2]}").text
     assert f'data-wanted="{ids[1]}"' in page and "2 of 2" in page           # the rest of the series
