@@ -5,8 +5,8 @@ from helpers import load, photo, read, save, scene
 from PIL import ImageFilter
 from test_recognise import look_at, model  # noqa: F401
 
-from pickabird import history, keys, match
-from pickabird.names import dutch
+from picabird import history, keys, match
+from picabird.names import dutch
 
 JSON = {"Accept": "application/json"}
 

@@ -37,7 +37,7 @@ startPage({
         if (places.length === 0) return;
 
         const name = area || location;
-        document.title = `${name} · PickABird`;
+        document.title = `${name} · PicABird`;
         element("place-name").textContent = name;
 
         const ids = new Set(places.map((item) => item.id));

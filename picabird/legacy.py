@@ -5,8 +5,8 @@ Whoever used it keeps the same files and folders: an old name that exists is use
 from pathlib import Path
 
 OLD = {
-    "PickABird-data": "Vogelfotos-gegevens",
-    "pickabird.sqlite": "vogelfotos.sqlite", "online-photos": "online-fotos", "own-photos": "eigen-fotos",
+    "PicABird-data": "Vogelfotos-gegevens",
+    "picabird.sqlite": "vogelfotos.sqlite", "online-photos": "online-fotos", "own-photos": "eigen-fotos",
     "birds": "vogels", "skipped": "overgeslagen", "set aside": "niet bewaard",
     "keep": "bijhouden", "reject": "niet bijhouden",
 }

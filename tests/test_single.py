@@ -8,13 +8,13 @@ import time
 
 import pytest
 
-from pickabird import single
+from picabird import single
 
 RUNNING = """
 import sys, threading
 from pathlib import Path
-from pickabird import desktop, single
-from pickabird.app import create_app
+from picabird import desktop, single
+from picabird.app import create_app
 from waitress import serve
 mode, version, port, data = sys.argv[1:]
 if version != "old":
@@ -69,7 +69,7 @@ def test_leftover_makes_room(start, tmp_path, mode, version):
 
 
 def test_two_at_once(tmp_path):
-    code = "import sys; from pathlib import Path; from pickabird.single import claim; " \
+    code = "import sys; from pathlib import Path; from picabird.single import claim; " \
            "print(claim(Path(sys.argv[1])), flush=True); sys.stdin.read()"
     processes = [subprocess.Popen([sys.executable, "-c", code, str(tmp_path)], text=True, env=os.environ,
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE) for _ in range(4)]

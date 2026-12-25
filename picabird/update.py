@@ -21,9 +21,9 @@ from . import single
 from .jobs import Stopped
 from .online import explain, trusted
 
-LATEST = os.environ.get("PICKABIRD_UPDATE") or "https://api.github.com/repos/Swiepie/PickABird/releases/latest"
+LATEST = os.environ.get("PICABIRD_UPDATE") or "https://api.github.com/repos/Swiepie/PicABird/releases/latest"
 BUILT = Path(__file__).parent / "version.json"  # made by tests.yml when building
-FILES = {"win32": "PickABird-Windows.zip", "darwin": "PickABird-Mac.zip"}
+FILES = {"win32": "PicABird-Windows.zip", "darwin": "PicABird-Mac.zip"}
 REPLACE = "--replace"
 FOLDER = "update"
 RESULT = "update-done.json"
@@ -51,7 +51,7 @@ def possible() -> bool:
 # Checking and downloading
 
 def _open(url: str, kind: str):
-    request = urllib.request.Request(url, headers={"User-Agent": "pickabird/1.0", "Accept": kind})
+    request = urllib.request.Request(url, headers={"User-Agent": "picabird/1.0", "Accept": kind})
     try:
         return urllib.request.urlopen(request, timeout=30, context=trusted())
     except urllib.error.HTTPError as error:
@@ -95,11 +95,11 @@ def fetch(data: Path, version: dict, progress) -> Path:
         raise Stopped("The download is damaged. Try again.")
     if sys.platform == "darwin":  # zipfile does not keep links, and every Mac app contains those
         subprocess.run(["ditto", "-x", "-k", str(packed), str(folder)], check=True)
-        app = folder / "PickABird.app"
+        app = folder / "PicABird.app"
     else:
         with zipfile.ZipFile(packed) as archive:
             archive.extractall(folder)
-        app = folder / "PickABird" / "PickABird.exe"
+        app = folder / "PicABird" / "PicABird.exe"
     packed.unlink()
     if not app.exists():
         raise Stopped("There is no app in the download.")
@@ -137,7 +137,7 @@ def check_place(app: Path) -> None:
 
 def hand_over(new: Path, old: Path) -> None:
     """Starts the new version, which waits until this one has closed."""
-    program = new / "Contents" / "MacOS" / "PickABird" if sys.platform == "darwin" else new
+    program = new / "Contents" / "MacOS" / "PicABird" if sys.platform == "darwin" else new
     _launch([str(program), REPLACE, str(old)])
 
 

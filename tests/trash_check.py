@@ -5,7 +5,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from pickabird import desktop, trash
+from picabird import desktop, trash
 
 problems = []
 

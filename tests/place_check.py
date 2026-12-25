@@ -12,7 +12,7 @@ from pathlib import Path
 def once(data: Path, step: str) -> None:
     import webview
 
-    from pickabird import desktop
+    from picabird import desktop
 
     def read():
         return (desktop._place_from_windows if sys.platform == "win32" else desktop._place_from_mac)(window().native)
@@ -49,7 +49,7 @@ def once(data: Path, step: str) -> None:
     threading.Timer(60, lambda: os._exit(3)).start()
     start = webview.start
     webview.start = lambda **options: start(use, **options)
-    (data / "empty.html").write_text("<title>PickABird</title>")
+    (data / "empty.html").write_text("<title>PicABird</title>")
     desktop.open_window((data / "empty.html").as_uri(), data)
     os._exit(0)
 

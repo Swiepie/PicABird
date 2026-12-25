@@ -3,8 +3,8 @@ import time
 
 from helpers import load, photo, save, scene
 
-from pickabird import keys
-from pickabird.pages import data as data_page
+from picabird import keys
+from picabird.pages import data as data_page
 
 
 def wait(app):

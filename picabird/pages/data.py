@@ -249,7 +249,7 @@ def export_photos():
 
 
 def _download_name() -> str:
-    return f"pickabird-{date.today().isoformat()}.zip"
+    return f"picabird-{date.today().isoformat()}.zip"
 
 
 @bp.get("/download")

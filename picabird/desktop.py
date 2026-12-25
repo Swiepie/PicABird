@@ -72,7 +72,7 @@ def unblock(folder: Path) -> None:
 
 def open_window(url: str, data: Path) -> None:
     """Shows the window and only returns when it is closed."""
-    window = webview.create_window("PickABird", url, width=1400, height=950, min_size=(480, 500), text_select=True)
+    window = webview.create_window("PicABird", url, width=1400, height=950, min_size=(480, 500), text_select=True)
     window.events.shown += _opened
     window.events.before_show += lambda: _put_back(window, data / PLACE)
     window.events.closing += lambda: _remember(window, data / PLACE)
@@ -82,7 +82,7 @@ def open_window(url: str, data: Path) -> None:
         window.events.loaded += lambda: _on_mac(window, _make_draggable)
     # Remember the choice of light or dark. On Windows only the modern renderer.
     webview.start(gui="edgechromium" if sys.platform == "win32" else None,
-                  icon=str(ICONS / ("pickabird.ico" if sys.platform == "win32" else "pickabird.icns")),
+                  icon=str(ICONS / ("picabird.ico" if sys.platform == "win32" else "picabird.icns")),
                   private_mode=False, storage_path=str(data / "window"))
 
 

@@ -2,7 +2,7 @@ name: Measure recognition
 on:
   workflow_dispatch:
   pull_request:
-    paths: [pickabird/recognise.py, tools/get_model.py, tools/convert.py, tools/measure.py, tools/model/**]
+    paths: [picabird/recognise.py, tools/get_model.py, tools/convert.py, tools/measure.py, tools/model/**]
 concurrency:
   group: recognition-${{ github.ref }}
   cancel-in-progress: true

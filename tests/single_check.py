@@ -7,7 +7,7 @@ import subprocess
 import sys
 import time
 
-from pickabird import single
+from picabird import single
 
 URL, PORT = "http://127.0.0.1:5050/", 5050
 app, copy = map(os.path.abspath, sys.argv[1:])
@@ -35,7 +35,7 @@ def finished(processes):
 def minimised(value=None):
     """Puts the window in the taskbar or the Dock, or checks whether it is there. Only visible from outside on Windows."""
     import ctypes
-    handle = ctypes.windll.user32.FindWindowW(None, "PickABird")
+    handle = ctypes.windll.user32.FindWindowW(None, "PicABird")
     if value:
         ctypes.windll.user32.ShowWindow(handle, 6)
     return bool(ctypes.windll.user32.IsIconic(handle))

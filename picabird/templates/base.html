@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#ffffff">
-    <title>{% block title %}{% endblock %} · PickABird</title>
+    <title>{% block title %}{% endblock %} · PicABird</title>
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="{{ url_for('static', filename='base.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='viewer.css') }}">
@@ -19,7 +19,7 @@
 <body data-keys="{{ keys|tojson|forceescape }}" data-heart-url="{{ url_for('photos.heart', kind='p', number=0)[:-2] }}" data-good-url="{{ url_for('photos.good', photo_id=0)[:-1] }}" data-info-url="{{ url_for('photos.info', kind='p', number=0)[:-10] }}" data-news-url="{{ url_for('data.news') if news }}" data-undo-url="{{ url_for('review.undo') }}" data-species-url="{{ url_for('website.species') }}" data-location-url="{{ url_for('website.place') }}"{% if wide %} class="wide-page"{% endif %}>
     {% set here = {'website.table': 'species.index', 'website.place': 'website.places'}.get(request.endpoint, request.endpoint) %}
     <header class="sidebar">
-        <a class="site-title" href="{{ url_for('species.index') }}">PickABird</a>
+        <a class="site-title" href="{{ url_for('species.index') }}">PicABird</a>
         {% for title, pages in [('Birds', [('species.index', 'Species'), ('website.photos', "Photos"), ('photos.hearts', 'Hearts'), ('website.map_page', 'Map'), ('website.places', 'Locations'), ('website.overview', 'Overview')]),
                                 ('Manage', [('review.index', 'Review'), ('cleanup.index', 'Clean up'), ('trip.index', 'Trips'), ('add.index', 'Add'), ('data.index', 'Data')])] %}
         <nav aria-label="{{ title }}">

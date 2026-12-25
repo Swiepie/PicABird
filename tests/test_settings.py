@@ -6,9 +6,9 @@ from pathlib import Path
 from helpers import load, photo, read, save, scene
 from PIL import ImageFilter
 
-from pickabird import looks, match
-from pickabird.weights import Weights
-from pickabird.weights import load as weights_of
+from picabird import looks, match
+from picabird.weights import Weights
+from picabird.weights import load as weights_of
 
 
 def test_choices_are_kept_and_shown_on_every_page(env):

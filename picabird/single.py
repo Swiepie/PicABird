@@ -65,7 +65,7 @@ def make_room(url: str, data: Path) -> bool:
                 except OSError:  # just stopped by itself, or belongs to another user
                     pass
         time.sleep(0.5)
-    raise RuntimeError("PickABird is already running, but does not answer. Restart your computer and try again.")
+    raise RuntimeError("PicABird is already running, but does not answer. Restart your computer and try again.")
 
 
 def _free(port: int) -> bool:
@@ -103,7 +103,7 @@ def _is_ours(url: str) -> bool:
     try:
         with _open(url, timeout=5) as page:
             text = page.read().decode("utf-8", "replace")
-            return "PickABird</title>" in text or "Vogelfoto's</title>" in text  # its earlier name
+            return "PicABird</title>" in text or "Vogelfoto's</title>" in text  # its earlier name
     except OSError:
         return False
 

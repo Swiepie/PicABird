@@ -1,6 +1,6 @@
-# PickABird
+# PicABird
 
-Your own database of every bird you have seen, with your own photos. PickABird reads your sightings from
+Your own database of every bird you have seen, with your own photos. PicABird reads your sightings from
 [waarnemingen.be](https://waarnemingen.be), [waarneming.nl](https://waarneming.nl) or
 [Observation.org](https://observation.org), looks through the photos on your computer, and suggests which bird is in each one.
 
@@ -21,11 +21,11 @@ It is an ordinary app for Windows and Mac. Your photos, your database and the bi
 
 ## Install
 
-Download the zip for your computer from [Releases](https://github.com/Swiepie/PickABird/releases/latest).
+Download the zip for your computer from [Releases](https://github.com/Swiepie/PicABird/releases/latest).
 
-- **Windows**: unpack `PickABird-Windows.zip` and double-click `PickABird.exe`. If Windows warns you, choose **More info**
+- **Windows**: unpack `PicABird-Windows.zip` and double-click `PicABird.exe`. If Windows warns you, choose **More info**
   and then **Run anyway**.
-- **Mac** (Apple silicon, macOS 14 or newer): unpack `PickABird-Mac.zip` and double-click `PickABird`. If macOS blocks the
+- **Mac** (Apple silicon, macOS 14 or newer): unpack `PicABird-Mac.zip` and double-click `PicABird`. If macOS blocks the
   app, go to **System Settings → Privacy & Security** and choose **Open Anyway**.
 
 You get that warning because the app has no paid signature.
@@ -40,7 +40,7 @@ version, closes, and opens again. Your data and photos stay. If it fails, you ge
 ## Getting started
 
 > [!IMPORTANT]
-> PickABird moves photos to folders of its own, as described under [Your files](#your-files). Make a backup of your photos
+> PicABird moves photos to folders of its own, as described under [Your files](#your-files). Make a backup of your photos
 > first, as always with programs that move files. You can turn the moving off in **Data**.
 
 1. In **Data**, step 1, load the CSV and KML export of your sightings. All your birds are then in the app.
@@ -149,7 +149,7 @@ New birds get an English name, or a Dutch one if most of your own list is in Dut
 
 ### Where everything is
 
-Your data is in the folder `PickABird-data` in your user folder. A new version uses the same folder.
+Your data is in the folder `PicABird-data` in your user folder. A new version uses the same folder.
 
 > [!WARNING]
 > The database and the file from **Download everything** contain the exact locations of your sightings. Think before you share
@@ -182,7 +182,7 @@ camera stored in them goes along too.
 
 ### Coming from Vogelfotos
 
-PickABird is the new, English version of Vogelfotos. It uses the same data, so your photos, choices, colours and folders are
+PicABird is the new, English version of Vogelfotos. It uses the same data, so your photos, choices, colours and folders are
 kept. Folders that already exist keep their Dutch names, such as `Vogelfotos-gegevens` and `vogels`.
 
 ## How a suggestion is made
@@ -203,7 +203,7 @@ among the first three in 98%, when the model only had to choose from those 89. M
 
 ## Credits and licences
 
-PickABird is built on the work of others. With thanks to:
+PicABird is built on the work of others. With thanks to:
 
 - **[Birder](https://gitlab.com/birder/birder)** by Ofer Hasson, for bird recognition. The app uses the model
   [rope_vit_reg4_b14_capi-intermediate-eu-common](https://huggingface.co/birder-project/rope_vit_reg4_b14_capi-intermediate-eu-common),
@@ -211,26 +211,26 @@ PickABird is built on the work of others. With thanks to:
   ONNX and reduced to 8 bits.
 - **[BirdNET-Analyzer](https://github.com/birdnet-team/BirdNET-Analyzer)** by the BirdNET team, for the Dutch bird names, from the labels of version 2.4. Changed: only the
   translated names, with about sixty added. The code of BirdNET-Analyzer is under MIT, the models under
-  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). For `pickabird/dutch.json` we follow the latter:
+  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). For `picabird/dutch.json` we follow the latter:
   no commercial use, credit the source and share under the same licence.
 - **[OpenStreetMap](https://www.openstreetmap.org/copyright)** and its contributors, for the background of the map. The map data is
   under the [Open Database License](https://opendatacommons.org/licenses/odbl/).
 - **[IBM Plex Sans](https://github.com/IBM/plex)**, the font of the Light table style, under the
-  [SIL Open Font License 1.1](pickabird/static/plex/LICENSE).
+  [SIL Open Font License 1.1](picabird/static/plex/LICENSE).
 - **[Leaflet](https://leafletjs.com)** (BSD 2-Clause) and
   **[Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster)** (MIT), for the map.
 - **[waarnemingen.be](https://waarnemingen.be)**, **[waarneming.nl](https://waarneming.nl)** and **[Observation.org](https://observation.org)** by Observation International
   and local partners, for your own sightings and photos. This app is not theirs.
 - The Python packages in `requirements.txt` and `requirements-recognition.txt`.
 
-All licence texts are in [pickabird/licences](pickabird/licences), and in the app in **Settings**, under **Version**. The texts of
+All licence texts are in [picabird/licences](picabird/licences), and in the app in **Settings**, under **Version**. The texts of
 the Python packages are added when building, with `python -m tools.licenses`.
 
 ## For developers
 
 ```
 run.py             starts the app
-pickabird/
+picabird/
   app.py           puts the app together
   desktop.py       the window
   icon/            the icon for the Dock and taskbar

@@ -60,7 +60,7 @@ def explain(error: Exception) -> str:
 
 
 def download(url: str) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": "pickabird/1.0"})
+    request = urllib.request.Request(url, headers={"User-Agent": "picabird/1.0"})
     with urllib.request.urlopen(request, timeout=30, context=trusted()) as response:
         return response.read(MAX_BYTES)
 

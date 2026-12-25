@@ -18,7 +18,7 @@ from .exports import PHOTO, ImportFailed, is_day
 from .organise import claim
 from .scan import add_file
 
-DATA_FILE = "pickabird.json"
+DATA_FILE = "picabird.json"
 OLD_DATA_FILE = "vogelfotos.json"
 LINKS_FILE = "photos-and-birds.csv"
 VERSION = 1
@@ -99,7 +99,7 @@ def load(db: sqlite3.Connection, data: Path, stream) -> int:
             return sum(1 for photo in content["photos"] if photo["species"])
     except (zipfile.BadZipFile, KeyError, TypeError, ValueError, AttributeError,
             sqlite3.IntegrityError, sqlite3.ProgrammingError, sqlite3.InterfaceError) as error:
-        raise ImportFailed("This is not a usable download from PickABird.") from error
+        raise ImportFailed("This is not a usable download from PicABird.") from error
 
 
 def _backup(db: sqlite3.Connection, data: Path) -> None:

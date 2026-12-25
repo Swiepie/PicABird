@@ -114,11 +114,11 @@ CREATE VIEW only_online AS SELECT * FROM online_photos WHERE removed = 0
 
 def data_dir() -> Path:
     """Outside the program folder, so a new version does not touch your data."""
-    return Path(os.environ.get("PICKABIRD_DATA") or legacy.inside(Path.home(), "PickABird-data"))
+    return Path(os.environ.get("PICABIRD_DATA") or legacy.inside(Path.home(), "PicABird-data"))
 
 
 def connect(folder: Path) -> sqlite3.Connection:
-    db = sqlite3.connect(legacy.inside(folder, "pickabird.sqlite"), timeout=30)
+    db = sqlite3.connect(legacy.inside(folder, "picabird.sqlite"), timeout=30)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")
     return db

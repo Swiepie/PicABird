@@ -1,7 +1,7 @@
 import pytest
 
-from pickabird.app import create_app
-from pickabird.db import connect
+from picabird.app import create_app
+from picabird.db import connect
 
 
 @pytest.fixture

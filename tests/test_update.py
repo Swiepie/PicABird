@@ -10,8 +10,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from pickabird import update
-from pickabird.jobs import Stopped
+from picabird import update
+from picabird.jobs import Stopped
 
 
 @pytest.fixture
@@ -19,7 +19,7 @@ def github(monkeypatch):
     """GitHub redirects a download to another server."""
     packed = io.BytesIO()
     with zipfile.ZipFile(packed, "w") as archive:
-        for name in ("PickABird/PickABird.exe", "PickABird.app"):
+        for name in ("PicABird/PicABird.exe", "PicABird.app"):
             archive.writestr(name, "new")
     release = {"tag_name": "v12", "body": "Nicer", "content": packed.getvalue()}
 
@@ -33,7 +33,7 @@ def github(monkeypatch):
             if self.path == "/file":
                 return self.answer(302, Location=url + "storage")
             self.answer(200, json.dumps({**{k: release[k] for k in ("tag_name", "body")}, "assets": [{
-                "name": "PickABird-Windows.zip", "url": url + "file", "size": len(content),
+                "name": "PicABird-Windows.zip", "url": url + "file", "size": len(content),
                 "digest": "sha256:" + hashlib.sha256(packed.getvalue()).hexdigest()}]}).encode())
 
         def answer(self, code, body=b"", **headers):
@@ -50,7 +50,7 @@ def github(monkeypatch):
     url = f"http://127.0.0.1:{server.server_port}/"
     threading.Thread(target=server.serve_forever, daemon=True).start()
     monkeypatch.setattr(update, "LATEST", url)
-    monkeypatch.setattr(update, "FILES", {sys.platform: "PickABird-Windows.zip"})
+    monkeypatch.setattr(update, "FILES", {sys.platform: "PicABird-Windows.zip"})
     yield release
     server.shutdown()
     server.server_close()
@@ -147,9 +147,9 @@ def test_install_closes_the_app_after_handing_over(env, github, monkeypatch, tmp
     client, _, _, data = env
     done = []
     monkeypatch.setattr(update, "possible", lambda: True)
-    monkeypatch.setattr(update, "here", lambda: tmp_path / "PickABird.exe")
+    monkeypatch.setattr(update, "here", lambda: tmp_path / "PicABird.exe")
     monkeypatch.setattr(update, "hand_over", lambda new, old: done.append((new.read_text(), old)))
-    monkeypatch.setattr("pickabird.desktop.close", lambda: done.append("dicht"))
+    monkeypatch.setattr("picabird.desktop.close", lambda: done.append("dicht"))
     monkeypatch.setattr(update, "PATIENCE", 0)
     assert "find-version" in client.get("/settings").text
     job = client.application.config["JOB"]
@@ -162,7 +162,7 @@ def test_install_closes_the_app_after_handing_over(env, github, monkeypatch, tmp
     assert client.post("/settings/version").json == {}
     while job.running:
         pass
-    assert done == [("new", tmp_path / "PickABird.exe"), "dicht"]
+    assert done == [("new", tmp_path / "PicABird.exe"), "dicht"]
 
 
 def test_licences_are_shown(env):

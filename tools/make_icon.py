@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-FOLDER = Path(__file__).parent.parent / "pickabird" / "icon"
+FOLDER = Path(__file__).parent.parent / "picabird" / "icon"
 
 
 def rounded(drawing: Image.Image, canvas: int, size: int) -> Image.Image:
@@ -24,9 +24,9 @@ def main(source: str) -> None:
         drawing = image.convert("RGB")
     FOLDER.mkdir(exist_ok=True)
     # On a Mac there should be a margin around it: 824 of the 1024 points, like the other icons in the Dock.
-    rounded(drawing, 1024, 824).save(FOLDER / "pickabird.icns")
+    rounded(drawing, 1024, 824).save(FOLDER / "picabird.icns")
     sizes = [(size, size) for size in (16, 20, 24, 32, 40, 48, 64, 128, 256)]
-    rounded(drawing, 256, 256).save(FOLDER / "pickabird.ico", sizes=sizes)
+    rounded(drawing, 256, 256).save(FOLDER / "picabird.ico", sizes=sizes)
 
 
 if __name__ == "__main__":

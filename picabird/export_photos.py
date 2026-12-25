@@ -49,7 +49,7 @@ def choose(db: sqlite3.Connection, data: Path, what: str, species_id: int | None
 
 
 def folder_name() -> str:
-    return f"PickABird {date.today().isoformat()}"
+    return f"PicABird {date.today().isoformat()}"
 
 
 def to_folder(items: list[Item], target: Path, progress) -> str:

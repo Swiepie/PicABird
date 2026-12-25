@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 from helpers import read, save, scene
 
-from pickabird import trips
-from pickabird.db import prepare
+from picabird import trips
+from picabird.db import prepare
 
 
 def tree(root):
@@ -210,7 +210,7 @@ def test_images_reveal_and_forget(trip, monkeypatch):
     assert client.get(f"/trips/image/{photo}?large=1").data == (root / "P1.JPG").read_bytes()
     assert client.get(f"/trips/image/{photo}?medium=1").status_code == 200
     shown = []
-    monkeypatch.setattr("pickabird.desktop.reveal", shown.append)
+    monkeypatch.setattr("picabird.desktop.reveal", shown.append)
     client.post(f"/trips/image/{photo}/show")
     client.post(f"/trips/image/{number(db, 'P2')}/show")
     assert [path.name for path in shown] == ["P1.ORF", "P2.JPG"]
@@ -263,7 +263,7 @@ def test_folder_with_only_jpgs(env, tmp_path, monkeypatch):
     assert client.get("/trips/1?folder=doubles").get_data(as_text=True).count('name="all"') == 3
     assert client.post("/trips/sharpest", data={"photo": numbers}).json["photo"] in numbers
     shown = []
-    monkeypatch.setattr("pickabird.desktop.reveal", shown.append)
+    monkeypatch.setattr("picabird.desktop.reveal", shown.append)
     assert client.post(f"/trips/image/{number(db, 'P1')}/show").json["problem"] == ""
     assert [path.name for path in shown] == ["P1.JPG"]
     client.post("/trips/1/from-group", data={"all": numbers, "photo": numbers[1]})

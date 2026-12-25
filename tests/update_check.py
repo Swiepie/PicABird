@@ -1,6 +1,6 @@
 """Updates the built app with the button, with a fake GitHub. Runs on GitHub, on Windows and Mac.
 
-Usage: python tests/update_check.py <app> (PickABird.exe or PickABird.app)
+Usage: python tests/update_check.py <app> (PicABird.exe or PicABird.app)
 """
 import hashlib
 import json
@@ -16,8 +16,8 @@ from functools import partial
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 
-from pickabird import single, update
-from pickabird.db import data_dir
+from picabird import single, update
+from picabird.db import data_dir
 
 URL, PORT = "http://127.0.0.1:5050/", 5050
 MAC = sys.platform == "darwin"
@@ -81,19 +81,19 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 home = work / "my apps é"
 home.mkdir()
 if MAC:
-    app = home / "PickABird.app"
+    app = home / "PicABird.app"
     shutil.copytree(built, app, symlinks=True)
     # As after downloading and "Open Anyway": macOS then runs it from a temporary copy.
     subprocess.run(["xattr", "-w", "com.apple.quarantine", "00c3;00000000;Safari;", str(app)], check=True)
     own = home / "foto.jpg"
-    command = ["open", "-n", "--env", f"PICKABIRD_UPDATE={address}latest", str(app)]
+    command = ["open", "-n", "--env", f"PICABIRD_UPDATE={address}latest", str(app)]
 else:
-    shutil.copytree(built.parent, home / "PickABird")
-    app = home / "PickABird" / "PickABird.exe"
+    shutil.copytree(built.parent, home / "PicABird")
+    app = home / "PicABird" / "PicABird.exe"
     own = app.with_name("foto.jpg")
     command = [str(app)]
 own.write_text("mine")
-subprocess.Popen(command, env={**os.environ, "PICKABIRD_UPDATE": address + "latest"})
+subprocess.Popen(command, env={**os.environ, "PICABIRD_UPDATE": address + "latest"})
 wait_for("the app has a window", open_window)
 print("runs from", programs(), flush=True)
 if MAC:

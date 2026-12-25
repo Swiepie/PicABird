@@ -10,8 +10,8 @@ import webview
 from PIL import ImageGrab
 from waitress import create_server
 
-from pickabird import desktop
-from pickabird.app import create_app
+from picabird import desktop
+from picabird.app import create_app
 
 problems = []
 

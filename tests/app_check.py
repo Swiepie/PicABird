@@ -10,7 +10,7 @@ from contextlib import closing
 
 from helpers import CSV, KML, save, scene
 
-from pickabird.db import connect, data_dir
+from picabird.db import connect, data_dir
 
 URL = "http://127.0.0.1:5050/data"
 
