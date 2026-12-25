@@ -1,3 +1,5 @@
+<img src="docs/logo.webp" width="128" alt="The PicABird logo: a kingfisher on a branch">
+
 # PicABird
 
 Your own database of every bird you have seen, with your own photos. PicABird reads your sightings from
