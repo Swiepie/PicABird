@@ -338,6 +338,8 @@ def test_another_bird_for_one_photo(env):
     number = photo(db, "a.jpg")["id"]
     assert "not in your database" in client.post(f"/photo/{number}/bird", data={"species": "Mrel"}).json["problem"]
     assert photo(db, "a.jpg")["status"] == "new"
+    window = client.get(f"/photo/{number}/bird").json
+    assert "Merel" in window["html"] and window["area"] is None and not window["seen"]
     for bird in ("Wintertaling", "Merel"):
         assert client.post(f"/photo/{number}/bird", data={"species": bird}).json == {"name": bird}
     page = client.get("/hearts").text

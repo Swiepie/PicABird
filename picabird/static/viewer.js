@@ -292,7 +292,7 @@ function openViewer(items, start, onClose, decideUrl) {
         // Without a bird, the caption starts with the date.
         return [bird, ...parts.slice(items[index].named || parts[0] === tr("No bird") ? 1 : 0)].join(" · ");
     };
-    const askAnother = () => askBird({ key: items[index].heart, small: items[index].small }, (photo, bird) => {
+    const askAnother = () => askBird({ key: items[index].heart }, (photo, bird) => {
         moved = photo;
         for (const item of items.filter((each) => each.heart === photo.key)) {
             item.named ??= item.good !== undefined;

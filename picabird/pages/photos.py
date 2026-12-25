@@ -111,6 +111,16 @@ def edit(photo_id):
     return redirect(url_for("photos.detail", photo_id=photo_id))
 
 
+@bp.get("/photo/<int:photo_id>/bird")
+def which_bird(photo_id):
+    """For that small window: the suggestions for one photo, and the box drawn before."""
+    photo = one("photos", photo_id)
+    suggestions = match.suggest(g.db, [photo], limit=8, new=3)
+    return jsonify(area=json.loads(photo["area"]) if photo["area"] else None, seen=bool(photo["embedding"]),
+                   look=url_for("add.look", photo_id=photo_id) if recognise.available() else None,
+                   html=render_template("_suggestions.html", suggestions=suggestions))
+
+
 @bp.post("/photo/<int:photo_id>/bird")
 def change_bird(photo_id):
     """Another bird for one photo, from the small window on every page."""

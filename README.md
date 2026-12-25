@@ -68,7 +68,8 @@ the app is not sure, use **Draw a box** to draw a box around the bird: recogniti
 - **Not the whole series?** Click the ticks, or drag the mouse over photos to switch them on or off together. Shift takes
   everything in between. Ctrl (Cmd on a Mac) with a click on the photo works too, and in the large photo the space bar.
 - **Another bird** under a photo changes the bird of only that photo. The rest of the series stays. This works on every page: hold
-  the mouse on a photo and press `S`, or use the button in the large photo. Then you carry on where you were.
+  the mouse on a photo and press `S`, or use the button in the large photo. You see the suggestions for that photo and
+  can draw a box around the bird there too. Then you carry on where you were.
 - **Undo** goes back up to a hundred choices.
 
 ### Add
