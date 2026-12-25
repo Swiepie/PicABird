@@ -265,7 +265,7 @@ function openViewer(items, start, onClose, decideUrl) {
     document.addEventListener("good", rememberGood);
 
     // Where you choose photos, you can do so here too.
-    const pick = make("button", { type: "button", className: "wide", title: "Space bar" }, "Choose");
+    const pick = make("button", { type: "button", className: "wide", title: "Space bar" }, "Select");
     const showChosen = () => {
         pick.hidden = !items[index].box;
         pick.setAttribute("aria-pressed", String(Boolean(items[index].box?.checked)));
@@ -293,7 +293,7 @@ function openViewer(items, start, onClose, decideUrl) {
             dialog.focus(); // a moved button loses focus, and then the keys no longer work
         }
         full.innerHTML = drawing(DRAWINGS[on ? "shrink" : "expand"]);
-        full.title = on ? "Close full screen" : "Full screen";
+        full.title = on ? "Exit full screen" : "Full screen";
         full.setAttribute("aria-label", full.title);
         wake();
         layout();

@@ -24,7 +24,7 @@
 {% macro gallery(photos, name="", select=false) %}
 <ul class="photos" data-gallery>
     {% for photo in photos %}
-    <li>{% if select %}<input type="checkbox" class="select" name="photo" value="{{ photo.id }}" form="together" autocomplete="off" aria-label="Choose">{% endif %}{{ thumb(photo, (name ~ " · " if name else "") ~ moment(photo)) }}
+    <li>{% if select %}<input type="checkbox" class="select" name="photo" value="{{ photo.id }}" form="together" autocomplete="off" aria-label="Select">{% endif %}{{ thumb(photo, (name ~ " · " if name else "") ~ moment(photo)) }}
         <span class="muted">{{ moment(photo) }}{% if photo.missing %} · file not found{% endif %}</span></li>
     {% endfor %}
 </ul>

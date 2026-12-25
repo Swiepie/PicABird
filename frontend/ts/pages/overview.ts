@@ -26,7 +26,7 @@ startPage({
         const most = Math.max(...totals.perWeekday);
         const busiest = WEEKDAYS.filter((_, day) => totals.perWeekday[day] === most);
         element("busiest-day").textContent =
-            most > 0 ? `You made most sightings on ${new Intl.ListFormat("en-GB").format(busiest)}.` : "";
+            most > 0 ? `You had the most sightings on ${new Intl.ListFormat("en-GB").format(busiest)}.` : "";
         bars(
             element("per-weekday"),
             totals.perWeekday.map((value, day) => ({ label: WEEKDAYS[day], value })),

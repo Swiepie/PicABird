@@ -1,6 +1,6 @@
 import { setupBackLink } from "../components/back";
 import { bars } from "../components/bars";
-import { element, formatDate, formatMonth, formatNumber, h, locationLink, speciesLink, statTiles } from "../components/dom";
+import { element, formatDate, formatMonth, formatNumber, h, locationLink, sightings, speciesLink, statTiles } from "../components/dom";
 import { readFilters, writeFilters } from "../components/filters";
 import { startPage } from "../components/page";
 import { heartButton, thumbnail } from "../components/photo";
@@ -69,7 +69,7 @@ startPage({
                         "li",
                         {},
                         locationLink({ l: part.locationId ?? "" }, part.name),
-                        ` · ${formatNumber(part.sightings)} sightings`,
+                        ` · ${sightings(part.sightings)}`,
                     ),
                 ),
         );

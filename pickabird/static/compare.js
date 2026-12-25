@@ -75,7 +75,7 @@ function openCompare(boxes, group, button) {
             pane.mark();
         };
         pane.mark = () => {
-            keep.textContent = direct ? "Keep this one" : group ? "Keep" : "Choose";
+            keep.textContent = direct ? "Keep this one" : group ? "Keep" : "Select";
             if (!direct) keep.setAttribute("aria-pressed", String(items[pane.index].box.checked));
         };
         /** The next photo that is not in the other frame yet. */

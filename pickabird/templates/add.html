@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
-{% block title %}Add{% endblock %}
+{% block title %}Add photos{% endblock %}
 {% block content %}
-<h1>Add photo</h1>
+<h1>Add photos</h1>
 <form id="drop" class="drop" action="{{ url_for('add.upload') }}" data-together="{{ url_for('add.together') }}">
     {{ icon("website.photos", 56) }}
     <strong>Drop one or more photos here</strong>

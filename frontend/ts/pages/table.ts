@@ -10,7 +10,7 @@ startPage({
     render: (dataset, selection) => {
         const rows = speciesList(dataset, selection);
         const counted = rows.filter((row) => !row.hybrid).length;
-        element("species-count").textContent = `${formatNumber(counted)} ${counted === 1 ? "species" : "species"}`;
+        element("species-count").textContent = `${formatNumber(counted)} species`;
         renderTable(element("species-table"), { columns: speciesColumns, rows, sort });
     },
 });

@@ -113,7 +113,7 @@ function setupDrawing(button) {
         image.draggable = false;
         crop.append(image);
         hint.className = "muted";
-        hint.textContent = "Draw a box around the bird. The suggestions adapt. ";
+        hint.textContent = "Draw a box around the bird. The suggestions update with it. ";
         Object.assign(whole, { type: "button", className: "link", textContent: "Use whole photo", hidden: !area });
         hint.append(whole);
         stage.append(crop, hint);

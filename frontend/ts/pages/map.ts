@@ -80,7 +80,7 @@ function addFullscreenButton(target: L.Map): void {
 
     const update = () => {
         const full = document.fullscreenElement === container || container.classList.contains("full");
-        const label = full ? "Close full screen" : "Full screen";
+        const label = full ? "Exit full screen" : "Full screen";
         button.innerHTML = full ? SHRINK : EXPAND;
         button.title = label;
         button.setAttribute("aria-label", label);

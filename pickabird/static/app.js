@@ -197,7 +197,7 @@ async function undo() {
         else if (url && /^\/(review|add)/.test(location.pathname)) location.href = url;
         else location.reload();
     } catch {
-        toast([["error", "Undoing failed."]]);
+        toast([["error", "Could not undo that."]]);
     } finally {
         undoing = false;
     }
@@ -248,7 +248,7 @@ async function toggleHeart(button) {
         if (!response.ok) throw new Error(response.status);
     } catch {
         showHeart(key, !on);
-        toast([["error", "The heart was not saved."]]);
+        toast([["error", "The heart could not be saved."]]);
     }
 }
 

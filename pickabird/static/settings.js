@@ -124,7 +124,7 @@ async function saveKeys(name, key) {
     keyStatus.hidden = !taken;
     if (taken) {
         const label = keyList.querySelector(`[data-set-key="${taken}"]`).closest("li").querySelector(".name").textContent;
-        keyStatus.textContent = `${keyLabel(key)} already does something else: ${label.toLowerCase()}.`;
+        keyStatus.textContent = `${keyLabel(key)} is already used for: ${label.toLowerCase()}.`;
         return;
     }
     const response = await fetch(keyList.dataset.url, {

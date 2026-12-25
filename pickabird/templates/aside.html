@@ -10,5 +10,5 @@
 {% if photos %}
 {{ gallery(photos, select=true) }}
 {% with actions = "aside" %}{% include "_edit_together.html" %}{% endwith %}
-{% else %}<p class="muted">None.</p>{% endif %}
+{% else %}<p class="muted">No photos here.</p>{% endif %}
 {% endblock %}

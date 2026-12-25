@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% set wide = true %}
-{% block title %}Point out the bird{% endblock %}
+{% block title %}Where is the bird?{% endblock %}
 {% block content %}
 <div class="heading">
     <h1>Where is the bird? <span class="muted small">{{ photo.taken|day }}{% if photo.taken %} {{ photo.taken[11:16] }}{% endif %}</span></h1>
@@ -18,7 +18,7 @@
     </div>
     <div class="panel">
         <h2>Which bird is it?</h2>
-        {% if species %}<p>Now under {{ species.name }}.</p>{% endif %}
+        {% if species %}<p>Currently saved as {{ species.name }}.</p>{% endif %}
         {% if not recognising %}<p class="muted">Bird recognition is not available.</p>{% endif %}
         <div id="result" aria-live="polite"><p class="muted">Looking…</p></div>
         <div class="row">

@@ -2,7 +2,7 @@
 {% set wide = true %}
 {% macro item(p, group=false) %}
 {% set caption = (p.name if not p.taken else p.name ~ " · " ~ p.taken|day ~ " " ~ p.taken[11:19]) %}
-<li>{% if group %}<input type="hidden" name="all" value="{{ p.id }}">{% endif %}<input type="checkbox" class="select" name="photo" value="{{ p.id }}"{% if not group %} form="together"{% endif %} autocomplete="off" aria-label="{{ 'Keep' if group else 'Choose' }}">
+<li>{% if group %}<input type="hidden" name="all" value="{{ p.id }}">{% endif %}<input type="checkbox" class="select" name="photo" value="{{ p.id }}"{% if not group %} form="together"{% endif %} autocomplete="off" aria-label="{{ 'Keep' if group else 'Select' }}">
     <button type="button" class="thumb" data-large="{{ url_for('trip.image', number=p.id, large=1) }}" data-caption="{{ caption }}" data-reveal="{{ url_for('trip.reveal', number=p.id) }}" data-reveal-label="Show {{ 'ORF' if p.id in raws else 'JPG' }} in {{ file_manager }}" aria-label="{{ caption }}"><img src="{{ url_for('trip.image', number=p.id) }}" alt="{{ caption }}"{% if p.width %} width="{{ p.width }}" height="{{ p.height }}"{% endif %} loading="lazy"></button>
     <button type="button" class="enlarge" aria-label="Enlarge" title="Enlarge"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     <span class="muted">{{ p.name }}{% if p.id in raws %} · ORF{% endif %}<span data-sharpest hidden> · sharpest</span></span></li>
@@ -22,10 +22,10 @@
 {% if alone %}<p class="muted">{{ alone }} ORF file{{ "" if alone == 1 else "s" }} without a JPG {{ "stays where it is" if alone == 1 else "stay where they are" }}.</p>{% endif %}
 {% if view == "doubles" %}
 {% if reading.running and reading.done < reading.total %}
-<p id="reading" class="message" data-url="{{ url_for('trip.reading', trip_id=trip.id) }}">The photos are being looked at. <progress value="{{ reading.done }}" max="{{ reading.total }}"></progress></p>
-{% elif not groups %}<p class="muted">None.</p>{% endif %}
+<p id="reading" class="message" data-url="{{ url_for('trip.reading', trip_id=trip.id) }}">Looking at the photos… <progress value="{{ reading.done }}" max="{{ reading.total }}"></progress></p>
+{% elif not groups %}<p class="muted">No photos here.</p>{% endif %}
 {% for group in groups %}
-<form method="post" action="{{ url_for('trip.choose_from', trip_id=trip.id) }}" class="tidy surface" data-words="kept," data-sharpest-url="{{ url_for('trip.sharpest') }}" data-choose>
+<form method="post" action="{{ url_for('trip.choose_from', trip_id=trip.id) }}" class="tidy surface" data-words="kept, rejected" data-sharpest-url="{{ url_for('trip.sharpest') }}" data-choose>
     <div class="heading">
         <h2>{{ group[0].taken|day }}{% if group[0].taken %} {{ group[0].taken[11:16] }}{% endif %} <span class="muted small">{{ group|length }} photos</span></h2>
         <span class="muted chosen" data-kept></span>
@@ -46,13 +46,13 @@
 {% elif photos %}
 <ul class="photos" data-gallery{% if view == "open" %} data-decide-url="{{ url_for('trip.choose', trip_id=trip.id) }}"{% endif %}>{% for p in photos %}{{ item(p) }}{% endfor %}</ul>
 <form id="together" method="post" class="bar-bottom" data-always data-keep-url="{{ url_for('trip.choose_from', trip_id=trip.id) }}">
-    <strong class="chosen"><span id="together-count">0</span> chosen</strong>
-    <button type="button" class="button plain steady" data-widest="Choose none" data-all>Choose all</button>
+    <strong class="chosen"><span id="together-count">0</span> selected</strong>
+    <button type="button" class="button plain steady" data-widest="Select none" data-all>Select all</button>
     <button type="button" class="button plain" data-compare>Compare</button>
     {% if view != "keep" %}<button class="button" name="to" value="keep" data-needs>Keep</button>{% endif %}
     {% if view != "drop" %}<button class="button{{ '' if view == 'keep' else ' plain' }}" name="to" value="drop" data-needs>Reject</button>{% endif %}
     {% if view != "open" %}<button class="button plain" name="to" value="open" data-needs>Put back</button>{% endif %}
     {% if view == "open" %}<button type="button" class="button plain last" data-one-by-one>One by one</button>{% endif %}
 </form>
-{% else %}<p class="muted">None.</p>{% endif %}
+{% else %}<p class="muted">No photos here.</p>{% endif %}
 {% endblock %}
