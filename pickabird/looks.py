@@ -13,12 +13,12 @@ COLOURS = {
     "surface": "Panels",
     "sidebar": "Sidebar",
     "text": "Text",
-    "muted": "Soft text",
-    "fill": "Ordinary buttons",
+    "muted": "Secondary text",
+    "fill": "Buttons",
     "field": "Text fields",
     "line": "Lines",
-    "tint": "Area behind a strong suggestion",
-    "hover": "Area behind another suggestion",
+    "tint": "Background of a strong suggestion",
+    "hover": "Background of another suggestion",
     "danger": "Errors and deleting",
 }
 # Follow other colours by themselves: so many per cent of the first over the second. Same as static/base.css.

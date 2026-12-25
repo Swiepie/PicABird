@@ -179,5 +179,5 @@ def reset():
     looks.save(g.db, {"saved": looks.load(g.db)["saved"]})  # what you saved, we do not throw away
     weights.save(g.db, weights.Weights())
     keys.save(g.db, {})
-    flash("All settings are back to standard.")
+    flash("All settings have been reset.")
     return redirect(url_for("settings.index"))

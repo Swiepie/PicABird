@@ -40,7 +40,7 @@ def _compare_with(photo, species) -> list[dict]:
     items = []
     for near in match.closest(g.db, photo, species["id"]):
         row = near["photo"]
-        when = f"{near['gap']} difference" if near["gap"] else short_date(row["taken"])
+        when = f"{near['gap']} apart" if near["gap"] else short_date(row["taken"])
         items.append(_item(row, f"{species['name']}, {'good photo, ' if row['good'] else ''}{when}", when))
     for row in match.closest_online(g.db, photo, species["id"]):
         when = short_date(row["day"])

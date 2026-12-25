@@ -122,7 +122,7 @@ def undo():
     result = history.undo(g.db)
     if result and not result[1]:
         result, url = None, None
-        text = f"Take your photos out of the {trash.NAME} yourself. The app finds them when reading in."
+        text = f"Take your photos out of the {trash.NAME} yourself. The app finds them at the next scan."
         if not _wants_json():
             flash(text)
     elif result:

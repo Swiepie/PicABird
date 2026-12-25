@@ -154,8 +154,8 @@ def test_install_closes_the_app_after_handing_over(env, github, monkeypatch, tmp
     assert "find-version" in client.get("/settings").text
     job = client.application.config["JOB"]
     release, started = threading.Event(), threading.Event()
-    job.start("Reading in photos", lambda *_: (started.set(), release.wait(10)) and "")
-    assert "reading in photos" in client.post("/settings/version").json["problem"]
+    job.start("Scanning photos", lambda *_: (started.set(), release.wait(10)) and "")
+    assert "scanning photos" in client.post("/settings/version").json["problem"]
     release.set()
     while job.running:
         pass

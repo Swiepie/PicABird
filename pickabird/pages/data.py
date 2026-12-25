@@ -80,12 +80,13 @@ def restore_online():
 def import_export():
     parts, files = [], []
     try:
-        for field, read, label in (("csv", exports.import_csv, "bird sightings"),
-                                   ("kml", exports.import_kml, "photo links")):
+        for field, read, label in (("csv", exports.import_csv, "bird sighting"),
+                                   ("kml", exports.import_kml, "photo link")):
             upload = request.files.get(field)
             if upload and upload.filename:
                 raw = upload.read()
-                parts.append(f"{read(g.db, raw)} {label}")
+                count = read(g.db, raw)
+                parts.append(f"{count} {label}{'' if count == 1 else 's'}")
                 stem = secure_filename(upload.filename).rsplit(".", 1)[0] or "export"
                 files.append((f"{stem}.{field}", raw))
         if not parts:
@@ -172,11 +173,11 @@ def read_new_photos(app) -> None:
             work_on.news = None
             return
         waiting = db.execute("SELECT COUNT(*) FROM photos WHERE status = 'new' AND missing = 0").fetchone()[0]
-        work_on.news = f"{count} new {'photo' if count == 1 else "photos"} read in."
+        work_on.news = f"{count} new {'photo' if count == 1 else "photos"} found."
         if waiting:
             work_on.news += f" You will find {'it' if count == 1 else 'them'} in Review."
     work_on.news = ""
-    work_on.start("Reading in photos", _reader(folder, folders, found))
+    work_on.start("Scanning photos", _reader(folder, folders, found))
 
 
 @bp.post("/news")
@@ -195,7 +196,7 @@ def start_scan():
     if not folders:
         flash("Add a folder first.", "error")
         return _back()
-    return _start("Reading in photos", _reader(data, folders))
+    return _start("Scanning photos", _reader(data, folders))
 
 
 def _recognise(db, progress) -> str:

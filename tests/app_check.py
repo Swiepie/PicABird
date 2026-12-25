@@ -20,9 +20,9 @@ def post(page: str, **fields) -> None:
 
 
 folder = tempfile.mkdtemp()
-save(scene(2), f"{folder}/weg.jpg", "2025-03-03T09:16:00")
-save(scene(1), f"{folder}/foto.jpg", "2025-03-02T09:16:00")
-post("/map", path=folder)
+save(scene(2), f"{folder}/away.jpg", "2025-03-03T09:16:00")
+save(scene(1), f"{folder}/photo.jpg", "2025-03-02T09:16:00")
+post("/folder", path=folder)
 post("/scan")
 for _ in range(60):
     state = json.load(urllib.request.urlopen(URL + "/task"))
@@ -43,14 +43,14 @@ deleted = trashed == away["path"] and not os.path.exists(trashed)
 
 
 def upload(name: str, text: str) -> bytes:
-    return (f'--grens\r\nContent-Disposition: form-data; name="{name}"; filename="{name}"\r\n\r\n{text}\r\n').encode()
+    return (f'--border\r\nContent-Disposition: form-data; name="{name}"; filename="{name}"\r\n\r\n{text}\r\n').encode()
 
 
 # Can the built app reach a secure site? GitHub does not know the photo, so the answer is 404.
 post("/online", action="off")
-body = b"".join(upload(name, text) for name, text in (("csv", CSV), ("kml", KML))) + b"--grens--\r\n"
+body = b"".join(upload(name, text) for name, text in (("csv", CSV), ("kml", KML))) + b"--border--\r\n"
 urllib.request.urlopen(urllib.request.Request(
-    URL + "/export", body, {"Content-Type": "multipart/form-data; boundary=grens"})).close()
+    URL + "/export", body, {"Content-Type": "multipart/form-data; boundary=border"})).close()
 with closing(connect(data_dir())) as db:
     db.execute("UPDATE online_photos SET link = 'https://github.com/photos/501/'")
     db.commit()

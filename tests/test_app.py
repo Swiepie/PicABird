@@ -32,7 +32,7 @@ def stay(db):
 
 def test_import_groups_subspecies_and_repeats_safely(env):
     client, db, *_ = env
-    assert "3 bird sightings and 1 photo links" in load(client).text
+    assert "3 bird sightings and 1 photo link" in load(client).text
     load(client)
     assert [tuple(r) for r in db.execute("SELECT key, name FROM species ORDER BY key")] == [
         ("Anas crecca", "Wintertaling"), ("Buteo buteo", "Buizerd"), ("Turdus merula", "Merel")]
