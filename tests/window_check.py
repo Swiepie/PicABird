@@ -48,14 +48,15 @@ def use_window():
     try:
         wait_for("page loaded", lambda: "Species" in window.evaluate_js("document.title"))
         old = window.evaluate_js("document.documentElement.dataset.theme")
-        window.evaluate_js("document.getElementById('theme-toggle').click()")
+        window.load_url(URL + "settings")
+        time.sleep(4)
+        new = "light" if old == "dark" else "dark"
+        window.evaluate_js(f"document.querySelector('[data-theme-choice={new}]').click()")
         wait_for("dark mode", lambda: window.evaluate_js("document.documentElement.dataset.theme") != old)
         if sys.platform == "win32":
             time.sleep(1)
             form = window.native
             print("title bar:", ImageGrab.grab().getpixel((form.Left + form.Width // 2, form.Top + 12)), flush=True)
-            window.load_url(URL + "settings")
-            time.sleep(4)
             window.evaluate_js("""{
                 const input = document.querySelector('[data-group=dark][data-name=sidebar]');
                 input.value = '#803020';

@@ -37,7 +37,6 @@ photosPerRow("photos");
         const theme = current();
         document.documentElement.dataset.theme = theme;
         document.querySelector('meta[name="theme-color"]')?.setAttribute("content", COLORS[theme]);
-        document.getElementById("theme-toggle")?.setAttribute("aria-pressed", String(theme === "dark"));
         colourWindow();
         // The choice on the Settings page.
         for (const button of document.querySelectorAll("[data-theme-choice]")) {
@@ -77,12 +76,6 @@ photosPerRow("photos");
         apply();
     };
 
-    const toggle = () => {
-        const next = current() === "dark" ? "light" : "dark";
-        // If you choose what your device already does, the app keeps following the device.
-        choose(next === (device.matches ? "dark" : "light") ? null : next);
-    };
-
     apply();
     device.addEventListener("change", apply);
     // Also after "back" and with a choice in another tab.
@@ -93,10 +86,6 @@ photosPerRow("photos");
     window.addEventListener("pageshow", reload);
     window.addEventListener("storage", reload);
     document.addEventListener("DOMContentLoaded", () => {
-        const button = document.getElementById("theme-toggle");
-        if (!button) return;
-        button.hidden = false;
-        button.addEventListener("click", toggle);
         for (const option of document.querySelectorAll("[data-theme-choice]")) {
             option.addEventListener("click", () => choose(option.dataset.themeChoice || null));
         }
