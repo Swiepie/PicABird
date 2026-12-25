@@ -1,11 +1,10 @@
 """Photos: comparing, changing the bird, choosing the best, and the images themselves."""
 import json
-import os
 
 from flask import Blueprint, Response, abort, flash, g, jsonify, redirect, render_template, request, send_file, url_for
 
 from .. import history, match, recognise
-from ..images import resized, sharpness
+from ..images import for_screen, resized, sharpness
 from ..language import tr
 from ..online import folder, image_url
 from ..web import (
@@ -217,8 +216,12 @@ def image(photo_id):
             return send_file(resized(photo["path"], 1400), mimetype="image/jpeg", max_age=3600)
         except OSError:
             pass  # file gone: then the small image
-    if "large" in request.args and photo["path"] and os.path.isfile(photo["path"]):
-        return send_file(photo["path"], mimetype="image/jpeg", max_age=60)
+    if "large" in request.args and photo["path"]:
+        try:
+            content, mimetype = for_screen(photo["path"])
+            return send_file(content, mimetype=mimetype, max_age=60)
+        except OSError:
+            pass
     thumb = data_folder() / "thumbs" / f"{photo['sha']}.jpg"
     if thumb.is_file():
         return send_file(thumb, max_age=60)

@@ -8,6 +8,8 @@ if ! cmp -s requirements.txt .venv/ready.txt; then
     }
     python3 -m venv .venv &&
         .venv/bin/python -m pip install --disable-pip-version-check -q -r requirements.txt &&
+        { .venv/bin/python -m pip install --disable-pip-version-check -q -r requirements-formats.txt ||
+            echo "HEIC and RAW files do not work with this Python version. The rest of the app does."; } &&
         { .venv/bin/python -m pip install --disable-pip-version-check -q -r requirements-recognition.txt &&
             .venv/bin/python -m tools.get_model ||
             echo "Bird recognition does not work with this Python version. The rest of the app does."; } &&

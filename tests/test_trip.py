@@ -1,4 +1,4 @@
-"""Sorting a trip, always with drawn photos and made-up ORF files in a temporary folder."""
+"""Sorting a trip, always with drawn photos and made-up RAW files in a temporary folder."""
 import errno
 import io
 import json
@@ -7,7 +7,7 @@ import threading
 from pathlib import Path
 
 import pytest
-from helpers import read, save, scene
+from helpers import read, save, save_raw, scene
 
 from picabird import trips
 from picabird.db import prepare
@@ -49,8 +49,9 @@ def test_sorting_takes_the_raw_file_along(trip):
     client, db, root, _ = trip
     before = tree(root)
     page = client.get("/trips/1").get_data(as_text=True)
-    assert page.count('class="thumb"') == 4 and "1 ORF file without a JPG stays where it is" in page
-    assert page.count("Show ORF in") == 3 and page.count("Show JPG in") == 1
+    # The ORF file without a JPG is a photo itself.
+    assert page.count('class="thumb"') == 5 and "stays where it is" not in page
+    assert page.count("Show ORF in") == 4 and page.count("Show JPG in") == 1
     client.post("/trips/1", data={"photo": [number(db, "P1"), number(db, "P2"), number(db, "P4")], "to": "keep"})
     client.post("/trips/1", data={"photo": number(db, "P3"), "to": "drop"})
     after = tree(root)
@@ -364,3 +365,27 @@ def test_trips_from_an_earlier_version(env, tmp_path):
     assert "P1.JPG" in client.get("/trips/3?folder=keep").get_data(as_text=True)
     assert db.execute("SELECT id FROM trip_photos").fetchone()["id"] > 1000000
     assert undo(client)["done"] is False
+
+
+def test_every_kind_in_a_trip(trip):
+    client, db, root, _ = trip
+    phone = (Path(__file__).parent / "phone.heic").read_bytes()
+    (root / "IMG_1.HEIC").write_bytes(phone)
+    save_raw(scene(8), root / "N1.dng", preview=(1200, 800))
+    (root / "P2.NEF").write_bytes(b"one")
+    (root / "P2.dng").write_bytes(b"two")
+    (root / "raw").mkdir()
+    (root / "raw/P1.CR3").write_bytes(b"which P1?")
+    before = tree(root)
+    page = client.get("/trips/1").text
+    assert "1 RAW file stays where it is" in page and "Show HEIC in" in page and " · NEF · DNG" in page
+    client.application.config["TRIPS"].threads[1].join()
+    ids = {Path(row["name"]).name: row["id"] for row in db.execute("SELECT id, name FROM trip_photos WHERE hash IS NOT NULL")}
+    for name in ("IMG_1.HEIC", "N1.dng"):
+        for size in ("", "?medium=1", "?large=1"):
+            assert client.get(f"/trips/image/{ids[name]}{size}").mimetype == "image/jpeg"
+    client.post("/trips/1", data={"photo": [ids[name] for name in ("IMG_1.HEIC", "N1.dng", "P2.JPG")], "to": "keep"})
+    after = tree(root)
+    assert {"keep/IMG_1.HEIC", "keep/N1.dng", "keep/P2.JPG", "keep/P2.NEF", "keep/P2.dng", "raw/P1.CR3"} <= set(after)
+    undo(client)
+    assert tree(root) == before

@@ -1,7 +1,8 @@
 """Sorting a trip: moving photos of a chosen folder to "keep" or "reject".
 
-The folders themselves are the truth: we read again each time what is where. The ORF file with the same
-name always goes along with its JPG. Nothing is overwritten and nothing is deleted.
+The folders themselves are the truth: we read again each time what is where. The RAW file with the same
+name always goes along with its photo, and a RAW file alone is a photo itself. Nothing is overwritten and nothing is
+deleted.
 """
 import json
 import os
@@ -16,11 +17,11 @@ from pathlib import Path
 
 from . import history, legacy
 from .db import connect
+from .formats import PACKAGES, PICTURES, RAW, READABLE
 from .images import analyse, sharpness
 
 PLACES = {"keep": "keep", "drop": "reject"}
 NAMES = {name for folder in PLACES.values() for name in (folder, legacy.OLD[folder])}
-JPG, RAW = (".jpg", ".jpeg"), ".orf"
 
 Move = tuple[str, str]         # from, to
 _lock = threading.Lock()       # one move at a time
@@ -29,8 +30,8 @@ _lock = threading.Lock()       # one move at a time
 @dataclass
 class Contents:
     photos: list[tuple[str, str]]      # (place, name)
-    raws: dict[tuple[str, str], str]   # which ORF file belongs to which photo
-    alone: int                         # ORF files without a JPG
+    raws: dict[tuple[str, str], list[tuple[str, str]]]   # which RAW files belong to which photo
+    unclear: int                       # RAW files that could belong to more than one photo
 
 
 def full(root: Path, place: str, name: str) -> Path:
@@ -52,7 +53,7 @@ def contents(root: Path) -> Contents:
     photos, raws = [], []
     folders = {folder(root, place).name.lower(): place for place in PLACES}
     for current, dirs, files in os.walk(root):
-        dirs[:] = sorted(d for d in dirs if not d.startswith((".", "$")))
+        dirs[:] = sorted(d for d in dirs if not d.startswith((".", "$")) and not d.lower().endswith(PACKAGES))
         parts = Path(current).relative_to(root).parts
         place = folders.get(parts[0].lower(), "open") if parts else "open"
         inside = Path(*parts[1:]) if place != "open" else Path(*parts)
@@ -60,16 +61,18 @@ def contents(root: Path) -> Contents:
             # A Mac sometimes puts a "._" file next to every file on a card.
             if name.startswith("."):
                 continue
-            if name.lower().endswith(JPG):
+            if name.lower().endswith(PICTURES):
                 photos.append((place, str(inside / name)))
             elif name.lower().endswith(RAW):
                 raws.append((place, str(inside / name)))
-    owners, alone = _pair(photos, raws)
-    return Contents(photos, owners, alone)
+    owners, alone, unclear = _pair(photos, raws)
+    # Without the library for RAW files we cannot show them, so they stay where they are.
+    shown = [raw for raw in alone if raw[1].lower().endswith(READABLE)]
+    return Contents(photos + shown, owners, len(unclear))
 
 
-def _pair(photos: list, raws: list) -> tuple[dict, int]:
-    """First in the same folder; if the ORFs are separate, with the only photo of that name."""
+def _pair(photos: list, raws: list) -> tuple[dict, list, list]:
+    """First in the same folder; if the RAW files are separate, with the only photo of that name."""
     def beside(item):
         return item[0], str(Path(item[1]).with_suffix("")).lower()
 
@@ -81,15 +84,15 @@ def _pair(photos: list, raws: list) -> tuple[dict, int]:
         by_stem[stem(photo)].append(photo)
     for raw in raws:
         count[stem(raw)] += 1
-    owners, alone = {}, 0
+    owners, alone, unclear = defaultdict(list), [], []
     for raw in raws:
         same = by_stem[stem(raw)]
         photo = near.get(beside(raw)) or (same[0] if len(same) == 1 and count[stem(raw)] == 1 else None)
-        if photo and photo not in owners:
-            owners[photo] = raw
+        if photo:
+            owners[photo].append(raw)
         else:
-            alone += 1
-    return owners, alone
+            (unclear if same else alone).append(raw)
+    return dict(owners), alone, unclear
 
 
 def refresh(db: sqlite3.Connection, data: Path, trip: sqlite3.Row) -> Contents:
@@ -173,7 +176,7 @@ def _replace(source: str, target: str) -> None:
 
 
 def _carry(group: list[Move]) -> None:
-    """The JPG and its ORF: both or neither."""
+    """The JPG and its RAW file: both or neither."""
     done: list[Move] = []
     try:
         for source, target in group:
@@ -193,7 +196,7 @@ def _carry(group: list[Move]) -> None:
 
 
 def finish(db: sqlite3.Connection, trip_id: int) -> None:
-    """If the app stopped between a JPG and its ORF, the second one follows now."""
+    """If the app stopped between a JPG and its RAW file, the second one follows now."""
     busy = db.execute("SELECT busy FROM trips WHERE id = ?", [trip_id]).fetchone()["busy"]
     if not busy:
         return
@@ -242,7 +245,7 @@ def _carry_all(db: sqlite3.Connection, trip_id: int, groups: list[list[Move]]) -
 
 
 def _free(root: Path, place: str, names: list[str], taken: set[str]) -> list[str]:
-    """New names for a photo and its ORF, with the same number if the name is already taken."""
+    """New names for a photo and its RAW file, with the same number if the name is already taken."""
     number = 1
     while True:
         extra = "" if number == 1 else f" ({number})"
@@ -265,8 +268,7 @@ def move(db: sqlite3.Connection, data: Path, trip: sqlite3.Row, wanted: dict[int
             if not photo or photo["place"] == place:
                 continue
             files = [(photo["place"], photo["name"])]
-            if files[0] in now.raws:
-                files.append(now.raws[files[0]])
+            files += now.raws.get(files[0], [])
             targets = _free(root, place, [name for _, name in files], taken)
             groups.append([(str(full(root, *file)), target) for file, target in zip(files, targets)])
         moved, problems = _carry_all(db, trip["id"], groups)

@@ -25,7 +25,7 @@ def upload():
     try:
         photo_id = store_upload(file.filename, file.read())
     except Exception:
-        return jsonify(error=tr("{name} is not a readable JPG.", name=file.filename)), 400
+        return jsonify(error=tr("{name} is not a photo that the app can read.", name=file.filename)), 400
     if "together" in request.form and recognise.available():
         photo = one("photos", photo_id)
         if not photo["embedding"]:

@@ -1,25 +1,12 @@
-"""Reading photos: date, small image and a fingerprint for comparing."""
+"""What we make of a photo: small image, a version for the screen, and a fingerprint for comparing."""
 import io
-from datetime import datetime
 from pathlib import Path
 
-from PIL import Image, ImageCms, ImageFilter, ImageOps, ImageStat
+from PIL import Image, ImageCms, ImageFilter, ImageStat
+
+from . import formats
 
 THUMB = 640
-
-
-def taken_at(image: Image.Image) -> str | None:
-    """Time according to the camera. The file date does not count: it changes when copying."""
-    try:
-        exif = image.getexif().get_ifd(0x8769)
-    except Exception:  # damaged EXIF must not stop the reading
-        return None
-    for tag in (0x9003, 0x9004):
-        try:
-            return datetime.strptime(str(exif[tag]).strip("\0 "), "%Y:%m:%d %H:%M:%S").isoformat()
-        except (KeyError, ValueError):
-            continue
-    return None
 
 
 def to_srgb(image: Image.Image) -> Image.Image:
@@ -36,37 +23,42 @@ def to_srgb(image: Image.Image) -> Image.Image:
 
 def analyse(source, thumb: Path) -> dict:
     """Writes the small image and returns the data of the photo."""
-    with Image.open(source, formats=["JPEG"]) as image:
-        taken = taken_at(image)
-        width, height = image.size
-        turned = image.getexif().get(0x0112, 1) >= 5
-        image.draft(None, (THUMB * 2, THUMB * 2))  # reads large JPGs much faster
-        small = ImageOps.exif_transpose(image)
-        small.thumbnail((THUMB, THUMB))
-        small = to_srgb(small)
+    photo = formats.read(source, THUMB * 2)
+    small = photo.image
+    small.thumbnail((THUMB, THUMB))
+    small = to_srgb(small)
     small.save(thumb, "JPEG", quality=84)
-    return {"taken": taken, "day": taken[:10] if taken else None,
-            "width": height if turned else width, "height": width if turned else height,
-            "hash": fingerprint(small), "look": look(small)}
+    return {"taken": photo.taken, "day": photo.taken[:10] if photo.taken else None,
+            "width": photo.size[0], "height": photo.size[1], "hash": fingerprint(small), "look": look(small)}
 
 
-def resized(source, longest: int) -> io.BytesIO:
-    """Sharp enough for the screen, much lighter than the original."""
-    with Image.open(source, formats=["JPEG"]) as image:
-        image.draft(None, (longest, longest))
-        image = to_srgb(ImageOps.exif_transpose(image))
-    image.thumbnail((longest, longest))
+def resized(source, longest: int | None) -> io.BytesIO:
+    """Sharp enough for the screen, much lighter than the original. Without `longest` as large as it is."""
+    image = to_srgb(formats.read(source, longest).image)
+    if longest:
+        image.thumbnail((longest, longest))
     output = io.BytesIO()
-    image.save(output, "JPEG", quality=85)
+    image.save(output, "JPEG", quality=85 if longest else 92)
     output.seek(0)
     return output
 
 
+def for_screen(path) -> tuple[io.BytesIO, str]:
+    """The whole photo in a kind the window can show, and which kind that is.
+
+    Read in one go, so the file is free if you move it right away.
+    """
+    with open(path, "rb") as file:
+        found = formats.web_type(file.read(12))
+        if found and not formats.is_raw(path):
+            file.seek(0)
+            return io.BytesIO(file.read()), found
+    return resized(path, None), "image/jpeg"
+
+
 def sharpness(source, area: dict | None) -> float:
     """How many fine lines there are around the bird. Only comparable within one series."""
-    with Image.open(source, formats=["JPEG"]) as image:
-        image.draft("L", (2000, 2000))
-        grey = ImageOps.exif_transpose(image).convert("L")
+    grey = formats.read(source, 2000, "L").image.convert("L")
     # Without a box we look at the middle, because that is where the bird usually is.
     area = area or {"x": 0.25, "y": 0.25, "w": 0.5, "h": 0.5}
     left, top = area["x"] * grey.width, area["y"] * grey.height

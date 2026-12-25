@@ -184,7 +184,7 @@ def test_filling_in_by_hand(env):
     buffer.seek(0)
     page = client.post("/species/1/photos", data={"photos": [(buffer, "eigen.jpg"), (io.BytesIO(b"x"), "fout.jpg")]},
                        follow_redirects=True).text
-    assert "1 photo added" in page and "fout.jpg is not a readable JPG" in page
+    assert "1 photo added" in page and "fout.jpg is not a photo that the app can read" in page
     assert len(list((data / "own-photos").iterdir())) == 1
     client.post("/species/1/sightings", data={"day": "2025-06-01", "time": "08:00", "count": "3", "place": "Garden"})
     client.post("/species/1", data={"name": "Écharlotte", "notes": "zingt"})

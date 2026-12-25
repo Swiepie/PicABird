@@ -5,7 +5,7 @@
 <div class="heading">
     {% with to = url_for('species.index'), label = tr("Species") %}{% include "_back.html" %}{% endwith %}
 <h1>{{ species.name }} <span class="muted small">{% if species.key != species.name %}<i>{{ species.key }}</i>{% endif %}{% if species.family %} · {{ species.family }}{% endif %}</span></h1>
-<form method="post" action="{{ url_for('species.add_photos', species_id=species.id) }}" enctype="multipart/form-data"><label class="button plain">{{ tr("Add photos") }}<input type="file" name="photos" accept=".jpg,.jpeg,image/jpeg" multiple class="visually-hidden" onchange="this.parentElement.classList.add('busy'); this.form.submit()"></label></form>
+<form method="post" action="{{ url_for('species.add_photos', species_id=species.id) }}" enctype="multipart/form-data"><label class="button plain">{{ tr("Add photos") }}<input type="file" name="photos" accept="{{ photo_kinds }}" multiple class="visually-hidden" onchange="this.parentElement.classList.add('busy'); this.form.submit()"></label></form>
 {% if good or other or only_online %}{% include "_select.html" %}{% endif %}
 <form method="post" action="{{ url_for('data.export_photos') }}"><input type="hidden" name="species_id" value="{{ species.id }}"><button class="button" name="what" value="all"{% if not (good or other or only_online) %} disabled{% endif %}>{{ tr("Export") }}</button></form>
 </div>

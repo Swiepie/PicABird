@@ -1,14 +1,16 @@
 """Reads in a photo through the running app, and checks that recognition works too. Runs on GitHub."""
 import json
 import os
+import shutil
 import sys
 import tempfile
 import time
 import urllib.parse
 import urllib.request
 from contextlib import closing
+from pathlib import Path
 
-from helpers import CSV, KML, save, scene
+from helpers import CSV, KML, save, save_raw, scene
 
 from picabird.db import connect, data_dir
 
@@ -22,6 +24,8 @@ def post(page: str, **fields) -> None:
 folder = tempfile.mkdtemp()
 save(scene(2), f"{folder}/away.jpg", "2025-03-03T09:16:00")
 save(scene(1), f"{folder}/photo.jpg", "2025-03-02T09:16:00")
+shutil.copy(Path(__file__).parent / "phone.heic", folder)
+save_raw(scene(3), f"{folder}/camera.dng", "2025-03-05T09:16:00")
 post("/folder", path=folder)
 post("/scan")
 for _ in range(60):
@@ -30,7 +34,16 @@ for _ in range(60):
         break
     time.sleep(1)
 print(state["message"])
-recognised = "recognition looked at" in state["message"]
+recognised = "recognition looked at 4 photos" in state["message"]
+
+# Can the built app read HEIC and RAW files?
+with closing(connect(data_dir())) as db:
+    others = db.execute("SELECT id, path FROM photos WHERE path LIKE '%.heic' OR path LIKE '%.dng'").fetchall()
+shown = len(others) == 2
+for photo in others:
+    with urllib.request.urlopen(URL.replace("data", f"image/{photo['id']}?large=1")) as answer:
+        shown = shown and answer.headers["Content-Type"] == "image/jpeg" and len(answer.read()) > 10_000
+print("HEIC and RAW:", shown)
 
 # Can the built app move a photo to the bin?
 with closing(connect(data_dir())) as db:
@@ -61,4 +74,4 @@ for _ in range(60):
         break
     time.sleep(1)
 print(state)
-sys.exit(not recognised or not deleted or not any(code in state["problem"] for code in ("403", "404")))
+sys.exit(not recognised or not shown or not deleted or not any(code in state["problem"] for code in ("403", "404")))

@@ -33,7 +33,7 @@ def test_from_upload_to_the_right_folder(env):
 def test_wrong_uploads(env):
     client, *_ = env
     assert client.post("/add", data={}).status_code == 400
-    assert "not a readable JPG" in client.post("/add", data={"photo": (io.BytesIO(b"x"), "a.jpg")}).json["error"]
+    assert "not a photo that the app can read" in client.post("/add", data={"photo": (io.BytesIO(b"x"), "a.jpg")}).json["error"]
 
 
 def test_box_at_review_counts_for_the_whole_series(env, monkeypatch):
