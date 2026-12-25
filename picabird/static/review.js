@@ -92,5 +92,9 @@ document.addEventListener("keydown", (event) => {
 });
 
 // After undo, or back from another page: to the series with that photo.
-const wanted = groups.dataset.wanted && groups.querySelector(`[name="all"][value="${groups.dataset.wanted}"]`)?.closest(".group");
-setActive(wanted || groups.firstElementChild, Boolean(wanted));
+const wanted = groups.dataset.wanted && groups.querySelector(`.select[value="${groups.dataset.wanted}"]`);
+setActive(wanted ? wanted.closest(".group") : groups.firstElementChild, Boolean(wanted));
+// In a long series the photo itself can be further down.
+if (wanted) wanted.closest("li").scrollIntoView({ block: "nearest" });
+// The browser can put back the page as it was, with photos that have a bird by now.
+addEventListener("pageshow", (event) => event.persisted && location.reload());

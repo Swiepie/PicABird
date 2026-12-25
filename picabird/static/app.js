@@ -44,7 +44,7 @@ const returned = sessionStorage.getItem("back") || performance.getEntriesByType(
 sessionStorage.removeItem("back");
 addEventListener("pagehide", () => sessionStorage.setItem(spot, scrollY));
 addEventListener("pageshow", () => sessionStorage.removeItem("back"));
-if (returned && Number(sessionStorage.getItem(spot))) {
+if (returned && Number(sessionStorage.getItem(spot)) && !document.querySelector("[data-wanted]")) {
     const wanted = Number(sessionStorage.getItem(spot));
     const watch = new ResizeObserver(() => {
         if (document.documentElement.scrollHeight - innerHeight < wanted) return;
@@ -58,17 +58,30 @@ if (returned && Number(sessionStorage.getItem(spot))) {
 const back = document.querySelector("a.back");
 back?.addEventListener("click", () => sessionStorage.setItem("back", "1"));
 
-// If you came to a photo from Photos or Hearts, the arrow takes you back there, also after a change.
-if (back && /^\/photo\/\d+$/.test(location.pathname)) {
+// The arrow of a photo takes you back to the page you came from, also after a change.
+const aboutPhoto = /^\/photo\/(\d+)/.exec(location.pathname);
+if (!aboutPhoto) {
+    const remember = () => sessionStorage.setItem("title", document.title.replace(/ · PicABird$/, ""));
+    remember();
+    addEventListener("pageshow", remember);
+} else if (back) {
     const from = document.referrer && new URL(document.referrer);
     if (from && from.origin === location.origin && !from.pathname.startsWith("/photo/")) {
-        sessionStorage.setItem("photo-from", /^\/(photos|hearts)$/.test(from.pathname) ? from.pathname + from.search : "");
+        // In Review the photo says where you were, because the series may be on another page by then.
+        const url = from.pathname === "/review" ? `/review?photo=${aboutPhoto[1]}` : from.pathname + from.search;
+        sessionStorage.setItem("came-from", JSON.stringify({ url, title: sessionStorage.getItem("title") }));
     }
-    const origin = sessionStorage.getItem("photo-from");
+    const origin = JSON.parse(sessionStorage.getItem("came-from"));
     if (origin) {
-        back.href = origin;
-        back.title = origin.startsWith("/photos") ? tr("Back to {page}", { page: tr("Photos") }) : tr("Back to {page}", { page: tr("Hearts") });
+        back.href = origin.url;
+        back.title = tr("Back to {page}", { page: origin.title });
         back.setAttribute("aria-label", back.title);
+    }
+    // From Review you also go back once you have chosen the bird.
+    const review = origin?.url === "/review/sure" ? "sure" : /^\/review\?photo=(\d+)$/.exec(origin?.url)?.[1];
+    for (const form of review ? document.querySelectorAll("main form") : []) {
+        form.append(make("input", { type: "hidden", name: "review", value: review }));
+        form.addEventListener("submit", () => sessionStorage.setItem("back", "1"));
     }
 }
 
@@ -194,8 +207,11 @@ async function undo() {
         const { done, text, url } = await response.json();
         if (!done) toast([["message", text]]);
         // In Review you go back to the photo; elsewhere you stay where you were.
-        else if (url && /^\/(review|add)/.test(location.pathname)) location.href = url;
-        else location.reload();
+        else if (url && /^\/(review$|add)/.test(location.pathname)) location.href = url;
+        else {
+            sessionStorage.setItem("back", "1");
+            location.reload();
+        }
     } catch {
         toast([["error", tr("Could not undo that.")]]);
     } finally {
@@ -212,6 +228,27 @@ document.addEventListener("keydown", (event) => {
     if (event.repeat || busyTyping(event) || pressed(event) !== shortcuts.undo) return;
     event.preventDefault();
     undo();
+});
+
+// Back, like the arrow at the top. On the window, so that everything that is open on the page goes first.
+addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.repeat || event.isComposing || document.querySelector("dialog[open]")) return;
+    if (busyTyping(event)) {
+        if (event.key === "Escape") event.target.blur();
+        return;
+    }
+    if (pressed(event) !== shortcuts.back) return;
+    // Right after choosing a bird you are among the sure suggestions again. Pressing the key then must not take you away.
+    const notice = location.pathname === "/review/sure" && document.getElementById("toast");
+    if (notice) {
+        event.preventDefault();
+        notice.remove();
+        return;
+    }
+    const open = document.querySelector(".drawing [data-draw]") ?? document.querySelector("a.back:not([hidden])");
+    if (!open) return;
+    event.preventDefault();
+    open.click();
 });
 
 // When opened, the app looks for new photos itself. If it finds any, you see that on every page.

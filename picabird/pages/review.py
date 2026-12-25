@@ -26,6 +26,31 @@ def _wants_json() -> bool:
     return request.accept_mimetypes.best == "application/json"
 
 
+def _place(groups: list[match.Group], photo_id: int) -> tuple[int, int | None]:
+    """The series with this photo, and the photo to show there.
+
+    Does the photo have a bird by now? Then the rest of its series, or else the series that came after it.
+    """
+    for i, group in enumerate(groups):
+        if any(p["id"] == photo_id for p in group.photos):
+            return i, photo_id
+    photo = g.db.execute("SELECT * FROM photos WHERE id = ?", [photo_id]).fetchone()
+    if not photo or not groups:
+        return 0, None
+    if photo["day"]:
+        near = [(match.seconds(p["taken"], photo["taken"]), i, p["id"])
+                for i, group in enumerate(groups) for p in group.photos if p["day"] == photo["day"]]
+        if near and min(near)[0] <= match.BURST_GAP:
+            return min(near)[1:]
+
+    def after(first) -> bool:
+        if first["day"] != photo["day"]:
+            return first["day"] is None or (photo["day"] is not None and first["day"] < photo["day"])
+        return (first["taken"] or "", first["id"]) > (photo["taken"] or "", photo_id)
+    place = next((i for i, group in enumerate(groups) if after(group.photos[0])), len(groups) - 1)
+    return place, groups[place].photos[0]["id"]
+
+
 @bp.get("/review")
 def index():
     groups = waiting_groups()
@@ -33,7 +58,7 @@ def index():
     page = request.args.get("p", 1, type=int)
     wanted = request.args.get("photo", type=int)
     if wanted:
-        place = next((i for i, group in enumerate(groups) if any(p["id"] == wanted for p in group.photos)), 0)
+        place, wanted = _place(groups, wanted)
         page = place // GROUPS_PER_PAGE + 1
     page = min(max(page, 1), pages)
     shown = groups[(page - 1) * GROUPS_PER_PAGE:page * GROUPS_PER_PAGE]
