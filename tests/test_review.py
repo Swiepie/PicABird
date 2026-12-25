@@ -147,10 +147,39 @@ def test_page_with_the_wanted_photo(env):
     assert f'name="all" value="{oldest}"' in client.get(f"/review?photo={oldest}").text
 
 
+def test_after_choosing_a_bird_for_one_photo_you_stay_in_review(env):
+    client, db, photos, data = env
+    load(client)
+    for i in range(12):
+        for second in (0, 1, 2):
+            save(scene(i * 3 + second), photos / f"{i}-{second}.jpg", f"2025-03-{i + 1:02}T09:00:0{second}")
+    read(db, data, photos)
+    ids = [photo(db, f"/0-{second}.jpg")["id"] for second in (0, 1, 2)]     # the oldest, so on page 2
+    before = photo(db, "/1-2.jpg")["id"]
+
+    def choose(photo_id, **more):
+        return client.post(f"/photo/{photo_id}", data={"species": "Merel", **more}).location
+    assert choose(before) == f"/photo/{before}"                             # not from Review
+    assert choose(ids[2], review=ids[2]) == f"/review?photo={ids[2]}"
+    page = client.get(f"/review?photo={ids[2]}").text
+    assert f'data-wanted="{ids[1]}"' in page and "2 of 2" in page           # the rest of the series
+    choose(ids[0]), choose(ids[1])
+    left = photo(db, "/1-0.jpg")["id"]
+    assert f'data-wanted="{left}"' in client.get(f"/review?photo={ids[1]}").text  # it was the last one
+    middle = [photo(db, f"/5-{second}.jpg")["id"] for second in (0, 1, 2)]
+    client.post("/review", data={"photo": middle, "species": "Merel"})
+    after = photo(db, "/4-0.jpg")["id"]
+    assert f'data-wanted="{after}"' in client.get(f"/review?photo={middle[1]}").text
+    assert client.post(f"/photo/{after}", data={"species": "?", "review": after}).location == f"/photo/{after}"
+    assert "data-wanted" not in client.get("/review?photo=99999").text
+
+
 def test_keys_can_be_changed_but_not_doubled(env):
     client, db, *_ = env
     assert client.post("/settings/keys", json={"skip": "x"}).json["keys"]["skip"] == "x"
     assert keys.load(db)["skip"] == "x" and keys.load(db)["undo"] == "Mod+z"
+    assert keys.load(db)["back"] == "Escape"
+    assert client.post("/settings/keys", json={"back": "q"}).json["keys"]["back"] == "q"
     for wrong in ({"skip": "1"}, {"skip": ""}, {"skip": 3}, []):
         assert client.post("/settings/keys", json=wrong).json["keys"] == keys.defaults()
 

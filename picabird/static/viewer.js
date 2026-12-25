@@ -429,6 +429,8 @@ function openViewer(items, start, onClose, decideUrl) {
         if (!event.repeat && !star.hidden && key === shortcuts.good) toggleGood();
         if (!event.repeat && !info.hidden && key === shortcuts.info) toggleInfo();
         if (!event.repeat && key === shortcuts.full) void toggleFull();
+        // Escape closes the photo by itself.
+        if (!event.repeat && key === shortcuts.back && key !== "Escape") dialog.close();
         if (event.key === "Escape" && isFull()) {
             event.preventDefault();
             void toggleFull();

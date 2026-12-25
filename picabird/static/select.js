@@ -59,6 +59,18 @@ document.addEventListener("click", (event) => {
     chosenChanged();
 });
 
+// Back in Review, what you had unticked is still unticked.
+const flipBoxes = () => selectBoxes().filter((box) => box.closest("[data-flip]"));
+if (returned && flipBoxes().length) {
+    const unticked = JSON.parse(sessionStorage.getItem("unticked")) ?? [];
+    for (const box of flipBoxes()) box.checked = !unticked.includes(box.value);
+    chosenChanged();
+}
+addEventListener("pagehide", () => {
+    const boxes = flipBoxes();
+    if (boxes.length) sessionStorage.setItem("unticked", JSON.stringify(boxes.filter((box) => !box.checked).map((box) => box.value)));
+});
+
 // A click on the photo then chooses it, instead of showing it large.
 let lastBox = null;
 document.addEventListener("click", (event) => {
@@ -90,6 +102,7 @@ document.addEventListener("keydown", (event) => {
     const remove = together.querySelector("[data-delete]");
     if (key === "Escape" && !always) setSelecting(false);
     else if (key === "Escape") {
+        if (chosenBoxes().length === 0) return;
         for (const box of chosenBoxes()) box.checked = false;
         chosenChanged();
     } else if (remove && (key === "Delete" || key === "Backspace" || key === "Mod+Backspace")) remove.click();

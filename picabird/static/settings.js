@@ -160,7 +160,8 @@ window.addEventListener("keydown", async (event) => {
     if (event.key === "Tab") return stopRecording();
     event.preventDefault();
     event.stopPropagation();
-    if (event.key === "Escape") return stopRecording();
+    // Escape stops choosing, except where it is a key you can choose.
+    if (event.key === "Escape" && recording.dataset.setKey !== "back") return stopRecording();
     const key = pressed(event);
     // Enter and space already operate the buttons themselves.
     if (!key || ["Enter", " "].includes(event.key)) return;
