@@ -9,7 +9,9 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  # Only while the repository is public, because then the test computers are free.
   measure:
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
