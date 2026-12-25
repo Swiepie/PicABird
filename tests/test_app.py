@@ -311,7 +311,7 @@ def test_photo_page_shows_no_other_species(env):
     assert f"/photo/{ids['eend']}" not in page and f"/photo/{ids['leeg']}" not in page
 
 
-def test_unnamed_photo_compares_with_one_species_at_a_time(env):
+def test_skipped_photo_compares_with_one_species_at_a_time(env):
     client, db, photos, data = env
     load(client)
     for i, name in enumerate(("merel", "eend", "leeg", "leeg2")):
@@ -320,8 +320,27 @@ def test_unnamed_photo_compares_with_one_species_at_a_time(env):
     ids = {name: photo(db, f"{name}.jpg")["id"] for name in ("merel", "eend", "leeg", "leeg2")}
     client.post("/review", data={"photo": ids["merel"], "species": "Merel"})
     client.post("/review", data={"photo": ids["eend"], "species": "Wintertaling"})
+    page = client.get(f"/photo/{ids['leeg']}").text                         # from Review: only its own series
+    assert f"/photo/{ids['leeg2']}\"" in page and "Compare with</span>" not in page
+    assert f"/photo/{ids['merel']}\"" not in page and f"/photo/{ids['eend']}\"" not in page
+    client.post("/review", data={"photo": ids["leeg"], "skip": "1"})
     for bird, shown, hidden in (("Merel", "merel", "eend"), ("Wintertaling", "eend", "merel")):
         number = db.execute("SELECT id FROM species WHERE name = ?", [bird]).fetchone()[0]
         page = client.get(f"/photo/{ids['leeg']}?bird={number}").text
         assert f"/photo/{ids[shown]}\"" in page and f"/photo/{ids[hidden]}\"" not in page
-        assert f"/photo/{ids['leeg2']}\"" in page  # the same series
+
+
+def test_another_bird_for_one_photo(env):
+    client, db, photos, data = env
+    load(client)
+    save(scene(1), photos / "a.jpg", "2025-03-02T09:16:00")
+    read(db, data, photos)
+    number = photo(db, "a.jpg")["id"]
+    assert "not in your database" in client.post(f"/photo/{number}/bird", data={"species": "Mrel"}).json["problem"]
+    assert photo(db, "a.jpg")["status"] == "new"
+    for bird in ("Wintertaling", "Merel"):
+        assert client.post(f"/photo/{number}/bird", data={"species": bird}).json == {"name": bird}
+    page = client.get("/hearts").text
+    assert "Photo added to Merel." in page and "Photo added to Wintertaling." not in page   # one undo, for the last choice
+    client.post("/undo")
+    assert client.get(f"/photo/{number}").text.count("<h1>Wintertaling") == 1

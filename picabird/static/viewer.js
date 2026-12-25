@@ -165,7 +165,8 @@ function openViewer(items, start, onClose, decideUrl) {
         ended = next < 0 && Boolean(decide);
         if (ended) return showEnd();
         index = (next + items.length) % items.length;
-        const { small, large, caption, page, pageLabel, heart: key, hearted } = items[index];
+        const { small, large, caption, page, pageLabel, heart: key, hearted, bird } = items[index];
+        another.hidden = !key?.startsWith("p");
         heart.hidden = info.hidden = !key;
         heart.dataset.heart = key ?? "";
         heart.setAttribute("aria-pressed", String(Boolean(hearted)));
@@ -182,7 +183,7 @@ function openViewer(items, start, onClose, decideUrl) {
         image.src = large;
         image.alt = caption;
         layout();
-        const [first, ...rest] = caption.split(" · ");
+        const [first, ...rest] = named(caption, bird).split(" · ");
         name.textContent = first;
         about.textContent = [...rest, items.length > 1 ? tr("{number} of {total}", { number: index + 1, total: items.length }) : ""].filter(Boolean).join(" · ");
         link.hidden = !page;
@@ -281,6 +282,26 @@ function openViewer(items, start, onClose, decideUrl) {
         chosenChanged();
     };
     pick.addEventListener("click", togglePick);
+
+    // Another bird, while you browse on. The page behind it follows when you close the photo.
+    let moved = null;
+    const another = make("button", { type: "button", className: "wide", title: keyLabel(shortcuts.species) }, tr("Another bird"));
+    const named = (caption, bird) => {
+        if (!bird) return caption;
+        const parts = caption.split(" · ");
+        // Without a bird, the caption starts with the date.
+        return [bird, ...parts.slice(items[index].named || parts[0] === tr("No bird") ? 1 : 0)].join(" · ");
+    };
+    const askAnother = () => askBird({ key: items[index].heart, small: items[index].small }, (photo, bird) => {
+        moved = photo;
+        for (const item of items.filter((each) => each.heart === photo.key)) {
+            item.named ??= item.good !== undefined;
+            Object.assign(item, { bird, good: item.good ?? "0" });
+        }
+        panel.dataset.key = "";
+        show(index);
+    });
+    another.addEventListener("click", askAnother);
 
     const info = button("", tr("Data"), "info", toggleInfo);
     const previous = button("previous", tr("Previous photo"), "left", () => step(-1));
@@ -402,7 +423,7 @@ function openViewer(items, start, onClose, decideUrl) {
     const top = make("header", {},
         button("back", tr("Back"), "left", () => dialog.close()),
         previous, make("div", { className: "title" }, name, about),
-        make("div", { className: "actions" }, pick, star, heart, info, full, link), next);
+        make("div", { className: "actions" }, pick, star, heart, info, full, another, link), next);
     const frame = make("div", { className: "frame" }, top, stage, strip, panel);
     if (decide) {
         strip.after(decide.bar);
@@ -429,6 +450,10 @@ function openViewer(items, start, onClose, decideUrl) {
         if (!event.repeat && !star.hidden && key === shortcuts.good) toggleGood();
         if (!event.repeat && !info.hidden && key === shortcuts.info) toggleInfo();
         if (!event.repeat && key === shortcuts.full) void toggleFull();
+        if (!event.repeat && !another.hidden && key === shortcuts.species) {
+            event.preventDefault(); // otherwise the letter ends up in the field
+            askAnother();
+        }
         // Escape closes the photo by itself.
         if (!event.repeat && key === shortcuts.back && key !== "Escape") dialog.close();
         if (event.key === "Escape" && isFull()) {
@@ -448,6 +473,7 @@ function openViewer(items, start, onClose, decideUrl) {
         document.removeEventListener("heart", remember);
         document.removeEventListener("good", rememberGood);
         document.removeEventListener("fullscreenchange", left);
+        if (moved) return birdChosen(moved);
         // The page of a species shows the good photos separately.
         if (await decide?.close()) return;
         if (sorted && document.querySelector("[data-sorted-by-good]")) location.reload();

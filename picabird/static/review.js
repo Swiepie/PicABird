@@ -1,12 +1,16 @@
 // Reviewing without reloading: a series disappears when it is done, and the next one is up.
 const groups = document.getElementById("groups");
 let active = null;
+let mouseMoved = true; // since the page last moved by itself
+let lastDrawn = null; // the photo the key for a box worked on, as long as the mouse stays still
 
 function setActive(group, scroll = false) {
     active?.classList.remove("active");
     active = group ?? null;
     active?.classList.add("active");
-    if (scroll) active?.scrollIntoView({ block: "start" });
+    if (!scroll) return;
+    active?.scrollIntoView({ block: "start" });
+    [mouseMoved, lastDrawn] = [false, null];
 }
 
 function step(by) {
@@ -70,6 +74,25 @@ for (const type of ["pointerdown", "focusin"]) {
     groups.addEventListener(type, (event) => setActive(event.target.closest(".group") ?? active));
 }
 
+for (const type of ["pointermove", "wheel"]) {
+    document.addEventListener(type, () => (mouseMoved = true), { passive: true });
+}
+
+/** Opens or closes the box on the photo under the mouse, otherwise on the one that is open or the large one. */
+function toggleBox() {
+    // Opening a box moves the photos. Without moving the mouse, the same key closes that box again.
+    const under = groups.querySelector(".pick:hover");
+    const same = !mouseMoved && active.contains(lastDrawn) ? lastDrawn : null;
+    const pointed = mouseMoved || active.contains(under) ? under : null;
+    const photo = same || pointed || active.querySelector(".pick.drawing") || active.querySelector(".pick");
+    setActive(photo.closest(".group"));
+    for (const open of active.querySelectorAll(".pick.drawing")) {
+        if (open !== photo) open.querySelector("[data-draw]").click();
+    }
+    photo.querySelector("[data-draw]")?.click();
+    [mouseMoved, lastDrawn] = [false, photo];
+}
+
 document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && event.target.name === "species") return event.target.blur();
     if (event.defaultPrevented || event.repeat || !active || busyTyping(event)) return;
@@ -79,7 +102,7 @@ document.addEventListener("keydown", (event) => {
         next: () => step(1),
         previous: () => step(-1),
         skip: () => press('[name="skip"]'),
-        box: () => press("[data-draw]"),
+        box: toggleBox,
         best: () => press("[data-best]"),
         all: () => press("[data-flip-all]"),
         other: () => active.querySelector('[name="species"]').focus(),

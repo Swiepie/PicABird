@@ -2,7 +2,21 @@
 import json
 import os
 
-from flask import Blueprint, Response, abort, flash, g, jsonify, redirect, render_template, request, send_file, url_for
+from flask import (
+    Blueprint,
+    Response,
+    abort,
+    flash,
+    g,
+    get_flashed_messages,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    session,
+    url_for,
+)
 
 from .. import history, match, recognise
 from ..images import resized, sharpness
@@ -58,7 +72,8 @@ def detail(photo_id):
     species = one("species", photo["species_id"]) if photo["species_id"] else None
     suggestions = [] if species else match.suggest(g.db, [photo, *match.series(g.db, photo)])
     # Without a bird you compare with one suggestion at a time, never with a mix.
-    options = [s.species_id for s in suggestions if s.species_id]
+    # From Review you only compare within the series.
+    options = [s.species_id for s in suggestions if s.species_id and photo["status"] != "new"]
     chosen = request.args.get("bird", type=int)
     other = species or (one("species", chosen if chosen in options else options[0]) if options else None)
     return render_template(
@@ -94,6 +109,23 @@ def edit(photo_id):
                 return redirect(url_for("review.index", photo=request.form.get("review", photo_id, type=int)))
     save_and_tidy([photo_id])
     return redirect(url_for("photos.detail", photo_id=photo_id))
+
+
+@bp.post("/photo/<int:photo_id>/bird")
+def change_bird(photo_id):
+    """Another bird for one photo, from the small window on every page."""
+    photo = one("photos", photo_id)
+    species = chosen_species()
+    if not species:
+        return jsonify(problem=" ".join(get_flashed_messages()))
+    # Undo always takes back the last choice, so only that one is offered.
+    session["_flashes"] = [flashed for flashed in session.get("_flashes", []) if flashed[0] != "undo"]
+    will_change([photo_id], tr("Photo added to {bird}.", bird=species["name"]))
+    assign(photo, species["id"])
+    if "good" in request.form:
+        g.db.execute("UPDATE photos SET good = 1 WHERE id = ?", [photo_id])
+    save_and_tidy([photo_id])
+    return jsonify(name=species["name"])
 
 
 def _reset(photo_id: int) -> None:

@@ -67,7 +67,8 @@ the app is not sure, use **Draw a box** to draw a box around the bird: recogniti
 - **Choose best photo** shows the series side by side and suggests the sharpest. That says nothing about the pose of the bird.
 - **Not the whole series?** Click the ticks, or drag the mouse over photos to switch them on or off together. Shift takes
   everything in between. Ctrl (Cmd on a Mac) with a click on the photo works too, and in the large photo the space bar.
-- **Compare** puts one photo next to photos of a bird. Once you choose the bird there, you carry on in Review where you were.
+- **Another bird** under a photo changes the bird of only that photo. The rest of the series stays. This works on every page: hold
+  the mouse on a photo and press `S`, or use the button in the large photo. Then you carry on where you were.
 - **Undo** goes back up to a hundred choices.
 
 ### Add
@@ -127,7 +128,8 @@ You can change all of these in **Settings**.
 | `1` to `4` | Choose a suggestion |
 | `A` | Type another bird |
 | `O` | No bird |
-| `K` | Draw a box |
+| `S` | Another bird for the photo under the mouse, or the large photo |
+| `K` | Draw a box on the photo under the mouse, or on the large one |
 | `B` | Choose the best photo of the series |
 | `N` | Select all or none in the series |
 | `←` `→` | Previous or next series |
