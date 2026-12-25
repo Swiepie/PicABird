@@ -7,6 +7,10 @@ import { tr } from "../language";
 import type { Sighting } from "../models/types";
 
 const GROUP_KEY = "map-group";
+const VIEW_KEY = `map-view:${window.location.search}`;
+
+/** From app.js: are you back on a page where you were before? */
+declare const returned: unknown;
 
 const groupToggle = element<HTMLInputElement>("group-points");
 groupToggle.checked = localStorage.getItem(GROUP_KEY) !== "no";
@@ -131,7 +135,10 @@ function createMap(): L.Map {
 function draw(): void {
     map ??= createMap();
     const key = selection.map((w) => w.id).join();
-    if (key !== shown && selection.length > 0) {
+    const last = shown === "" && returned ? JSON.parse(sessionStorage.getItem(VIEW_KEY) ?? "null") : null;
+    if (last?.shown === key) {
+        map.setView(last.center, last.zoom, { animate: false });
+    } else if (key !== shown && selection.length > 0) {
         const bounds = L.latLngBounds(selection.map((w) => [w.lat, w.lng] as L.LatLngTuple));
         map.fitBounds(bounds, { padding: [24, 24], maxZoom: 15, animate: false });
     }
@@ -145,6 +152,11 @@ function draw(): void {
 groupToggle.addEventListener("change", () => {
     localStorage.setItem(GROUP_KEY, groupToggle.checked ? "yes" : "no");
     draw();
+});
+
+// Back from a species or a photo, you see the same part of the map.
+window.addEventListener("pagehide", () => {
+    if (map) sessionStorage.setItem(VIEW_KEY, JSON.stringify({ shown, center: map.getCenter(), zoom: map.getZoom() }));
 });
 
 startPage({

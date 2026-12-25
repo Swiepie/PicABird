@@ -68,6 +68,7 @@ the app is not sure, use **Draw a box** to draw a box around the bird: recogniti
 - **Not the whole series?** Click the ticks, or drag the mouse over photos to switch them on or off together. Shift takes
   everything in between. Ctrl (Cmd on a Mac) with a click on the photo works too, and in the large photo the space bar.
 - **Compare** puts one photo next to photos of a bird. Once you choose the bird there, you carry on in Review where you were.
+- **A bird that is not in your list yet?** Type its name; the notice then has a button that adds it as a new species.
 - **Undo** goes back up to a hundred choices.
 
 ### Add
@@ -137,7 +138,7 @@ You can change all of these in **Settings**.
 | `F` | Large photo in full screen |
 | `↑` `↓` | Good or bad, in a trip |
 | `Ctrl+Z`, or `Cmd+Z` on a Mac | Undo |
-| `Esc` | Back, like the arrow at the top; first it closes what is open |
+| `Esc` | Back to the page you came from, like the arrow at the top; first it closes what is open |
 
 ### Settings
 

@@ -77,8 +77,10 @@ def edit(photo_id):
         will_change([photo_id], tr("No longer a good photo.") if photo["good"] else tr("Added to the good photos."))
         g.db.execute("UPDATE photos SET good = 1 - good WHERE id = ?", [photo_id])
     elif action == "notes":
+        # Saved while you type, so you stay on the page.
         g.db.execute("UPDATE photos SET notes = ? WHERE id = ?", [request.form.get("notes", "").strip(), photo_id])
-        flash(tr("Saved."))
+        g.db.commit()
+        return "", 204
     elif action == "reset":
         will_change([photo_id], tr("The photo is back in Review."))
         _reset(photo_id)

@@ -72,10 +72,10 @@
 {% if series %}{{ strip(tr("From the same series"), series, false) }}{% endif %}
 <div class="details">
 <section>
-    <form method="post" class="stack">
-        <label>{{ tr("Notes") }} <textarea name="notes" rows="2">{{ photo.notes }}</textarea></label>
-        <button class="button" name="action" value="notes">{{ tr("Save") }}</button>
-    </form>
+    <div class="stack" data-autosave>
+        <label>{{ tr("Notes") }} <textarea name="notes" rows="2" autocomplete="off">{{ photo.notes }}</textarea></label>
+        <span class="muted" role="status"></span>
+    </div>
     <p class="muted path">{{ photo.path or tr("File not found yet") }}{% if photo.path and photo.missing %} {{ tr("(no longer found)") }}{% endif %} · {{ photo.width }} × {{ photo.height }}{% if photo.orig_path %}<br>{{ tr("Originally at {path}", path=photo.orig_path) }}{% endif %}</p>
 </section>
 </div>

@@ -1,7 +1,5 @@
-import { setupBackLink } from "../components/back";
 import { bars } from "../components/bars";
 import { element, formatDate, formatMonth, formatNumber, h, locationLink, sightings, speciesLink, statTiles } from "../components/dom";
-import { readFilters, writeFilters } from "../components/filters";
 import { startPage } from "../components/page";
 import { heartButton, thumbnail } from "../components/photo";
 import { speciesColumns } from "../components/species-table";
@@ -18,14 +16,11 @@ const area = params.get("g") ?? "";
 const location = area ? "" : (params.get("l") ?? "");
 const sort: SortState = { column: 1, ascending: false };
 
-element("show-on-map").addEventListener("click", () => writeFilters({ ...readFilters(), area, location }));
-
-setupBackLink();
-
-// The Photos tab opens with this place filled in; the address remembers where you came from.
+// Photos and Map open with this place filled in.
 const allPhotosLink = element<HTMLAnchorElement>("all-photos");
-allPhotosLink.href += `?${new URLSearchParams(area ? { g: area } : { l: location })}`;
-allPhotosLink.addEventListener("click", () => writeFilters({ ...readFilters(), area, location }));
+for (const link of [allPhotosLink, element<HTMLAnchorElement>("show-on-map")]) {
+    link.href += `?${new URLSearchParams(area ? { g: area } : { l: location })}`;
+}
 
 startPage({
     // This page is already about one place.

@@ -2,9 +2,11 @@
 {% block title %}{{ tr("Photos") }}{% endblock %}
 
 {% block heading %}
-{# Only visible if you come from a location. #}
+{# The arrow is only visible if you come from a species (?s=) or a location (?g= or ?l=). #}
+{% set only = request.args %}
+{% set from_place = "g" in only or "l" in only %}
 <div class="heading">
-    {% with to = url_for('website.places'), label = tr("Locations"), hide = true %}{% include "_back.html" %}{% endwith %}
+    {% with to = url_for('website.place', **only.to_dict()) if from_place else url_for('website.species', **only.to_dict()), label = tr("Locations") if from_place else tr("Species"), hide = not (from_place or "s" in only) %}{% include "_back.html" %}{% endwith %}
     <h1>{{ tr("Photos") }} <span id="photo-count" class="muted small"></span></h1>
     <label class="check"><input type="checkbox" id="only-good"> {{ tr("Good photos") }}</label>
     <label class="check"><input type="checkbox" id="only-hearts"> {{ tr("Hearts") }}</label>

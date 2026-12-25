@@ -11,6 +11,7 @@
  "Add": "Toevoegen",
  "Add a folder first.": "Voeg eerst een map toe.",
  "Add another photo": "Andere foto toevoegen",
+ "Add as a new species": "Toevoegen als nieuwe soort",
  "Add bird": "Vogel toevoegen",
  "Add folder": "Map toevoegen",
  "Add or remove a heart": "Hartje geven of weghalen",
@@ -186,6 +187,8 @@
  "Large photo in full screen": "Grote foto op volledig scherm",
  "Larger": "Groter",
  "Last seen": "Laatst gezien",
+ "Leave": "Weggaan",
+ "Leave without saving?": "Weggaan zonder op te slaan?",
  "Light": "Licht",
  "Light or dark": "Licht of donker",
  "Light table": "Lichttafel",
@@ -343,6 +346,7 @@
  "Species": "Soorten",
  "Species [one]": "Soort",
  "Standard": "Gewoon",
+ "Stay": "Blijven",
  "Style": "Stijl",
  "Sub-area of": "Deelgebied van",
  "Sub-areas": "Deelgebieden",
@@ -446,6 +450,7 @@
  "Wednesday": "woensdag",
  "What counts most in suggestions?": "Wat weegt zwaar bij de voorstellen?",
  "What the model sees in the photo.": "Wat het model op de foto ziet.",
+ "What you typed has not been saved yet.": "Wat je typte, is nog niet opgeslagen.",
  "Where is the bird?": "Waar zit de vogel?",
  "Which bird is it?": "Welke vogel is het?",
  "With a bird": "Met vogel",
@@ -603,5 +608,5 @@
  "{time} from your sighting": "{time} van je waarneming",
  "{what} added.": "{what} toegevoegd.",
  "{what} loaded.": "{what} ingeladen.",
- "“{name}” is not in your database yet. Add the species in Species first.": "“{name}” staat nog niet in je database. Voeg de soort eerst toe bij Soorten."
+ "“{name}” is not in your database yet.": "“{name}” staat nog niet in je database."
 }

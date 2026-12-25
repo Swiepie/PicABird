@@ -137,6 +137,14 @@ def english(scientific: str) -> list[str]:
     return [name for name, key in _species() if key == scientific]
 
 
+def scientific(name: str) -> str | None:
+    """The scientific name for an English or scientific name, if the model knows it."""
+    if not available():
+        return None
+    wanted = name.casefold()
+    return next((key for each, key in _species() if key and wanted in (each.casefold(), key.casefold())), None)
+
+
 def pending(db: sqlite3.Connection) -> list[sqlite3.Row]:
     return db.execute("SELECT id, path, area FROM photos WHERE status = 'new' AND missing = 0 AND embedding IS NULL "
                       "ORDER BY taken DESC").fetchall()

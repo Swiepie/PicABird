@@ -1,9 +1,10 @@
 // Searching species while you type.
 const filter = document.getElementById("species-filter");
-filter?.addEventListener("input", () => {
+function searchSpecies() {
     const text = filter.value.trim().toLowerCase();
     for (const item of document.querySelectorAll("[data-name]")) item.hidden = !item.dataset.name.includes(text);
-});
+}
+filter?.addEventListener("input", searchSpecies);
 
 // Enter in the field chooses the typed bird, not the first button (the top suggestion).
 document.addEventListener("keydown", (event) => {
@@ -33,17 +34,18 @@ for (const choice of document.querySelectorAll("[data-beside]")) {
     });
 }
 
-// To the map or the photos of one species: the filters are already filled in.
-for (const link of document.querySelectorAll("[data-filter]")) {
-    link.addEventListener("click", () => sessionStorage.setItem("filters", link.dataset.filter));
-}
-
 // Back on a page you are where you were, also if the photos are added later.
 const spot = `place:${location.pathname}${location.search}`;
 const returned = sessionStorage.getItem("back") || performance.getEntriesByType("navigation")[0]?.type === "back_forward";
 sessionStorage.removeItem("back");
 addEventListener("pagehide", () => sessionStorage.setItem(spot, scrollY));
 addEventListener("pageshow", () => sessionStorage.removeItem("back"));
+if (filter) {
+    // Before scrolling, because it decides how long the page is.
+    if (returned) filter.value = sessionStorage.getItem("species-search") ?? "";
+    searchSpecies();
+    addEventListener("pagehide", () => sessionStorage.setItem("species-search", filter.value));
+}
 if (returned && Number(sessionStorage.getItem(spot)) && !document.querySelector("[data-wanted]")) {
     const wanted = Number(sessionStorage.getItem(spot));
     const watch = new ResizeObserver(() => {
@@ -55,35 +57,111 @@ if (returned && Number(sessionStorage.getItem(spot)) && !document.querySelector(
     // If you scroll yourself, the page is yours.
     for (const type of ["wheel", "pointerdown", "keydown"]) addEventListener(type, () => watch.disconnect(), { once: true });
 }
-const back = document.querySelector("a.back");
+const back = document.querySelector("a.back:not([hidden])");
 back?.addEventListener("click", () => sessionStorage.setItem("back", "1"));
 
-// The arrow of a photo takes you back to the page you came from, also after a change.
-const aboutPhoto = /^\/photo\/(\d+)/.exec(location.pathname);
-if (!aboutPhoto) {
-    const remember = () => sessionStorage.setItem("title", document.title.replace(/ · PicABird$/, ""));
-    remember();
-    addEventListener("pageshow", remember);
-} else if (back) {
-    const from = document.referrer && new URL(document.referrer);
-    if (from && from.origin === location.origin && !from.pathname.startsWith("/photo/")) {
-        // In Review the photo says where you were, because the series may be on another page by then.
-        const url = from.pathname === "/review" ? `/review?photo=${aboutPhoto[1]}` : from.pathname + from.search;
-        sessionStorage.setItem("came-from", JSON.stringify({ url, title: sessionStorage.getItem("title") }));
+// The arrow takes you back to the page you came from, also after a change. The trail holds the pages on the way here;
+// a page without an arrow, such as those in the menu, starts a new one.
+const here = location.pathname + location.search;
+const photoHere = /^\/photo\/(\d+)/.exec(location.pathname)?.[1];
+
+/** Another tab of the same page, or the next photo, is not a step of its own. */
+function placeOf(url) {
+    if (/^\/photo\/\d+\/series/.test(url)) return "series";
+    if (url.startsWith("/photo/")) return "photo";
+    return url.startsWith("/location?") ? url : url.split("?")[0];
+}
+
+/** Adds this page to the trail, and returns the page before it. */
+function followTrail() {
+    let trail = back ? JSON.parse(sessionStorage.getItem("trail")) ?? [] : [];
+    const before = trail.findIndex(({ url }) => url === here);
+    if (before >= 0) trail = trail.slice(0, before);
+    else if (trail.length && placeOf(trail.at(-1).url) === placeOf(here)) trail.pop();
+    const from = trail.at(-1);
+    // In Review the photo says where you were, because the series may be on another page by then.
+    if (photoHere && from && !from.photo && placeOf(from.url) === "/review") {
+        Object.assign(from, { url: `/review?photo=${photoHere}`, photo: photoHere });
     }
-    const origin = JSON.parse(sessionStorage.getItem("came-from"));
-    if (origin) {
-        back.href = origin.url;
-        back.title = tr("Back to {page}", { page: origin.title });
-        back.setAttribute("aria-label", back.title);
-    }
+    const save = () => {
+        const title = document.title.replace(/ · PicABird$/, "");
+        sessionStorage.setItem("trail", JSON.stringify([...trail, { url: here, title }].slice(-30)));
+    };
+    save();
+    // Some pages only get their title once the data is there.
+    addEventListener("pagehide", save, { once: true });
+    return from;
+}
+const cameFrom = followTrail();
+addEventListener("pageshow", (event) => event.persisted && followTrail());
+if (back && cameFrom) {
+    back.href = cameFrom.url;
+    back.title = tr("Back to {page}", { page: cameFrom.title });
+    back.setAttribute("aria-label", back.title);
+}
+if (photoHere) {
     // From Review you also go back once you have chosen the bird.
-    const review = origin?.url === "/review/sure" ? "sure" : /^\/review\?photo=(\d+)$/.exec(origin?.url)?.[1];
+    const review = cameFrom?.url === "/review/sure" ? "sure" : cameFrom?.photo;
     for (const form of review ? document.querySelectorAll("main form") : []) {
         form.append(make("input", { type: "hidden", name: "review", value: review }));
         form.addEventListener("submit", () => sessionStorage.setItem("back", "1"));
     }
 }
+
+// The notes of a photo save themselves.
+const notes = document.querySelector("[data-autosave]");
+if (notes) {
+    const field = notes.querySelector("textarea");
+    const status = notes.querySelector("[role=status]");
+    let saved = field.value;
+    let timer;
+    const save = async () => {
+        clearTimeout(timer);
+        const text = field.value;
+        if (text === saved) return;
+        saved = text;
+        try {
+            const response = await fetch(location.pathname, { method: "POST", body: new URLSearchParams({ action: "notes", notes: text }), keepalive: true });
+            if (!response.ok) throw new Error(response.status);
+            status.textContent = tr("Saved.");
+        } catch {
+            saved = null;
+            status.textContent = tr("Saving failed. Restart the app.");
+        }
+    };
+    field.addEventListener("input", () => {
+        status.textContent = "";
+        clearTimeout(timer);
+        timer = setTimeout(save, 1000);
+    });
+    field.addEventListener("change", save);
+    addEventListener("pagehide", save);
+}
+
+// Something typed in a form that you still have to save? Then a link asks first.
+const unsaved = () => [...document.querySelectorAll("[data-guard]")].some((form) =>
+    [...form.elements].some((field) => "defaultValue" in field && field.value !== field.defaultValue));
+let leaving = false;
+document.addEventListener("click", (event) => {
+    const link = event.target.closest?.("a[href]");
+    if (!link || leaving || link.target === "_blank" || event.ctrlKey || event.metaKey || !unsaved()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const stay = make("button", { type: "button", className: "button plain" }, tr("Stay"));
+    const leave = make("button", { type: "button", className: "button" }, tr("Leave"));
+    const dialog = make("dialog", { className: "ask" }, make("h2", {}, tr("Leave without saving?")),
+        make("p", {}, tr("What you typed has not been saved yet.")), make("div", { className: "row" }, stay, leave));
+    stay.addEventListener("click", () => dialog.close());
+    leave.addEventListener("click", () => {
+        leaving = true;
+        dialog.close();
+        link.click();
+    });
+    dialog.addEventListener("close", () => dialog.remove());
+    document.body.append(dialog);
+    dialog.showModal();
+    stay.focus();
+}, true);
 
 // Progress of downloading, which runs alongside the other tasks.
 const online = document.getElementById("online");
@@ -173,8 +251,14 @@ function toast(messages) {
     box.setAttribute("role", "status");
     for (const [category, text] of messages) {
         const line = document.createElement("div");
-        line.className = category === "error" ? "error" : "";
-        line.textContent = text;
+        line.className = category === "error" || category === "unknown" ? "error" : "";
+        // With these two, `text` is a pair: see base.html.
+        if (category === "link") line.append(make("a", { href: text[1] }, text[0]));
+        else if (category === "unknown") {
+            const add = make("button", { type: "button", className: "link" }, tr("Add as a new species"));
+            add.dataset.newSpecies = text[1];
+            line.append(text[0], " ", add);
+        } else line.textContent = text;
         if (category === "undo") {
             const button = document.createElement("button");
             button.type = "button";
@@ -197,6 +281,24 @@ function clearToast() {
     setTimeout(leave, 8000);
 }
 clearToast();
+// What was said just before the page changed.
+const said = sessionStorage.getItem("messages");
+sessionStorage.removeItem("messages");
+if (said) toast(JSON.parse(said));
+
+// A bird that is not in the list yet: the button in the notice adds it, and then makes the same choice again.
+const birdFields = () => [...document.querySelectorAll('main input[name="species"]')];
+const unknownBird = document.querySelector("[data-new-species]");
+if (unknownBird && birdFields().length === 1) birdFields()[0].value = unknownBird.dataset.newSpecies;
+document.addEventListener("click", (event) => {
+    const name = event.target.closest?.("[data-new-species]")?.dataset.newSpecies;
+    const field = name && birdFields().find((each) => each.value.trim() === name);
+    if (!field) return;
+    const extra = make("input", { type: "hidden", name: "add_species", value: "1" });
+    field.form.append(extra);
+    field.form.requestSubmit(field.parentElement.closest(".row, form").querySelector(".button"));
+    extra.remove();
+});
 
 let undoing = false;
 async function undo() {
@@ -204,10 +306,13 @@ async function undo() {
     undoing = true;
     try {
         const response = await fetch(document.body.dataset.undoUrl, { method: "POST", headers: { Accept: "application/json" } });
-        const { done, text, url } = await response.json();
+        const { done, text, url, photos } = await response.json();
         if (!done) toast([["message", text]]);
-        // In Review you go back to the photo; elsewhere you stay where you were.
-        else if (url && /^\/(review$|add)/.test(location.pathname)) location.href = url;
+        // In Review and Add you go back to the photo; elsewhere you stay where you were.
+        else if (url && location.pathname === "/review") location.href = url;
+        else if (url && location.pathname.startsWith("/add")) {
+            location.href = photos.length > 1 ? `/add/together?${photos.map((id) => `photo=${id}`).join("&")}` : `/add/${photos[0]}`;
+        }
         else {
             sessionStorage.setItem("back", "1");
             location.reload();
