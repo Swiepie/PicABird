@@ -1,7 +1,16 @@
 // Dropping in or choosing photos: with one photo you point out the bird, several photos are judged together.
+// Next to photos you added before, the new ones join them.
 const drop = document.getElementById("drop");
 const input = drop.querySelector("input");
 const status = document.getElementById("drop-status");
+
+/** The photos already on this page, and which of them you unticked. */
+function present() {
+    const one = document.querySelector("[data-photo]");
+    if (one) return { ids: [one.dataset.photo], off: [] };
+    const boxes = [...document.querySelectorAll("#groups .select")];
+    return { ids: boxes.map((box) => box.value), off: boxes.filter((box) => !box.checked).map((box) => box.value) };
+}
 
 async function sendOne(file, together) {
     const body = new FormData();
@@ -17,16 +26,21 @@ async function send(files) {
         return;
     }
     const all = [...files];
+    const { ids, off } = present();
+    const together = ids.length + all.length > 1;
     const added = [];
     const problems = [];
     try {
         for (const [index, file] of all.entries()) {
             status.textContent = all.length === 1 ? tr("Adding…") : tr("Photo {number} of {total}…", { number: index + 1, total: all.length });
-            const answer = await sendOne(file, all.length > 1);
+            const answer = await sendOne(file, together);
             if (answer.error) problems.push(answer.error);
             else added.push(answer);
         }
-        const next = added.length > 1 ? `${drop.dataset.together}?${added.map(({ id }) => `photo=${id}`).join("&")}` : added[0]?.url;
+        const query = new URLSearchParams([...ids, ...added.map(({ id }) => id)].map((id) => ["photo", id]));
+        for (const id of off) query.append("off", id);
+        const several = ids.length + added.length > 1;
+        const next = added.length === 0 ? null : several ? `${drop.dataset.together}?${query}` : added[0].url;
         status.textContent = problems.join(" ");
         // If you should read what went wrong first, you go on yourself.
         if (next && problems.length === 0) location.href = next;

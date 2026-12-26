@@ -1,0 +1,5 @@
+{# Adds more photos of the same bird to the ones on this page. See static/upload.js. #}
+<form id="drop" class="more" action="{{ url_for('add.upload') }}" data-together="{{ url_for('add.together') }}">
+    <label class="button">{{ tr("More photos of this bird") }}<input type="file" name="photo" accept="{{ photo_kinds }}" multiple class="visually-hidden"></label>
+    <span id="drop-status" class="muted" role="status"></span>
+</form>

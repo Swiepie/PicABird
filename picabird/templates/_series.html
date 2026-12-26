@@ -7,11 +7,11 @@
     <ul class="photos big" data-gallery>
         {% for p in group.photos %}
         <li class="pick" data-drawable>
-            <label class="tick"><input type="checkbox" class="select" name="photo" value="{{ p.id }}" checked autocomplete="off" aria-label="{{ tr("Photo {number}", number=loop.index) }}"></label>
+            <label class="tick"><input type="checkbox" class="select" name="photo" value="{{ p.id }}"{% if p.id not in off|default([]) %} checked{% endif %} autocomplete="off" aria-label="{{ tr("Photo {number}", number=loop.index) }}"></label>
             {{ thumb(p, moment(p), sharp=true) }}
             <div class="links">
                 <button type="button" class="link" data-bird>{{ tr("Another bird") }}</button>
-                {% if recognising %}<button type="button" class="link" data-draw="{{ url_for('add.look', photo_id=p.id) }}" data-area="{{ p.area or '' }}">{{ tr("Draw a box") }}</button>{% endif %}
+                {% if recognising %}<button type="button" class="link" data-draw="{{ url_for('add.look', photo_id=p.id, together=1 if uploaded else none) }}" data-area="{{ p.area or '' }}"{% if uploaded %} data-found="{{ p.bird or '' }}"{% endif %}>{{ tr("Draw a box") }}</button>{% endif %}
                 {% if p.good %}<span class="star">★ {{ tr("Best") }}</span>{% endif %}
             </div>
         </li>
@@ -20,7 +20,8 @@
     <div class="panel">
         <h2>{{ moment(group.photos[0]) }} <span class="muted">{{ trn(group.photos|length, "{count} photo", "{count} photos") }}</span></h2>
         {% if group.photos|length > 1 %}
-        <p class="picked"><span data-flip-count>{{ tr("{count} of {total} selected", count=group.photos|length, total=group.photos|length) }}</span> <button type="button" class="button plain" data-flip-all>{{ tr("Select none") }}</button></p>
+        {% set on = group.photos|length - off|default([])|length %}
+        <p class="picked"><span data-flip-count>{{ tr("{count} of {total} selected", count=on, total=group.photos|length) }}</span> <button type="button" class="button plain" data-flip-all>{{ tr("Select none") if on == group.photos|length else tr("Select all") }}</button></p>
         {% endif %}
         <div data-suggestions>
         {{ choices(group.suggestions) }}

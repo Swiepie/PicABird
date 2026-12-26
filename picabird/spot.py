@@ -1,6 +1,6 @@
 """Finds where the bird is in a photo, on your own computer and without internet.
 
-You do not see this box anywhere: recognition looks more closely there, and the sharpness is measured on the bird.
+Recognition looks more closely there, and the sharpness is measured on the bird. You only see this box when you add photos.
 
 Model: RF-DETR Nano by Roboflow (Apache 2.0), https://huggingface.co/onnx-community/rfdetr_nano-ONNX.
 """

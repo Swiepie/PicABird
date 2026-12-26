@@ -99,6 +99,18 @@ groups.addEventListener("submit", async (event) => {
     }
 });
 
+// Photos you added are judged together: untick one, and it no longer counts in the suggestions.
+if (groups.dataset.suggestionsUrl) {
+    const ticked = () => [...groups.querySelectorAll(".select:checked")].map((box) => box.value);
+    let judged = ticked().join();
+    document.addEventListener("chosen", () => {
+        const photos = ticked();
+        if (photos.length === 0 || photos.join() === judged) return;
+        judged = photos.join();
+        void recogniseBox(groups.dataset.suggestionsUrl, null, groups.querySelector("[data-suggestions]"), photos);
+    });
+}
+
 function prepare(button) {
     button.dataset.ready = "1";
     setupDrawing(button);

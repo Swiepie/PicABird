@@ -157,3 +157,18 @@ def test_compact_weights():
     assert numbers.shape == (2, 3) and np.abs(numbers).max() == 127
     assert np.abs(numbers * scale - table.T).max() <= scale.max() / 2 + 1e-6
     assert lay_out([1, 64, 65]) == ([0, 64, 128], 256)
+
+
+def test_without_a_date_only_the_bird_counts(env, model):
+    """Your other photos can have the same colours, but that says nothing about which bird this is."""
+    model(merel=0.3, buizerd=0.7)
+    client, db, photos, data = env
+    load(client)
+    save(scene(1), photos / "known.jpg", "2025-03-02T09:16:00")
+    save(scene(1), photos / "a.jpg", quality=60)
+    read(db, data, photos)
+    recognise.run(db, lambda *_: None)
+    merel = db.execute("SELECT id FROM species WHERE name = 'Merel'").fetchone()[0]
+    db.execute("UPDATE photos SET species_id = ?, status = 'confirmed', good = 1 WHERE path LIKE '%known.jpg'", [merel])
+    top = match.suggest(db, [photo(db, "a.jpg")])[0]
+    assert top.name == "Buizerd" and top.reason == "recognised"

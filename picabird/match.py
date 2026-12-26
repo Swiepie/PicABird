@@ -189,19 +189,23 @@ def _score(photo: sqlite3.Row, known: list, seen: list, offset: float, weight: W
     return best
 
 
-def suggest(db: sqlite3.Connection, photos: list, limit: int = 6, new: int = 1) -> list[Suggestion]:
+def suggest(db: sqlite3.Connection, photos: list, limit: int = 6, new: int = 1,
+            one_bird: bool = False) -> list[Suggestion]:
     """Suggestions for photos of one bird, the best first.
 
     `new` is how many species from outside your database may be added at most.
+    `one_bird`: you said yourself that all photos show the same bird, so they all count. In a series from Review
+    another bird can be in between: there only the photos with a box count, if you drew one.
     """
     weight = weights.load(db)
-    evidence = _evidence(db, photos, weight)
-    # If you drew a box somewhere, only what is in it counts.
-    boxed = [photo for photo in photos if photo["area"]]
+    boxed = [photo for photo in photos if photo["area"] and not one_bird]
     embeddings = [photo["embedding"] for photo in boxed or photos if photo["embedding"]]
     if embeddings and weight.recognition and recognise.available():
+        # Without a date there is no sighting to go by, and equal colours say little about the bird: then only look at it.
+        evidence = _evidence(db, [photo for photo in photos if photo["taken"]], weight)
         return _with_recognition(db, evidence, recognise.probabilities(embeddings), new, weight)[:limit]
 
+    evidence = _evidence(db, photos, weight)
     result = [Suggestion(species_id, name, score, reason) for species_id, (score, reason, name) in evidence.items()]
     result.sort(key=lambda s: -s.score)
     for index, item in enumerate(result):
