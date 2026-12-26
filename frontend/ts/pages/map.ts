@@ -3,6 +3,7 @@ import { MarkerClusterGroup } from "leaflet.markercluster";
 import { element, formatNumber } from "../components/dom";
 import { startPage } from "../components/page";
 import { popupBuilder } from "../components/popup";
+import { addSmoothZoom, SharpCanvas } from "../components/smooth-zoom";
 import { tr } from "../language";
 import type { Sighting } from "../models/types";
 
@@ -48,7 +49,7 @@ function clusterLayer(points: Point[]): L.Layer {
 function pointLayer(points: Point[]): L.Layer {
     // On a canvas the map stays smooth even with thousands of points.
     const color = getComputedStyle(document.documentElement).getPropertyValue("--marker").trim();
-    const renderer = L.canvas({ tolerance: 4 });
+    const renderer = new SharpCanvas({ tolerance: 4 });
     // Sightings at exactly the same place share one point and one popup.
     const places = new Map<string, Point[]>();
     for (const w of points) {
@@ -128,6 +129,7 @@ function createMap(): L.Map {
     const created = L.map("map", { layers: [street], zoomControl: false });
     L.control.zoom({ zoomInTitle: tr("Zoom in"), zoomOutTitle: tr("Zoom out") }).addTo(created);
     addFullscreenButton(created);
+    addSmoothZoom(created);
     created.setView([50.85, 4.35], 8);
     return created;
 }
@@ -137,7 +139,11 @@ function draw(): void {
     const key = selection.map((w) => w.id).join();
     const last = shown === "" && returned ? JSON.parse(sessionStorage.getItem(VIEW_KEY) ?? "null") : null;
     if (last?.shown === key) {
+        // Exactly as you left it, also in between two whole levels.
+        const { zoomSnap } = map.options;
+        map.options.zoomSnap = 0;
         map.setView(last.center, last.zoom, { animate: false });
+        map.options.zoomSnap = zoomSnap;
     } else if (key !== shown && selection.length > 0) {
         const bounds = L.latLngBounds(selection.map((w) => [w.lat, w.lng] as L.LatLngTuple));
         map.fitBounds(bounds, { padding: [24, 24], maxZoom: 15, animate: false });
