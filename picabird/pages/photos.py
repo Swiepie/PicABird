@@ -17,8 +17,8 @@ from flask import (
     url_for,
 )
 
-from .. import history, match, recognise
-from ..images import for_screen, resized, sharpness
+from .. import history, match, recognise, spot
+from ..images import for_screen, resized
 from ..language import tr
 from ..online import folder, image_url
 from ..web import (
@@ -231,22 +231,21 @@ def best(photo_id):
     photos = match.whole_series(g.db, photo)
     scores = {row["id"]: measured(row) for row in photos}
     g.db.commit()
-    order = sorted(scores, key=lambda i: -scores[i])
     return render_template("series.html", photo=photo, photos=photos,
-                           sharpest=order[0] if len(order) > 1 and scores[order[0]] > 0 else None,
+                           sharpest=spot.sharpest(scores) if len(scores) > 1 else None,
                            species=one("species", photo["species_id"]) if photo["species_id"] else None)
 
 
-def measured(photo) -> float:
-    """The sharpness. It is measured once and then kept."""
+def measured(photo) -> tuple[bool, float]:
+    """For spot.sharpest(). It is measured once and then kept."""
     if photo["sharp"] is not None:
-        return photo["sharp"]
+        return bool(photo["area"] or photo["bird"]), photo["sharp"]
     try:
-        value = sharpness(photo["path"], json.loads(photo["area"]) if photo["area"] else None)
+        value, bird = spot.measure(photo["path"], photo["area"], photo["bird"])
     except OSError:
-        return 0.0  # file away for a moment: try again next time
-    g.db.execute("UPDATE photos SET sharp = ? WHERE id = ?", [value, photo["id"]])
-    return value
+        return False, 0.0  # file away for a moment: try again next time
+    g.db.execute("UPDATE photos SET sharp = ?, bird = ? WHERE id = ?", [value, bird, photo["id"]])
+    return bool(photo["area"] or bird), value
 
 
 @bp.post("/photo/<int:photo_id>/series")

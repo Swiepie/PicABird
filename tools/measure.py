@@ -28,7 +28,7 @@ Numenius arquata;Tringa totanus;Gallinago gallinago;Calidris alpina;Chroicocepha
 Larus fuscus;Larus canus;Motacilla alba;Motacilla cinerea;Motacilla flava;Anthus pratensis;Alauda arvensis
 Hirundo rustica;Phylloscopus collybita;Phylloscopus trochilus;Sylvia atricapilla;Saxicola rubicola
 Phoenicurus phoenicurus;Phoenicurus ochruros;Oenanthe oenanthe;Regulus regulus;Regulus ignicapilla"""
-PER_SPECIES = 4
+PER_SPECIES = 8
 
 
 def get(url: str) -> bytes:
@@ -51,22 +51,23 @@ def main() -> None:
             f"https://api.inaturalist.org/v1/observations?taxon_name={query}&place_id=7008,7506&quality_grade=research"
             f"&photos=true&photo_license=cc0,cc-by,cc-by-nc&created_d1=2026-09-01&per_page={PER_SPECIES}"))["results"]
         for observation in found:
-            raw = get(observation["photos"][0]["url"].replace("square", "large"))
+            raw = get(observation["photos"][0]["url"].replace("square", "original"))
             start = time.time()
-            embedding = recognise.embed(io.BytesIO(raw))
+            embedding, bird = recognise.embed(io.BytesIO(raw))
             timing += time.time() - start
-            both = np.frombuffer(embedding, "float16").reshape(2, -1)
+            views = np.frombuffer(embedding, "float16").reshape(3 if bird else 2, -1)
             score["photos"] += 1
-            for view, blob in (("both", embedding), ("whole", both[:1].tobytes()), ("middle", both[1:].tobytes())):
+            score["bird found"] += bool(bird)
+            for view, blob in (("as in the app", embedding), ("without finding the bird", views[:2].tobytes())):
                 chances = recognise.probabilities([blob])
                 order = np.argsort(-chances)
                 known = sorted((i for i in numbers if i is not None), key=lambda i: -chances[i])
                 score[f"{view}: first of all species"] += order[0] == number
                 score[f"{view}: first of these {len(names)}"] += known[0] == number
                 score[f"{view}: in the first three of these {len(names)}"] += number in known[:3]
-                if view == "both" and known[0] != number:
+                if view == "as in the app" and known[0] != number:
                     wrong.append(f"{name} -> {recognise.label(known[0], in_dutch=False)[1]} ({chances[known[0]]:.2f})")
-                if view == "both" and chances[known[0]] >= 0.6:
+                if view == "as in the app" and chances[known[0]] >= 0.6:
                     score["sure (0.6 or more)"] += 1
                     score["sure and correct"] += known[0] == number
         time.sleep(1)

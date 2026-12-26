@@ -55,7 +55,8 @@ CREATE TABLE IF NOT EXISTS photos (
     width INTEGER NOT NULL, height INTEGER NOT NULL,
     hash TEXT NOT NULL, look BLOB NOT NULL,
     embedding BLOB,                    -- from bird recognition, empty until it has looked
-    area TEXT,                         -- the box around the bird as {x, y, w, h}, or empty
+    area TEXT,                         -- the box you drew around the bird as {x, y, w, h}, or empty
+    bird TEXT,                         -- where the app found the bird itself; '' is nowhere, NULL is not looked yet
     sharp REAL,                        -- sharpness, empty until measured
     doubt INTEGER NOT NULL DEFAULT 0,  -- unticked in the sure suggestions
     species_id INTEGER REFERENCES species(id),
@@ -102,7 +103,7 @@ CREATE TABLE IF NOT EXISTS trip_photos (
     mtime REAL NOT NULL, size INTEGER NOT NULL,
     taken TEXT, day TEXT, width INTEGER, height INTEGER,
     hash TEXT, look BLOB,              -- empty until the photo has been looked at
-    sharp REAL
+    bird TEXT, sharp REAL              -- as in photos
 );
 CREATE INDEX IF NOT EXISTS trip_photos_trip ON trip_photos(trip_id);
 """
@@ -165,6 +166,11 @@ def prepare(folder: Path) -> None:
         looks = setting(db, "looks")
         if looks:
             set_setting(db, "looks", json.dumps(legacy.translate_looks(json.loads(looks))))
+    # From before the app found the bird itself: then the sharpness was that of the middle of the photo.
+    if _add_column(db, "bird TEXT"):
+        db.execute("UPDATE photos SET sharp = NULL WHERE area IS NULL")
+    if _add_column(db, "bird TEXT", "trip_photos"):
+        db.execute("UPDATE trip_photos SET sharp = NULL")
     db.executescript(VIEWS)
     db.execute(f"PRAGMA user_version = {VERSION}")
     db.commit()
@@ -197,9 +203,12 @@ def _dutch_names(db: sqlite3.Connection) -> None:
             db.execute("UPDATE species SET name = ? WHERE id = ?", [name, row["id"]])
 
 
-def _add_column(db: sqlite3.Connection, column: str, table: str = "photos") -> None:
-    if column.split()[0] not in [row["name"] for row in db.execute(f"PRAGMA table_info({table})")]:
-        db.execute(f"ALTER TABLE {table} ADD COLUMN {column}")
+def _add_column(db: sqlite3.Connection, column: str, table: str = "photos") -> bool:
+    """True if the column was not there yet."""
+    if column.split()[0] in [row["name"] for row in db.execute(f"PRAGMA table_info({table})")]:
+        return False
+    db.execute(f"ALTER TABLE {table} ADD COLUMN {column}")
+    return True
 
 
 def _renew_colours(db: sqlite3.Connection, folder: Path) -> None:

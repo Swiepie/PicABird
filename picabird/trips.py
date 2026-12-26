@@ -15,10 +15,10 @@ from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import history, legacy
+from . import history, legacy, spot
 from .db import connect
 from .formats import PACKAGES, PICTURES, RAW, READABLE
-from .images import analyse, sharpness
+from .images import analyse
 
 PLACES = {"keep": "keep", "drop": "reject"}
 NAMES = {name for folder in PLACES.values() for name in (folder, legacy.OLD[folder])}
@@ -146,15 +146,16 @@ def look_at(db: sqlite3.Connection, data: Path, photo: sqlite3.Row, path: Path) 
     db.commit()
 
 
-def measured(db: sqlite3.Connection, root: Path, photo: sqlite3.Row) -> float:
-    if photo["sharp"] is None:
-        try:
-            value = sharpness(full(root, photo["place"], photo["name"]), None)
-        except OSError:
-            return 0.0
-        db.execute("UPDATE trip_photos SET sharp = ? WHERE id = ?", [value, photo["id"]])
-        return value
-    return photo["sharp"]
+def measured(db: sqlite3.Connection, root: Path, photo: sqlite3.Row) -> tuple[bool, float]:
+    """For spot.sharpest(). It is measured once and then kept."""
+    if photo["sharp"] is not None:
+        return bool(photo["bird"]), photo["sharp"]
+    try:
+        value, bird = spot.measure(full(root, photo["place"], photo["name"]), None, photo["bird"])
+    except OSError:
+        return False, 0.0
+    db.execute("UPDATE trip_photos SET sharp = ?, bird = ? WHERE id = ?", [value, bird, photo["id"]])
+    return bool(bird), value
 
 
 # Moving

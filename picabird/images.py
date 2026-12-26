@@ -59,7 +59,7 @@ def for_screen(path) -> tuple[io.BytesIO, str]:
 def sharpness(source, area: dict | None) -> float:
     """How many fine lines there are around the bird. Only comparable within one series."""
     grey = formats.read(source, 2000, "L").image.convert("L")
-    # Without a box we look at the middle, because that is where the bird usually is.
+    # Without a box we look at the middle, because that is where the bird usually is. See also spot.py.
     area = area or {"x": 0.25, "y": 0.25, "w": 0.5, "h": 0.5}
     left, top = area["x"] * grey.width, area["y"] * grey.height
     part = grey.crop((round(left), round(top), round(left + max(16, area["w"] * grey.width)),

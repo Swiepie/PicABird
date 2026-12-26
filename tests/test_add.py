@@ -48,7 +48,7 @@ def test_box_at_review_counts_for_the_whole_series(env, monkeypatch):
     asked = []
     monkeypatch.setattr(recognise, "available", lambda: True)
     monkeypatch.setattr(recognise, "pending", lambda _: [])
-    monkeypatch.setattr(recognise, "embed", lambda path: b"heel")
+    monkeypatch.setattr(recognise, "embed", lambda path: (b"heel", ""))
     monkeypatch.setattr(recognise, "embed_area", lambda path, area: b"broken")
     monkeypatch.setattr("picabird.match._with_recognition", lambda *_: [])
     monkeypatch.setattr(recognise, "probabilities", asked.append)

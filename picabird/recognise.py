@@ -6,13 +6,14 @@ We keep those numbers per photo, so a new species in your database counts right 
 Model: https://huggingface.co/birder-project/rope_vit_reg4_b14_capi-intermediate-eu-common (Apache 2.0).
 """
 import json
+import math
 import sqlite3
 from functools import cache
 from pathlib import Path
 
 from PIL import Image
 
-from . import formats
+from . import formats, spot
 from .images import to_srgb
 from .names import dutch, spellings
 
@@ -26,6 +27,7 @@ FOLDER = Path(__file__).parent / "model"
 SIZE = 336
 MEAN = (0.5191, 0.5306, 0.4877)
 STD = (0.2316, 0.2304, 0.2588)
+AROUND = 1.6              # how much we look at around the bird: 1 is only the bird itself
 
 
 def available() -> bool:
@@ -56,10 +58,26 @@ def _square(image: Image.Image, part: float) -> Image.Image:
     return image.crop(tuple(round(v) for v in (left, top, left + side, top + side)))
 
 
-def embed(source) -> bytes:
-    """Look twice: at almost the whole photo, and at the middle, because the bird is often small."""
-    image = to_srgb(formats.read(source, 1200).image)
-    return _pack(_square(image, part) for part in (0.9, 0.5))
+def embed(source) -> tuple[bytes, str]:
+    """Looks at almost the whole photo, at the middle, and closely at the bird if we can find it.
+
+    The first two always count too, because in a mixed group the bird we find can be another one.
+    Also returns where the bird is, as spot.as_text() writes it.
+    """
+    image = to_srgb(formats.read(source, spot.ENOUGH).image)
+    views = [_square(image, part) for part in (0.9, 0.5)]
+    bird = spot.find(image)
+    if bird:
+        views.append(_closely(source, image, tuple(bird.values())))
+    return _pack(views), spot.as_text(bird)
+
+
+def _closely(source, image: Image.Image, bird: tuple[float, float, float, float]) -> Image.Image:
+    """The part around the bird. If it is small, from a larger version of the photo."""
+    left, _, right, _ = square_around(image.size, bird, AROUND)
+    if right - left < SIZE:
+        image = to_srgb(formats.read(source, math.ceil(max(image.size) * SIZE / (right - left))).image)
+    return image.crop(square_around(image.size, bird, AROUND))
 
 
 def embed_area(source, area: tuple[float, float, float, float]) -> bytes:
@@ -68,11 +86,12 @@ def embed_area(source, area: tuple[float, float, float, float]) -> bytes:
     return _pack([to_srgb(image.crop(square_around(image.size, area)))])
 
 
-def square_around(size: tuple[int, int], area: tuple[float, float, float, float]) -> tuple[int, int, int, int]:
-    """A square around the part with a small margin, and as much as possible inside the photo."""
+def square_around(size: tuple[int, int], area: tuple[float, float, float, float],
+                  margin: float = 1.1) -> tuple[int, int, int, int]:
+    """A square around the part with a margin, and as much as possible inside the photo."""
     width, height = size
     left, top, part_x, part_y = area
-    side = max(part_x * width, part_y * height, 16) * 1.1
+    side = max(part_x * width, part_y * height, 16) * margin
     side = min(side, max(size))
     x = left * width + (part_x * width - side) / 2
     y = top * height + (part_y * height - side) / 2
@@ -144,8 +163,22 @@ def scientific(name: str) -> str | None:
 
 
 def pending(db: sqlite3.Connection) -> list[sqlite3.Row]:
-    return db.execute("SELECT id, path, area FROM photos WHERE status = 'new' AND missing = 0 AND embedding IS NULL "
-                      "ORDER BY taken DESC").fetchall()
+    # Photos from before we looked for the bird keep their suggestions until we have looked again.
+    again = "OR (bird IS NULL AND area IS NULL)" if spot.available() else ""
+    return db.execute("SELECT id, path, area FROM photos WHERE status = 'new' AND missing = 0 "
+                      f"AND (embedding IS NULL {again}) ORDER BY taken DESC").fetchall()
+
+
+def _look(path: str, area: str | None) -> tuple[bytes, str | None]:
+    """Only at your own box, or at the whole photo."""
+    return (embed_area(path, tuple(json.loads(area).values())), None) if area else embed(path)
+
+
+def look_at(db: sqlite3.Connection, photo: sqlite3.Row, area: str | None) -> None:
+    """Looks at one photo, and remembers that and the box. May raise an OSError."""
+    embedding, bird = _look(photo["path"], area)
+    db.execute("UPDATE photos SET embedding = ?, area = ?, bird = ?, sharp = NULL WHERE id = ?",
+               [embedding, area, bird, photo["id"]])
 
 
 def run(db: sqlite3.Connection, progress) -> int:
@@ -157,10 +190,10 @@ def run(db: sqlite3.Connection, progress) -> int:
     for index, photo in enumerate(work, 1):
         progress(index, len(work))
         try:
-            # If you ever drew a box, that still holds.
-            area = json.loads(photo["area"]).values() if photo["area"] else None
-            seen = embed_area(photo["path"], area) if area else embed(photo["path"])
-            db.execute("UPDATE photos SET embedding = ? WHERE id = ?", [seen, photo["id"]])
+            embedding, bird = _look(photo["path"], photo["area"])  # if you ever drew a box, that still holds
+            # Unless you drew another one in the meantime: then that has been looked at already.
+            db.execute("UPDATE photos SET embedding = ?, bird = ?, sharp = NULL WHERE id = ? AND area IS ?",
+                       [embedding, bird, photo["id"], photo["area"]])
         except OSError:  # gone or unreadable by now: try again next time
             continue
         db.commit()

@@ -29,7 +29,7 @@ def upload():
     if "together" in request.form and recognise.available():
         photo = one("photos", photo_id)
         if not photo["embedding"]:
-            g.db.execute("UPDATE photos SET embedding = ? WHERE id = ?", [recognise.embed(photo["path"]), photo_id])
+            recognise.look_at(g.db, photo, photo["area"])
     g.db.commit()
     return jsonify(url=url_for("add.point", photo_id=photo_id), id=photo_id)
 
@@ -65,14 +65,12 @@ def look(photo_id):
     if recognise.available():
         try:
             area = _area()
-            embedding = recognise.embed_area(photo["path"], area) if area else recognise.embed(photo["path"])
+            # Saved, so that every page looks at this part from now on.
+            recognise.look_at(g.db, photo, json.dumps(dict(zip("xywh", area))) if area else None)
         except ValueError:
             return tr("Choose a larger part of the photo."), 400
         except OSError:
             return tr("The file of this photo was not found."), 404
-        # Saved, so that every page looks at this part from now on.
-        box = json.dumps(dict(zip("xywh", area))) if area else None
-        g.db.execute("UPDATE photos SET embedding = ?, area = ?, sharp = NULL WHERE id = ?", [embedding, box, photo_id])
         g.db.commit()
     # In Review the suggestions are about the whole series.
     ids = {photo_id, *(int(i) for i in request.form.getlist("photo") if i.isdigit())}

@@ -1,7 +1,7 @@
 """Clean up: choosing which photos you keep. The rest is set aside or goes to the bin."""
 from flask import Blueprint, flash, g, jsonify, render_template, request, url_for
 
-from .. import history, similar, trash
+from .. import history, similar, spot, trash
 from ..language import tr
 from ..web import checked_numbers, checked_photos, data_folder, go_back, one, plural, save_and_tidy, will_change
 from .photos import measured
@@ -57,8 +57,7 @@ def sharpest():
     """Which photo of a group is the sharpest? Measuring takes a moment, so only once the page is there."""
     scores = {photo["id"]: measured(photo) for photo in checked_photos()}
     g.db.commit()
-    best = max(scores, key=lambda number: scores[number], default=None)
-    return jsonify(photo=best if best and scores[best] > 0 else None)
+    return jsonify(photo=spot.sharpest(scores))
 
 
 @bp.get("/aside")

@@ -130,7 +130,7 @@ def add_file(db: sqlite3.Connection, data: Path, path: Path, chosen: bool = Fals
     columns = list(info)
     if at_path and at_path["taken"] == info["taken"] and distance(at_path["hash"], info["hash"]) <= SAME_PICTURE:
         # The same photo, edited in the meantime: the bird stays.
-        db.execute(f"UPDATE photos SET sha=?, mtime=?, size=?, missing=0, embedding=NULL, area=NULL, sharp=NULL, "
+        db.execute(f"UPDATE photos SET sha=?, mtime=?, size=?, missing=0, embedding=NULL, area=NULL, bird=NULL, sharp=NULL, "
                    f"{', '.join(c + '=?' for c in columns)} WHERE id=?", [sha, *place[1:], *info.values(), at_path["id"]])
         return at_path["id"], False
     if at_path:

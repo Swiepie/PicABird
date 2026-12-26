@@ -33,7 +33,7 @@ Download the zip for your computer from [Releases](https://github.com/Swiepie/Pi
 You get that warning because the app has no paid signature.
 
 You can also run it from the source code, with Python 3.11 or newer: `start.bat` on Windows, `bash start.command` on a Mac.
-The first time, this downloads the recognition model (346 MB). With a very new Python version, bird recognition may not work
+The first time, this downloads the models for bird recognition (375 MB). With a very new Python version, bird recognition may not work
 yet; the rest of the app does.
 
 **Updating**: in **Settings**, under **Version**, click **Check for updates** and then **Update now**. The app downloads the new
@@ -79,7 +79,8 @@ Photos taken shortly after each other are shown as one series, with suggestions 
 the app is not sure, use **Draw a box** to draw a box around the bird: recognition then only looks there.
 
 - **Approve sure suggestions** puts all series with a strong suggestion on one page. Untick what is not right.
-- **Choose best photo** shows the series side by side and suggests the sharpest. That says nothing about the pose of the bird.
+- **Choose best photo** shows the series side by side and suggests the one where the bird itself is the sharpest.
+  That says nothing about the pose of the bird.
 - **Not the whole series?** Click the ticks, or drag the mouse over photos to switch them on or off together. Shift takes
   everything in between. Ctrl (Cmd on a Mac) with a click on the photo works too, and in the large photo the space bar.
 - **Another bird** under a photo changes the bird of only that photo. The rest of the series stays. This works on every page: hold
@@ -217,7 +218,8 @@ your photos, choices, colours and folders are kept. Folders that already exist k
 
 1. **Recognition**: the model [Birder](https://huggingface.co/birder-project/rope_vit_reg4_b14_capi-intermediate-eu-common)
    looks at the photo. It knows 700 bird species of Europe and its surroundings. This happens on your own computer, without
-   internet.
+   internet. A second model, [RF-DETR](https://github.com/roboflow/rf-detr), first finds where the bird is, so recognition also
+   looks closely at a small bird. You do not see that; if it goes wrong, draw a box yourself.
 2. **Colour and time**: how well the photo fits your sightings and photos of that day. Colour counts for 60% and time for 40%.
    Up to an hour's difference with your sighting matters little.
 
@@ -225,9 +227,9 @@ So when the model is in doubt, a bird you saw that day goes first. These are the
 **Settings**. If the model sees a species that is not in your database yet, you can add it right away. It does not know hybrids
 or birds from outside Europe; you choose those yourself.
 
-On 356 recent photos of 89 common species from Belgium and the Netherlands, the right bird came first in 93% of cases and was
-among the first three in 98%, when the model only had to choose from those 89. Measure it yourself with
-`python -m tools.measure`.
+On 687 recent photos of 89 common species from Belgium and the Netherlands, the right bird came first in 96% of cases and was
+among the first three in 99%, when the model only had to choose from those 89. Among all 700 species it came first in 89%, and
+in 87% without finding the bird first. Measure it yourself with `python -m tools.measure`.
 
 ## Credits and licences
 
@@ -237,6 +239,9 @@ PicABird is built on the work of others. With thanks to:
   [rope_vit_reg4_b14_capi-intermediate-eu-common](https://huggingface.co/birder-project/rope_vit_reg4_b14_capi-intermediate-eu-common),
   under the [Apache 2.0 licence](https://www.apache.org/licenses/LICENSE-2.0). Changed for this app: converted to
   ONNX and reduced to 8 bits.
+- **[RF-DETR](https://github.com/roboflow/rf-detr)** by Roboflow, for finding the bird in a photo. The app uses the 8-bit version of
+  [rfdetr_nano-ONNX](https://huggingface.co/onnx-community/rfdetr_nano-ONNX), under the
+  [Apache 2.0 licence](https://www.apache.org/licenses/LICENSE-2.0).
 - **[BirdNET-Analyzer](https://github.com/birdnet-team/BirdNET-Analyzer)** by the BirdNET team, for the Dutch bird names, from the labels of version 2.4. Changed: only the
   translated names, with about sixty added. The code of BirdNET-Analyzer is under MIT, the models under
   [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). For `picabird/dutch.json` we follow the latter:
@@ -287,6 +292,7 @@ picabird/
   language.py      the language of the app (nl.json has the Dutch texts)
   match.py         linking photos to birds
   recognise.py     recognising birds with the model
+  spot.py          finding where the bird is in a photo
   online.py        downloading online photos
   organise.py      moving to "birds"
   similar.py       photos that look alike
@@ -297,7 +303,7 @@ picabird/
   transfer.py      downloading and loading everything
   templates/  static/
 frontend/          map, filters, tables and chart in TypeScript; the output is in static/gen
-tools/             fetching, converting and measuring the model
+tools/             fetching, converting and measuring the models
 tests/             with made-up data
 docs/              the pictures in this README
 ```
@@ -310,7 +316,7 @@ python -m tools.get_model
 python -m pytest
 ```
 
-`python -m tools.get_model` fetches the recognition model once; `start.bat` and `start.command` do this by themselves.
+`python -m tools.get_model` fetches the models once; `start.bat` and `start.command` do this by themselves.
 
 A new text in the app goes through `tr("…")`, or `trn` for singular and plural, with its Dutch translation in
 `picabird/nl.json`. A test says so if one is missing.
