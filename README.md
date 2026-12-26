@@ -115,6 +115,7 @@ arrow keys go from photo to photo. The details (`I`) also show the camera, the l
   large photo. Until you choose one, it is your newest good photo.
 - **Select** lets you move several photos to another bird, compare, export or delete them at once. You can also draw a box over
   the photos with the mouse. Shift chooses a range, and Ctrl+A (Cmd+A on a Mac) everything.
+- **Right-click** a photo to show the file in Finder or Explorer. This works on every page with photos, also in the large photo.
 - The slider sets how many photos are in a row. Pinching on a trackpad, or Ctrl with the mouse wheel, does the same.
 
 ### Map, Locations and Overview
