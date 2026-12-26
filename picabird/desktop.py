@@ -14,6 +14,7 @@ try:
 except ImportError:  # then run.py opens the browser
     webview = None
 
+from . import titlebar
 from .language import tr
 
 ICONS = Path(__file__).parent / "icon"
@@ -21,6 +22,9 @@ mode = "starting"  # afterwards "window" or "browser"; single.py of a second app
 problem = ""  # why there was no window, for the notice in the browser
 PLACE = "window.json"  # how large the window was and where it stood
 BAR = 28  # height of the title bar on a Mac, also in base.css
+SIZE = (1400, 950)  # the first time
+bar = None  # our own title bar on Windows 11
+look = {}  # the last colours of the window on Windows, so that next time it does not start white
 
 
 FILE_MANAGER = {"win32": "Explorer", "darwin": "Finder"}.get(sys.platform, "the folder")
@@ -55,12 +59,51 @@ def show_window(url: str, data: Path) -> bool:
 
 
 def _prepare_windows() -> None:
+    import ctypes
+    # Sharp on every screen, also if they have different scales. Must come before the first window.
+    ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
     if hasattr(sys, "_MEIPASS"):
         unblock(Path(sys._MEIPASS))
     from webview.platforms.winforms import is_chromium
     if not is_chromium:
         raise RuntimeError(tr("Microsoft Edge WebView2 is missing on this computer. Install it for free from {address} "
                               "and restart the app.", address="https://developer.microsoft.com/microsoft-edge/webview2"))
+    try:
+        _narrow_scrollbars()
+    except Exception:
+        traceback.print_exc()  # then with ordinary scrollbars
+
+
+def _narrow_scrollbars() -> None:
+    """Scrollbars that lie over the page, as on a Mac. pywebview has no setting for this, so we make the browser."""
+    from Microsoft.Web.WebView2.Core import CoreWebView2Environment, CoreWebView2EnvironmentOptions, CoreWebView2ScrollbarStyle
+    from System import Action
+    from System.Threading.Tasks import Task, TaskScheduler
+    from webview.platforms import edgechromium
+    usual = edgechromium.WebView2
+
+    class Browser(usual):
+        def EnsureCoreWebView2Async(self, _environment):
+            def ordinary():
+                traceback.print_exc()
+                usual.EnsureCoreWebView2Async(self, None)
+
+            def start(task):
+                try:
+                    usual.EnsureCoreWebView2Async(self, task.Result)
+                except Exception:
+                    ordinary()
+            try:
+                chosen = self.CreationProperties
+                # All five, because otherwise Python picks the wrong constructor.
+                options = CoreWebView2EnvironmentOptions(chosen.AdditionalBrowserArguments, None, None, False, None)
+                options.ScrollBarStyle = CoreWebView2ScrollbarStyle.FluentOverlay
+                making = CoreWebView2Environment.CreateAsync(None, chosen.UserDataFolder, options)
+                making.ContinueWith(Action[Task[CoreWebView2Environment]](start),
+                                    TaskScheduler.FromCurrentSynchronizationContext())
+            except Exception:
+                ordinary()
+    edgechromium.WebView2 = Browser
 
 
 def unblock(folder: Path) -> None:
@@ -74,8 +117,10 @@ def unblock(folder: Path) -> None:
 
 def open_window(url: str, data: Path) -> None:
     """Shows the window and only returns when it is closed."""
-    window = webview.create_window("PicABird", url, width=1400, height=950, min_size=(480, 500), text_select=True)
+    window = webview.create_window("PicABird", url, width=SIZE[0], height=SIZE[1], min_size=(480, 500), text_select=True)
     window.events.shown += _opened
+    if sys.platform == "win32":
+        window.events.before_show += lambda: _on_windows(window)
     window.events.before_show += lambda: _put_back(window, data / PLACE)
     window.events.closing += lambda: _remember(window, data / PLACE)
     if sys.platform == "win32":
@@ -110,6 +155,8 @@ def _put_back(window, file: Path) -> None:
     """The way you left the window last time, if that screen is still there."""
     try:
         place = json.loads(file.read_text("utf-8"))
+        if sys.platform == "win32" and place.get("look"):
+            colour_window(**place["look"])
         x, y, width, height = (int(place[key]) for key in ("x", "y", "width", "height"))
         (_place_on_windows if sys.platform == "win32" else _place_on_mac)(
             window.native, x, y, width, height, bool(place["maximized"]))
@@ -123,17 +170,45 @@ def _remember(window, file: Path) -> None:
     try:
         place = (_place_from_windows if sys.platform == "win32" else _place_from_mac)(window.native)
         if place:
+            if look:
+                place["look"] = look
             file.write_text(json.dumps(place), "utf-8")
     except Exception:
         traceback.print_exc()  # the window must always be able to close
+
+
+def _on_windows(window) -> None:
+    """The first time in the middle, and never larger than the screen: with a scale of 150% that is soon too small."""
+    global bar
+    from System.Drawing import Rectangle
+    from System.Windows.Forms import FormStartPosition, Screen
+    form = window.native
+    screen = Screen.PrimaryScreen.WorkingArea
+    width, height = min(form.Width, screen.Width * 19 // 20), min(form.Height, screen.Height * 19 // 20)
+    form.StartPosition = FormStartPosition.Manual
+    form.Bounds = Rectangle(screen.X + (screen.Width - width) // 2, screen.Y + (screen.Height - height) // 2, width, height)
+    if titlebar.possible():
+        try:
+            bar = titlebar.TitleBar(form)
+        except Exception:
+            traceback.print_exc()  # then with an ordinary title bar
+    # Windows reports every change of its own settings, and pywebview then takes the colours of Windows.
+    form.update_title_bar_theme = lambda: look and _colour(form, **look)
+    form.webview.CoreWebView2InitializationCompleted += lambda sender, args: _follow_full_screen(sender)
+
+
+def _follow_full_screen(page) -> None:
+    if bar and page.CoreWebView2:
+        page.CoreWebView2.ContainsFullScreenElementChanged += (
+            lambda sender, args: bar.fill_screen(sender.ContainsFullScreenElement))
 
 
 def _place_on_windows(form, x: int, y: int, width: int, height: int, maximized: bool) -> None:
     from System.Drawing import Rectangle
     from System.Windows.Forms import FormStartPosition, FormWindowState, Screen
     # The title bar must be within reach, or you cannot drag the window.
-    bar = Rectangle(x, y, width, 40)
-    seen = [Rectangle.Intersect(screen.WorkingArea, bar) for screen in Screen.AllScreens]
+    strip = Rectangle(x, y, width, 40)
+    seen = [Rectangle.Intersect(screen.WorkingArea, strip) for screen in Screen.AllScreens]
     if any(part.Width >= 100 and part.Height >= 20 for part in seen):
         form.StartPosition = FormStartPosition.Manual
         form.Bounds = Rectangle(x, y, width, height)
@@ -143,8 +218,10 @@ def _place_on_windows(form, x: int, y: int, width: int, height: int, maximized: 
 
 def _place_from_windows(form) -> dict:
     from System.Windows.Forms import FormWindowState
+    if bar and bar.full:
+        return {}  # then what it was before still holds
     # If the window fills the screen or is in the taskbar, its size before that counts.
-    place = form.Bounds if form.WindowState == FormWindowState.Normal else form.RestoreBounds
+    place = form.Bounds if form.WindowState == FormWindowState.Normal else bar.usual_place() if bar else form.RestoreBounds
     return {"x": place.X, "y": place.Y, "width": place.Width, "height": place.Height,
             "maximized": form.WindowState == FormWindowState.Maximized}
 
@@ -259,37 +336,35 @@ def _handle():
     return wintypes.HWND(webview.windows[0].native.Handle.ToInt64())
 
 
-def colour_title_bar(colour: str, dark: bool) -> None:
-    """Only Windows 11 can do this; older versions keep the ordinary title bar."""
-    if style() != "windows" or not re.fullmatch("#[0-9a-fA-F]{6}", colour):
+def colour_window(sidebar: str, background: str, dark: bool, width: int) -> None:
+    """The title bar on Windows, and what you see when there is no page for a moment; otherwise that is white,
+    also when it is dark. `width` is how many pixels of the bar are above the sidebar."""
+    global look
+    if not has_window() or not all(re.fullmatch("#[0-9a-fA-F]{6}", colour) for colour in (sidebar, background)):
         return
-    import ctypes
-    from ctypes import byref, c_int
-    # 20 is a dark title bar, 35 its colour as BBGGRR.
-    for what, value in ((20, int(dark)), (35, int(colour[5:7] + colour[3:5] + colour[1:3], 16))):
-        ctypes.windll.dwmapi.DwmSetWindowAttribute(_handle(), what, byref(c_int(value)), 4)
-
-
-def colour_background(colour: str) -> None:
-    """What you see when there is no page for a moment; otherwise that is white, also when it is dark."""
-    if not has_window() or not re.fullmatch("#[0-9a-fA-F]{6}", colour):
-        return
-    red, green, blue = (int(colour[i:i + 2], 16) for i in (1, 3, 5))
     window = webview.windows[0]
     if sys.platform == "darwin":
         def change(frame, page):
             import AppKit
             page.setValue_forKey_(False, "drawsBackground")  # then you see the window behind it
-            frame.setBackgroundColor_(AppKit.NSColor.colorWithSRGBRed_green_blue_alpha_(red / 255, green / 255, blue / 255, 1))
+            red, green, blue = (value / 255 for value in titlebar.rgb(background))
+            frame.setBackgroundColor_(AppKit.NSColor.colorWithSRGBRed_green_blue_alpha_(red, green, blue, 1))
         _on_mac(window, change)
     else:
         from System import Action
-        from System.Drawing import Color
-        form = window.native
+        look = {"sidebar": sidebar, "background": background, "dark": dark, "width": width}
+        form, now = window.native, look
+        form.BeginInvoke(Action(lambda: _colour(form, **now)))
 
-        def change():
-            form.BackColor = form.webview.DefaultBackgroundColor = Color.FromArgb(255, red, green, blue)
-        form.BeginInvoke(Action(change))
+
+def _colour(form, sidebar: str, background: str, dark: bool, width: int) -> None:
+    from System.Drawing import Color
+    form.BackColor = form.webview.DefaultBackgroundColor = Color.FromArgb(255, *titlebar.rgb(background))
+    if bar:
+        bar.colour(sidebar, background, dark, width)
+    else:
+        import ctypes
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(_handle(), titlebar.DARK, ctypes.byref(ctypes.c_int(dark)), 4)
 
 
 def reveal(path: Path) -> None:
