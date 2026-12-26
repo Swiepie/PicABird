@@ -264,6 +264,8 @@ html:has(.per-row) { overflow-anchor: none; }
 .per-row button:hover { color: var(--text); background: var(--fill); }
 .photos li { position: relative; min-width: 0; font-size: calc(0.875rem * var(--small-size)); }
 .photos img, .popup img, .no-photo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; margin-bottom: 0.375rem; object-fit: cover; background: var(--fill); border-radius: var(--radius-m); }
+/* The place of a photo that is not nearly in view yet: a photo with two lines below it. See gallery.ts. */
+.photos .later::after { content: ""; display: block; aspect-ratio: 4 / 3; margin-bottom: calc(0.375rem + 2lh); }
 .no-photo { display: grid; place-items: center; color: var(--muted); }
 .photos a.no-photo { font-weight: normal; }
 .thumb { display: block; width: 100%; padding: 0; font: inherit; background: none; border: 0; border-radius: var(--radius-m); cursor: zoom-in; }

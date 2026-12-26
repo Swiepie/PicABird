@@ -43,7 +43,7 @@ const render = (dataset: Dataset, selection: Sighting[]): void => {
             return {
                 photo,
                 caption: [species.name, day, area].filter(Boolean).join(" · "),
-                below: [
+                below: () => [
                     speciesLink(species.key, species.name),
                     ` · ${day}`,
                     h("div", { class: "muted" }, area ? locationLink({ g: area }, area) : tr("No location")),

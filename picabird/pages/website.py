@@ -12,6 +12,8 @@ bp = Blueprint("website", __name__)
 
 STAND_IN = -10**9  # the numbers from here down are not of real sightings
 NEAR = 0.001  # degrees
+# What _own() needs. Never p.*, because the recognition of all photos together is large.
+OWN = "p.id, p.online_id, p.sighting_id, p.good, p.heart, p.day, p.taken, p.lat, p.lng"
 
 
 @bp.get("/map")
@@ -61,7 +63,7 @@ def dataset():
     `places`: for the map, where the place stored in a photo stands in for a missing one.
     """
     on_map = "places" in request.args and photo_places.enabled(g.db)
-    loose = g.db.execute("SELECT p.*, s.key FROM kept p JOIN species s ON s.id = p.species_id "
+    loose = g.db.execute(f"SELECT {OWN}, s.key FROM kept p JOIN species s ON s.id = p.species_id "
                          "LEFT JOIN sightings g ON g.id = p.sighting_id WHERE g.id IS NULL AND p.missing = 0 "
                          f"{'AND p.lat IS NOT NULL ' if on_map else ''}"
                          "ORDER BY p.good DESC, p.taken").fetchall() if on_map or "loose" in request.args else []
@@ -122,7 +124,7 @@ def _photos() -> list[dict]:
     """If an online photo is also on your computer, we show the one on your computer."""
     result = [_own(row, row["ext_id"] or -row["sighting_id"])
               for row in g.db.execute(
-                  "SELECT p.*, g.ext_id FROM kept p JOIN sightings g ON g.id = p.sighting_id "
+                  f"SELECT {OWN}, g.ext_id FROM kept p JOIN sightings g ON g.id = p.sighting_id "
                   "WHERE p.species_id IS NOT NULL AND p.missing = 0 ORDER BY p.good DESC, p.taken")]
     here = {photo["id"] for photo in result}
     result += [{"id": row["id"], "sightingId": row["ext_id"] or -row["sighting_id"],

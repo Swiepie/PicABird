@@ -46,7 +46,7 @@ function setupSizes(list) {
         show();
         sharpen();
     }).observe(list);
-    new MutationObserver(sharpen).observe(list, { childList: true });
+    new MutationObserver(sharpen).observe(list, { childList: true, subtree: true });
 
     let exact = 0;
     let anchor = null;

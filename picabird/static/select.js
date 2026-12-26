@@ -164,14 +164,26 @@ if (picking || always || selectButton || document.querySelector("[data-flip]")) 
     document.addEventListener("selectstart", (event) => lasso && event.preventDefault());
 }
 
+/** Where the photos are on the page. */
+function placeLasso() {
+    for (const each of lasso.items) {
+        const item = each.box.closest("li");
+        const place = (item.querySelector(".thumb, .no-photo") ?? item).getBoundingClientRect();
+        Object.assign(each, { left: place.left + scrollX, right: place.right + scrollX, top: place.top + scrollY, bottom: place.bottom + scrollY });
+    }
+}
+// In Photos the page can become a little longer while you scroll along (gallery.ts).
+document.addEventListener("filled", ({ detail: by }) => {
+    if (!lasso) return;
+    lasso.y += by;
+    if (lasso.frame) placeLasso();
+});
+
 function startLasso() {
     setSelecting(true);
-    const items = selectBoxes(lasso.flip ?? document).map((box) => {
-        const item = box.closest("li");
-        const place = (item.querySelector(".thumb, .no-photo") ?? item).getBoundingClientRect();
-        return { box, before: box.checked, left: place.left + scrollX, right: place.right + scrollX, top: place.top + scrollY, bottom: place.bottom + scrollY };
-    });
-    lasso.items = items.filter((item) => item.right > item.left);
+    lasso.items = selectBoxes(lasso.flip ?? document).map((box) => ({ box, before: box.checked }));
+    placeLasso();
+    lasso.items = lasso.items.filter((item) => item.right > item.left);
     lasso.frame = document.body.appendChild(make("div", { className: "lasso" }));
     document.body.classList.add("lassoing");
     const slide = () => {
@@ -235,6 +247,7 @@ together?.querySelector("[data-delete]")?.addEventListener("click", (event) => {
 
 function askToDelete(button, boxes) {
     const photos = trn(boxes.length, "{count} photo", "{count} photos");
+    document.dispatchEvent(new CustomEvent("fill", { detail: boxes.map((box) => box.parentElement) }));
     const has = (selector) => boxes.filter((box) => box.parentElement.querySelector(selector)).length;
     const hearts = has('.heart[aria-pressed="true"]');
     const good = has('.thumb[data-good="1"]');

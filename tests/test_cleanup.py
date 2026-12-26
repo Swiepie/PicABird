@@ -293,7 +293,8 @@ def test_older_history_and_database(birds):
 def test_upgrade(tmp_path):
     create_app(tmp_path)
     db = sqlite3.connect(tmp_path / "picabird.sqlite")
-    db.executescript("DROP VIEW kept; DROP VIEW only_online; ALTER TABLE photos DROP COLUMN settled;"
+    db.executescript("DROP VIEW kept; DROP VIEW only_online; DROP INDEX photos_online; DROP INDEX photos_cards;"
+                     "ALTER TABLE photos DROP COLUMN settled;"
                      "ALTER TABLE photos DROP COLUMN trashed; ALTER TABLE online_photos DROP COLUMN removed;"
                      "PRAGMA user_version = 7;")
     db.close()
