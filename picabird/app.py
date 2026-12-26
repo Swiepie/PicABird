@@ -27,7 +27,7 @@ def create_app(folder: Path | None = None, download: bool = False) -> Flask:
     app.secret_key = os.urandom(24)
     job = Job(folder)
     app.config.update(DATA=folder, MAX_CONTENT_LENGTH=8 * 1024 ** 3, JOB=job,
-                      DOWNLOADER=Downloader(folder, job, allowed=download), TRIPS=Reader(folder))
+                      DOWNLOADER=Downloader(folder, job, allowed=download), TRIPS=Reader(folder), DATASET=website.Kept(folder))
     app.add_template_filter(web.short_date, "day")
     app.jinja_env.globals.update(tr=tr, trn=trn, photo_kinds=",".join(formats.READABLE))
     for page in (species, website, review, add, cleanup, photos, data, settings, trip, tutorial):

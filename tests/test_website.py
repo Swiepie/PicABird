@@ -1,4 +1,6 @@
 """The pages from the Observation visualiser: do they get the right data?"""
+import json
+
 from helpers import load, photo, read, save, scene
 
 
@@ -59,3 +61,27 @@ def test_photo_without_a_sighting_is_only_on_the_photos_page(env):
     assert [(s["date"], s["time"], s["locationId"]) for s in extra] == [("", "", ""), ("2025-03-02", "09:16", "")]
     assert {s["id"] for s in extra} < {p["sightingId"] for p in content["photos"]}
     assert "loose=1" in client.get("/photos").text and "loose=1" not in client.get("/overview").text
+
+
+def test_a_page_comes_with_its_data(env):
+    """No second look at the page while the data is on the way, unless that takes long."""
+    client, db, photos, _ = env
+    load(client)
+
+    def inside():
+        page = client.get("/overview").text
+        return json.loads(page.partition('id="data">')[2].partition("</script>")[0])
+    usual = client.get("/website/data").json  # the first time the app does not know yet how long it takes
+    assert inside() == usual
+    db.execute("UPDATE species SET name = '</script><b>' WHERE key = 'Turdus merula'")
+    db.commit()
+    assert "</script><b>" in [species["name"] for species in inside()["species"]]
+
+    kept = client.application.config["DATASET"]
+    db.execute("UPDATE species SET name = 'Merel' WHERE key = 'Turdus merula'")
+    db.commit()
+    kept.took = {question: 5 for question in kept.took}
+    page = client.get("/overview").text
+    assert 'id="data"' not in page and 'class="skeleton"' in page
+    client.get("/website/data")
+    assert "Merel" in [species["name"] for species in inside()["species"]]

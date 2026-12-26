@@ -152,6 +152,7 @@
             button.setAttribute("aria-pressed", String(code === chosen));
             button.addEventListener("click", async () => {
                 if (code === chosen) return;
+                pick(button);
                 remember(step);
                 await fetch("/settings/language", { method: "POST", body: new URLSearchParams({ language: code }) }).catch(() => null);
                 location.reload();

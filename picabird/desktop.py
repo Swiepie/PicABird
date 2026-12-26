@@ -252,6 +252,28 @@ def colour_title_bar(colour: str, dark: bool) -> None:
         ctypes.windll.dwmapi.DwmSetWindowAttribute(_handle(), what, byref(c_int(value)), 4)
 
 
+def colour_background(colour: str) -> None:
+    """What you see when there is no page for a moment; otherwise that is white, also when it is dark."""
+    if not has_window() or not re.fullmatch("#[0-9a-fA-F]{6}", colour):
+        return
+    red, green, blue = (int(colour[i:i + 2], 16) for i in (1, 3, 5))
+    window = webview.windows[0]
+    if sys.platform == "darwin":
+        def change(frame, page):
+            import AppKit
+            page.setValue_forKey_(False, "drawsBackground")  # then you see the window behind it
+            frame.setBackgroundColor_(AppKit.NSColor.colorWithSRGBRed_green_blue_alpha_(red / 255, green / 255, blue / 255, 1))
+        _on_mac(window, change)
+    else:
+        from System import Action
+        from System.Drawing import Color
+        form = window.native
+
+        def change():
+            form.BackColor = form.webview.DefaultBackgroundColor = Color.FromArgb(255, red, green, blue)
+        form.BeginInvoke(Action(change))
+
+
 def reveal(path: Path) -> None:
     """Opens the folder with this file selected. Raises an OSError if that fails."""
     if sys.platform == "darwin":

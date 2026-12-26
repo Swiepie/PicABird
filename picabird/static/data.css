@@ -8,7 +8,18 @@
 .filters input[aria-invalid="true"] { border-color: var(--danger); }
 .filter-toggle { display: none; }
 #filter-reset[hidden] { display: inline-flex !important; visibility: hidden; }
-#result-count { margin: 0.75rem 0 1.25rem; }
+#result-count { min-height: 1.5em; margin: 0.75rem 0 1.25rem; }
+
+/* The outline of the page while its data is on the way. */
+.loading > :not(.filters, #result-count, .skeleton) { display: none !important; }
+.loading .filters { pointer-events: none; }
+.loading .filters[hidden] { display: flex !important; }
+.skeleton { animation: waiting 1.2s ease-in-out infinite alternate; }
+.skeleton .later::after { background: var(--fill); border-radius: var(--radius-m); }
+.skeleton .stats div { height: 5.25rem; }
+.skeleton .tall { height: max(24rem, calc(100vh - 20rem)); background: var(--surface); border-radius: var(--radius-l); box-shadow: var(--shadow); }
+@keyframes waiting { from { opacity: 1; } to { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 
 /* Above the map, which has its own layers. */
 .combo { position: relative; }

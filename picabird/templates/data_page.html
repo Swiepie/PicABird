@@ -12,7 +12,9 @@
 {# There right away, so the buttons do not disappear for a moment when you change pages. #}
 <div id="page-heading">{% block heading %}{% endblock %}</div>
 
-<div id="content" data-url="{{ url_for('website.dataset', loose=1 if request.endpoint == 'website.photos' else none, places=1 if request.endpoint == 'website.map_page' else none) }}" hidden>
+{% if data %}<script type="application/json" id="data">{{ data }}</script>{% endif %}
+{# With the data the page appears in one go. Without it, you see the outline of what is coming. #}
+<div id="content" data-url="{{ data_url }}"{% if data %} hidden{% else %} class="loading" aria-busy="true"{% endif %}>
     <button type="button" id="filter-toggle" class="button plain filter-toggle" aria-controls="filters" aria-expanded="false" hidden>{{ tr("Filters") }}</button>
     <form id="filters" class="filters" aria-label="{{ tr("Filters") }}" hidden>
         <div class="field" id="field-species">
@@ -50,6 +52,7 @@
         <button type="button" id="filter-reset" class="button plain" title="{{ tr("Clear filters") }}" aria-label="{{ tr("Clear filters") }}" hidden>{{ tr("Clear") }}</button>
     </form>
     <p id="result-count" class="muted" role="status"></p>
+    {% if not data %}<div class="skeleton" aria-hidden="true">{% block skeleton %}<div class="tall"></div>{% endblock %}</div>{% endif %}
     {% block data %}{% endblock %}
 </div>
 {% endblock %}

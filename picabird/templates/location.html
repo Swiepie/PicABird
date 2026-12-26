@@ -39,6 +39,4 @@
 </div>
 {% endblock %}
 
-{% block scripts %}
-<script type="module" src="{{ url_for('static', filename='gen/location.js') }}"></script>
-{% endblock %}
+{% block module %}<script type="module" blocking="render" src="{{ url_for('static', filename='gen/location.js') }}"></script>{% endblock %}

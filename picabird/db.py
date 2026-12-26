@@ -135,8 +135,8 @@ def data_dir() -> Path:
     return Path(os.environ.get("PICABIRD_DATA") or legacy.inside(Path.home(), "PicABird-data"))
 
 
-def connect(folder: Path) -> sqlite3.Connection:
-    db = sqlite3.connect(legacy.inside(folder, "picabird.sqlite"), timeout=30)
+def connect(folder: Path, **options) -> sqlite3.Connection:
+    db = sqlite3.connect(legacy.inside(folder, "picabird.sqlite"), timeout=30, **options)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")
     return db

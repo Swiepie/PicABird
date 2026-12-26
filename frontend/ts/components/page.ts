@@ -13,22 +13,32 @@ export interface PageOptions {
 }
 
 async function loadDataset(): Promise<Dataset> {
+    const inside = document.getElementById("data");
+    if (inside) {
+        inside.remove();
+        return JSON.parse(inside.textContent ?? "");
+    }
     const response = await fetch(element("content").dataset.url ?? "");
     if (!response.ok) throw new Error(`Answer ${response.status}`);
     return response.json();
 }
 
 export async function startPage({ render, hiddenFilters = [] }: PageOptions): Promise<void> {
+    const content = element("content");
     try {
         const dataset = await loadDataset();
+        content.classList.remove("loading");
+        content.removeAttribute("aria-busy");
+        content.querySelector(".skeleton")?.remove();
         if (dataset.sightings.length === 0) {
+            content.hidden = true;
             element("empty").hidden = false;
             element("page-heading").hidden = true;
             return;
         }
         followChanges(dataset.photos);
         // Make it visible first: the map needs its real size.
-        element("content").hidden = false;
+        content.hidden = false;
         // A photo without a sighting does not count as one.
         const real = (list: Sighting[]) => list.filter((sighting) => sighting.locationId).length;
         const total = real(dataset.sightings);
@@ -41,6 +51,7 @@ export async function startPage({ render, hiddenFilters = [] }: PageOptions): Pr
         update(applyFilters(dataset, filters));
     } catch (error) {
         console.error(error);
+        content.hidden = content.hidden || content.classList.contains("loading");
         const message = element("load-error");
         message.textContent = tr("Your data could not be shown. Restart the app.");
         message.hidden = false;

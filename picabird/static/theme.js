@@ -13,6 +13,15 @@ function photosPerRow(kind, count) {
 photosPerRow("species");
 photosPerRow("photos");
 
+// The fade between two pages (base.css) draws them once more. With this many photos, or when
+// those are still on the way, that takes longer than it is worth.
+for (const type of ["pageswap", "pagereveal"]) {
+    addEventListener(type, ({ viewTransition }) => {
+        viewTransition?.ready.catch(() => {}); // also when you already click on
+        if (document.querySelector(".loading, #photos > li:nth-child(10000)")) viewTransition?.skipTransition();
+    });
+}
+
 /**
  * Light or dark. Without a choice of your own the site follows your device. This script
  * is in the <head>, so the page does not flash white first.
@@ -44,15 +53,16 @@ photosPerRow("photos");
         }
     };
 
-    // Windows draws the title bar itself; we only pass on the colour.
+    // Windows draws the title bar itself, and behind the page is the window; we only pass on the colours.
     let told = "";
     const colourWindow = () => {
-        if (document.documentElement.dataset.window !== "windows") return;
-        const colour = getComputedStyle(document.documentElement).getPropertyValue("--sidebar").trim();
-        const text = `${colour} ${current()}`;
+        if (!document.documentElement.dataset.window) return;
+        const style = getComputedStyle(document.documentElement);
+        const [colour, background] = ["--sidebar", "--background"].map((name) => style.getPropertyValue(name).trim());
+        const text = `${colour} ${background} ${current()}`;
         if (text === told) return;
         told = text;
-        fetch("/settings/window", { method: "POST", body: new URLSearchParams({ colour, dark: current() === "dark" ? "1" : "" }) })
+        fetch("/settings/window", { method: "POST", body: new URLSearchParams({ colour, background, dark: current() === "dark" ? "1" : "" }) })
             .then((response) => { if (!response.ok) told = ""; }, () => { told = ""; });
     };
     // Another colour in Settings.
@@ -87,7 +97,10 @@ photosPerRow("photos");
     window.addEventListener("storage", reload);
     document.addEventListener("DOMContentLoaded", () => {
         for (const option of document.querySelectorAll("[data-theme-choice]")) {
-            option.addEventListener("click", () => choose(option.dataset.themeChoice || null));
+            option.addEventListener("click", () => {
+                pick(option); // in app.js
+                choose(option.dataset.themeChoice || null);
+            });
         }
         apply();
     });

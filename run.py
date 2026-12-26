@@ -11,7 +11,7 @@ from waitress import create_server
 from picabird import desktop, single, update
 from picabird.app import create_app
 from picabird.db import connect, data_dir
-from picabird.pages import data
+from picabird.pages import data, website
 
 # Not 5000: macOS itself uses that port, and so does the Observation visualiser.
 PORT = int(os.environ.get("PICABIRD_PORT", "5050"))
@@ -41,6 +41,7 @@ def main() -> None:
     server = create_server(app, host="127.0.0.1", port=PORT, threads=8)
     running = threading.Thread(target=server.run, daemon=True)
     running.start()
+    website.prepare(app)
     updated = update.possible() and (data_dir() / update.RESULT).exists()
     if update.possible():
         threading.Thread(target=update.clean_up, args=[data_dir()], daemon=True).start()

@@ -20,12 +20,12 @@
 </div>
 {% endblock %}
 
+{% block skeleton %}<ul class="photos">{% for _ in range(18) %}<li class="later"></li>{% endfor %}</ul>{% endblock %}
+
 {% block data %}
 <p id="no-photos" class="muted" hidden>{{ tr("No photos yet.") }}</p>
 <ul id="photos" class="photos"></ul>
 {% with actions = "few" %}{% include "_edit_together.html" %}{% endwith %}
 {% endblock %}
 
-{% block scripts %}
-<script type="module" src="{{ url_for('static', filename='gen/photos.js') }}"></script>
-{% endblock %}
+{% block module %}<script type="module" blocking="render" src="{{ url_for('static', filename='gen/photos.js') }}"></script>{% endblock %}
