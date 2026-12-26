@@ -17,13 +17,14 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-from . import single
+from . import language, single
 from .jobs import Stopped
 from .language import tr
 from .online import explain, trusted
 
 LATEST = os.environ.get("PICABIRD_UPDATE") or "https://api.github.com/repos/Swiepie/PicABird/releases/latest"
 BUILT = Path(__file__).parent / "version.json"  # made by tests.yml when building
+NEWS = Path(__file__).parent / "news.json"  # also for the release on GitHub, see tests.yml
 FILES = {"win32": "PicABird-Windows.zip", "darwin": "PicABird-Mac.zip"}
 REPLACE = "--replace"
 FOLDER = "update"
@@ -38,6 +39,12 @@ def current() -> dict:
         return json.loads(BUILT.read_text("utf-8"))
     except FileNotFoundError:
         return {"number": 0, "day": ""}
+
+
+def news() -> list[dict]:
+    """What is new in each version, the newest first. The first one is this version, which has no number there."""
+    return [{"name": label(block["number"]) if "number" in block else "", "day": block.get("day"),
+             "lines": [line[language.current] for line in block["lines"]]} for block in json.loads(NEWS.read_text("utf-8"))]
 
 
 def label(number: int) -> str:

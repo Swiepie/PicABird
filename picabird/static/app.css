@@ -228,3 +228,6 @@ h3 { margin: 1.25rem 0 0.75rem; font-size: 0.9375rem; font-weight: 600; }
 
 /* Species: which ones, and in what order */
 .species-choice { margin-bottom: 1.25rem; }
+#version li ul { margin: 0.25rem 0 0.75rem; padding-left: 1.25rem; }
+#version li li { display: list-item; min-height: 0; padding: 0.125rem 0; border: 0; }
+#new-version > div { flex: 1; }

@@ -30,7 +30,7 @@ def index():
                            group=_example(), actions=keys.ACTIONS, chosen_keys=keys.load(g.db),
                            warnings=looks.warnings(current), photo_places=places.enabled(g.db),
                            version=update.current(), version_name=update.label(update.current()["number"]), updatable=update.possible(),
-                           updated=update.result(data_folder()))
+                           updated=update.result(data_folder()), news=update.news())
 
 
 @bp.post("")

@@ -83,6 +83,7 @@ jobs:
           --add-data picabird/dutch.json:picabird
           --add-data picabird/nl.json:picabird
           --add-data picabird/version.json:picabird
+          --add-data picabird/news.json:picabird
           --add-data picabird/licences:picabird/licences
           --add-data picabird/static:picabird/static run.py
 
@@ -168,9 +169,14 @@ jobs:
           merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before || github.sha }}
         run: |
-          # What is new: the title of the merged pull request.
-          news=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0].title // ""')
+          # What is new: the first block of news.json. If that did not change, the title of the merged pull request.
+          lines() { gh api "repos/$GITHUB_REPOSITORY/contents/picabird/news.json?ref=$1" -H "Accept: application/vnd.github.raw+json" --jq '.[0].lines[] | "- " + .en' || true; }
+          news=$(lines "$GITHUB_SHA")
+          if [ -z "$news" ] || [ "$news" = "$(lines "$BEFORE")" ]; then
+            news=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0].title // ""')
+          fi
           # In the app version 5 is called 0.5; the tag stays v5, because that is what versions compare.
           gh release create "v$GITHUB_RUN_NUMBER" PicABird-Windows.zip PicABird-Mac.zip --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "Version 0.$GITHUB_RUN_NUMBER" --notes "$news"

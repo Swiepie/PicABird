@@ -37,7 +37,8 @@ The first time, this downloads the models for bird recognition (375 MB). With a 
 yet; the rest of the app does.
 
 **Updating**: in **Settings**, under **Version**, click **Check for updates** and then **Update now**. The app downloads the new
-version, closes, and opens again. Your data and photos stay. If it fails, you get the previous version back.
+version, closes, and opens again. Your data and photos stay. If it fails, you get the previous version back. **What is new** lists the
+changes.
 
 ## Which photos
 
@@ -363,5 +364,9 @@ python -m pytest
 
 A new text in the app goes through `tr("…")`, or `trn` for singular and plural, with its Dutch translation in
 `picabird/nl.json`. A test says so if one is missing.
+
+What is new in a version is in `picabird/news.json`, in English and Dutch. The first block has no number,
+because GitHub only gives it one when building. For a new version, give that block its number and day, and put a new block above it. The
+app shows them in **Settings**, under **Version**, and the first block becomes the text of the release.
 
 Changed something in `frontend/`? Then run `npm ci` and `npm run build` there, and commit the output too.
