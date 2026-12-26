@@ -105,7 +105,7 @@ def _rest() -> str:
     uploaded = "uploaded" in request.form
     groups = ([match.Group(photos)] if photos else []) if uploaded else match.bursts(photos)
     for group in groups:
-        group.suggestions = match.suggest(g.db, group.photos)
+        group.suggestions = match.suggest(g.db, group.photos, new=3 if uploaded else 1, one_bird=uploaded)
     return "".join(render_template("_series.html", group=group, uploaded=uploaded, recognising=recognise.available(),
                                    page=request.form.get("p", 1, type=int)) for group in groups)
 

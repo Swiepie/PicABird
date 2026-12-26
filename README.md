@@ -96,8 +96,11 @@ the app is not sure, use **Draw a box** to draw a box around the bird: recogniti
 
 ### Add
 
-Drop in a photo and draw a box around the bird. Recognition only looks at that part; the whole photo is kept in the folder
-`birds`. Drop in several photos of the same bird together and they are judged together too.
+Drop in a photo. The app looks for the bird itself and shows a dashed box around it; drag the box or draw your own if it is wrong.
+With a box of your own, recognition only looks at that part. The whole photo is kept in the folder `birds`.
+
+**Several photos of the same bird** give a better answer, above all if you have no sighting to go by. Drop them in together, or
+use **More photos of this bird** to add them later. They decide together; untick a photo and it no longer counts.
 
 ### Species, Photos and Hearts
 

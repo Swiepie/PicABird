@@ -86,3 +86,39 @@ def test_square_holds_the_area(area):
     assert top <= area[1] * 1200 + 1 and bottom >= (area[1] + area[3]) * 1200 - 1
     if right - left <= 1200:
         assert left >= 0 and top >= 0 and right <= 1800 and bottom <= 1200
+
+
+def test_more_photos_join_the_ones_you_have(env, monkeypatch):
+    client, db, *_ = env
+    load(client)
+    looked, asked = [], []
+    monkeypatch.setattr(recognise, "available", lambda: True)
+    monkeypatch.setattr(recognise, "embed", lambda path: looked.append(path) or (b"%d" % len(looked), '{"x": 0.1, "y": 0.2, "w": 0.3, "h": 0.4}'))
+    monkeypatch.setattr(recognise, "embed_area", lambda path, area: b"box")
+    monkeypatch.setattr(recognise, "probabilities", asked.append)
+    monkeypatch.setattr("picabird.match._with_recognition", lambda *_: [])
+    first = upload(client).json
+    page = client.get(first["url"]).text
+    assert "More photos of this bird" in page and f'data-photo="{first["id"]}"' in page
+    second = client.post("/add", data={"photo": (io.BytesIO(_jpeg(6)), "IMG_2.jpg"), "together": "1"}).json
+    # The first photo had not been looked at yet.
+    page = client.get(f"/add/together?photo={first['id']}&photo={second['id']}").text
+    assert len(looked) == 2 and asked.pop() == [b"2", b"1"]
+    assert page.count("data-found=") == 2 and "&#34;x&#34;: 0.1" in page and "2 of 2 selected" in page
+    # What you unticked stays that way, and does not count.
+    page = client.get(f"/add/together?photo={first['id']}&photo={second['id']}&off={first['id']}").text
+    assert asked.pop() == [b"1"] and "1 of 2 selected" in page and page.count(" checked autocomplete") == 1
+    client.post("/add/suggestions", data={"photo": [first["id"]]})
+    assert asked.pop() == [b"2"]
+    # A box on one photo does not make you lose the others.
+    box = {"x": ".1", "y": ".2", "w": ".3", "h": ".4", "photo": [first["id"], second["id"]]}
+    assert client.post(f"/add/{first['id']}/recognise?together=1", data=box).headers["X-Bird"] == "null"
+    assert asked.pop() == [b"box", b"1"]
+    answer = client.post(f"/add/{first['id']}/recognise?together=1", data={"photo": [second["id"]]})
+    assert '"x": 0.1' in answer.headers["X-Bird"] and len(asked.pop()) == 2
+
+
+def _jpeg(seed):
+    buffer = io.BytesIO()
+    save(scene(seed), buffer, "2025-03-02T09:21:00")
+    return buffer.getvalue()

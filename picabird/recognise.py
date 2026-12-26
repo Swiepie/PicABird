@@ -106,7 +106,11 @@ def _pack(views) -> bytes:
 
 
 def probabilities(embeddings: list[bytes]):
-    """Chance per species of the model, averaged over the photos."""
+    """Chance per species of the model, averaged over the photos.
+
+    Multiplying the chances was measured on 391 birds with three or four photos each: no more birds right, but more
+    often sure of a wrong one.
+    """
     species = _species()
     # The crops of one photo count together as one look.
     logits = np.stack([np.frombuffer(e, "float16").reshape(-1, len(species)).astype("float32").mean(axis=0)

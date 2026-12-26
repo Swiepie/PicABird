@@ -2,17 +2,20 @@
 const SMALLEST = 0.02;
 const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
 
-/** Lets you draw a box on `crop` (an element exactly around the photo). `onChange` receives the box. */
-function boxPicker(crop, area, onChange) {
+/** Lets you draw a box on `crop` (an element exactly around the photo). `onChange` receives the box.
+ *  `found` is where the app saw the bird itself: a dashed box, until you change it or draw your own. */
+function boxPicker(crop, area, onChange, found = null) {
     const frame = document.createElement("div");
     frame.className = "area";
     frame.innerHTML = '<i class="nw"></i><i class="ne"></i><i class="sw"></i><i class="se"></i>';
     crop.append(frame);
 
     const draw = () => {
-        frame.hidden = !area;
-        if (!area) return;
-        for (const [side, value] of [["left", area.x], ["top", area.y], ["width", area.w], ["height", area.h]]) {
+        const box = area ?? found;
+        frame.hidden = !box;
+        frame.classList.toggle("found", !area);
+        if (!box) return;
+        for (const [side, value] of [["left", box.x], ["top", box.y], ["width", box.w], ["height", box.h]]) {
             frame.style[side] = `${value * 100}%`;
         }
     };
@@ -26,7 +29,8 @@ function boxPicker(crop, area, onChange) {
             x: clamp((e.clientX - box.left) / box.width, 0, 1),
             y: clamp((e.clientY - box.top) / box.height, 0, 1),
         });
-        const before = area;
+        const own = area;
+        const before = area ?? found;
         const start = at(event);
         const corner = event.target.closest(".area i")?.className;
         const moving = !corner && event.target.closest(".area");
@@ -47,9 +51,9 @@ function boxPicker(crop, area, onChange) {
             crop.removeEventListener("pointerup", stop);
             crop.removeEventListener("pointercancel", stop);
             // A single click is not a box.
-            if (area && (area.w < SMALLEST || area.h < SMALLEST)) area = before;
+            if (area && (area.w < SMALLEST || area.h < SMALLEST)) area = own;
             draw();
-            if (area !== before) onChange(area);
+            if (area !== own) onChange(area);
         };
         crop.addEventListener("pointermove", move);
         crop.addEventListener("pointerup", stop);
@@ -62,12 +66,17 @@ function boxPicker(crop, area, onChange) {
             draw();
             onChange(null);
         },
+        found(box) {
+            found = box;
+            draw();
+        },
     };
 }
 
 const requests = new WeakMap();
 
-/** Looks for the bird in the box and puts the suggestions in `result`. `others`: photos from the same series. */
+/** Looks for the bird in the box and puts the suggestions in `result`. `others`: photos from the same series.
+ *  Gives where the app found the bird itself, or null. */
 async function recogniseBox(url, area, result, others = []) {
     const mine = (requests.get(result) ?? 0) + 1;
     requests.set(result, mine);
@@ -75,18 +84,21 @@ async function recogniseBox(url, area, result, others = []) {
     const body = new URLSearchParams(area ?? {});
     for (const id of others) body.append("photo", id);
     let text;
+    let found = null;
     try {
         const response = await fetch(url, { method: "POST", body });
         text = await response.text();
+        found = JSON.parse(response.headers.get("X-Bird"));
         if (!response.ok) text = `<p class="message error">${response.status < 500 ? text : tr("Recognition failed.")}</p>`;
     } catch {
         text = `<p class="message error">${tr("The app has stopped. Start it again.")}</p>`;
     }
     // Another box drawn in the meantime? Then only the last one counts.
-    if (mine !== requests.get(result)) return;
+    if (mine !== requests.get(result)) return null;
     result.innerHTML = text;
     showKeys(result);
     result.classList.remove("busy");
+    return found;
 }
 
 const SMOOTH = { duration: 180, easing: "ease-out" };
@@ -182,12 +194,15 @@ function setupDrawing(button) {
     const group = button.closest("form.group");
     const result = group?.querySelector("[data-suggestions]") ?? document.getElementById("box-result");
     let area = JSON.parse(button.dataset.area || "null");
+    // Only with photos you just added you see where the app found the bird.
+    const showing = "found" in button.dataset;
+    let found = JSON.parse(button.dataset.found || "null");
     let stage = null;
     let stand = null; // the photo in the list, while the real one is in the drawing area
     let height = 0; // where the photo was in the window before it opened
     let changed = false;
 
-    const label = () => (button.textContent = stage ? tr("Done") : area ? tr("Adjust box") : tr("Draw a box"));
+    const label = () => (button.textContent = stage ? tr("Done") : area ?? found ? tr("Adjust box") : tr("Draw a box"));
     const open = () => {
         const crop = document.createElement("div");
         // The same picture, not a new one: that would first be empty for a moment.
@@ -207,13 +222,16 @@ function setupDrawing(button) {
         Object.assign(whole, { type: "button", className: "link", textContent: tr("Use whole photo"), hidden: !area });
         hint.append(whole);
         stage.append(crop, hint);
-        const picker = boxPicker(crop, area, (next) => {
+        const picker = boxPicker(crop, area, async (next) => {
             area = next;
             changed = true;
             whole.hidden = !area;
             const others = group ? [...group.querySelectorAll('[name="photo"]:checked')].map((box) => box.value) : [];
-            recogniseBox(button.dataset.draw, area, result, others);
-        });
+            const seen = await recogniseBox(button.dataset.draw, area, result, others);
+            if (!showing || !seen) return;
+            found = seen;
+            picker.found(found);
+        }, found);
         whole.addEventListener("click", () => picker.clear());
         thumb.after(stage);
     };
@@ -258,9 +276,12 @@ if (page) {
     const whole = document.getElementById("whole");
     const result = document.getElementById("result");
     const start = JSON.parse(page.dataset.area || "null");
-    const look = (area) => {
+    const hint = document.getElementById("box-hint");
+    const look = async (area) => {
         whole.hidden = !area;
-        recogniseBox(page.dataset.url, area, result);
+        const found = await recogniseBox(page.dataset.url, area, result);
+        if (found) picker.found(found);
+        hint.textContent = found ? tr("The app found the bird here. Adjust the box if it is wrong.") : tr("Draw a box around the bird.");
     };
     const picker = boxPicker(page, start, look);
     whole.addEventListener("click", () => picker.clear());

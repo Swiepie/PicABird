@@ -117,6 +117,10 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 0.375em; font: inherit
 .crop { position: relative; overflow: hidden; line-height: 0; border-radius: var(--radius-m); cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
 .crop img { display: block; max-width: 100%; max-height: calc(100vh - 13rem); min-height: 16rem; object-fit: contain; pointer-events: none; }
 .area { position: absolute; border: 2px solid #fff; border-radius: 0.5rem; box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.5); cursor: move; }
+.area.found { border-style: dashed; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5), inset 0 0 0 1px rgb(0 0 0 / 0.5); }
+.area.found i { scale: 0.55; }
+.more { display: flex; align-items: center; gap: 0.75rem; }
+.more.over .button { outline: 3px solid var(--second); outline-offset: 2px; }
 .area i { position: absolute; width: 1.125rem; height: 1.125rem; background: #fff; border: 2px solid #1b6e4a; border-radius: 50%; corner-shape: round; }
 .area .nw { left: -0.625rem; top: -0.625rem; cursor: nwse-resize; }
 .area .ne { right: -0.625rem; top: -0.625rem; cursor: nesw-resize; }

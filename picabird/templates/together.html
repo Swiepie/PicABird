@@ -7,12 +7,12 @@
     {% with to = url_for('add.index'), label = tr("Add photos") %}{% include "_back.html" %}{% endwith %}
     <h1>{{ tr("Which bird is it?") }}</h1>
     {% include "_per_row.html" %}
-    <a href="{{ url_for('add.index') }}">{{ tr("Add other photos") }}</a>
+    {% include "_more_photos.html" %}
 </div>
 <p>{{ tr("Untick any photos of a different bird.") }}
     {% if known %}{{ trn(known, "{count} photo already has a bird.", "{count} photos already have a bird.") }}{% endif %}</p>
-<div id="groups" data-next="{{ url_for('add.index') }}">
+<div id="groups" data-next="{{ url_for('add.index') }}" data-suggestions-url="{{ url_for('add.suggestions') }}">
 {% include "_series.html" %}
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='review.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='review.js') }}"></script><script src="{{ url_for('static', filename='upload.js') }}"></script>{% endblock %}
