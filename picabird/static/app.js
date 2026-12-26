@@ -305,6 +305,52 @@ const busyTyping = (event) =>
     Boolean(document.querySelector("dialog[open]")) ||
     Boolean(event.target.closest?.('input:not([type="checkbox"], [type="range"], [type="color"]), textarea, select'));
 
+// On Windows a click gives a button, tick, slider or list the focus, and then it takes the next key. On a Mac it does not.
+// So everywhere: the focus goes to the photo it belongs to, to the open dialog, or to nothing.
+const topDialog = () => [...document.querySelectorAll("dialog[open]")].at(-1);
+let byMouse = false;
+
+function releaseFocus(control) {
+    const photo = control.closest(".photos > li")?.querySelector(".thumb");
+    const holder = photo ?? control.closest("dialog");
+    if (holder) holder.focus({ preventScroll: true });
+    else document.activeElement?.blur();
+}
+
+addEventListener("pointerdown", () => (byMouse = true), true);
+document.addEventListener("mousedown", (event) => {
+    const control = event.target.closest?.('button, input[type="checkbox"], input[type="radio"], label.tick');
+    if (!control || control.matches(".thumb, .card") || event.button !== 0) return;
+    event.preventDefault(); // a click still follows, but without the focus
+    releaseFocus(control);
+});
+// A slider and a list need the focus while you use them.
+for (const type of ["change", "click"]) {
+    document.addEventListener(type, (event) => {
+        const once = type === "change" ? 'select, input[type="range"], input[type="checkbox"]' : 'input[type="range"], input[type="checkbox"]';
+        if (byMouse && event.target.matches?.(once) && event.target === document.activeElement) releaseFocus(event.target);
+    });
+}
+
+/** Where a key belongs if it arrives at the wrong place, otherwise nothing. */
+function rightPlace({ target, key }) {
+    // If the button with the focus disappears from a dialog, the keys arrive at the page behind it.
+    if (target === document.body) return topDialog();
+    // A list you opened with the mouse and closed again without another choice still has the focus.
+    const closed = byMouse && target.matches?.("select") && CSS.supports("selector(:open)") && !target.matches(":open");
+    if (!closed || key === "Tab") return null;
+    releaseFocus(target);
+    return target.closest("dialog") ?? document.body;
+}
+addEventListener("keydown", (event) => {
+    const place = rightPlace(event);
+    byMouse = false;
+    if (!place) return;
+    event.stopImmediatePropagation();
+    if (place !== document.body) place.focus();
+    if (!place.dispatchEvent(new KeyboardEvent("keydown", event)) || event.target !== document.body) event.preventDefault();
+}, true);
+
 /** Short notice at the bottom, with a button to undo if possible. */
 function toast(messages) {
     document.getElementById("toast")?.remove();
@@ -510,7 +556,9 @@ document.addEventListener("keydown", (event) => {
         openThumb(photo);
         return;
     }
-    const next = photo ? neighbour(photo, event.key) : event.key === "ArrowRight" && firstPhoto();
+    // From the heart or the tick of a photo you go on from that photo.
+    const from = photo ?? document.activeElement.closest(".photos > li")?.querySelector(".thumb");
+    const next = from ? neighbour(from, event.key) : event.key === "ArrowRight" && firstPhoto();
     if (!next) return;
     event.preventDefault();
     next.focus();
@@ -521,7 +569,8 @@ const visiblePhotos = (root) =>
 
 /** The first photo in view. In Review the arrow keys then go to the next series. */
 function firstPhoto() {
-    if (document.activeElement !== document.body || document.querySelector(".group")) return null;
+    // These use the arrow keys themselves.
+    if (document.activeElement.matches('input[type="range"], input[type="radio"], .leaflet-container') || document.querySelector(".group")) return null;
     return visiblePhotos(document).find((item) => item.getBoundingClientRect().top >= 0);
 }
 

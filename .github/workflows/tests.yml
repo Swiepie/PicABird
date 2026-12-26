@@ -55,6 +55,10 @@ jobs:
       - name: Using the window
         run: python -m tests.window_check
         timeout-minutes: 4
+      - name: Keys after a click on Windows
+        if: runner.os == 'Windows'
+        run: python -m tests.key_check
+        timeout-minutes: 4
       - name: Scrolling and the title bar on a Mac
         if: runner.os == 'macOS'
         run: python -m tests.mac_check
