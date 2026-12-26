@@ -1,4 +1,4 @@
-/** How many photos are in a row; `kind` is "species" or "photos". Here, so the page is right at once. */
+/** How many photos are in a row; `kind` is "species", "photos" or "review". Here, so the page is right at once. */
 function photosPerRow(kind, count) {
     try {
         if (count) localStorage.setItem(`per-row-${kind}`, count);
@@ -12,6 +12,7 @@ function photosPerRow(kind, count) {
 }
 photosPerRow("species");
 photosPerRow("photos");
+photosPerRow("review");
 
 // The fade between two pages (base.css) draws them once more. With this many photos, or when
 // those are still on the way, that takes longer than it is worth.

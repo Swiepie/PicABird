@@ -81,6 +81,8 @@ You can do everything by hand too: add a species, photos, sightings and notes, o
 Photos taken shortly after each other are shown as one series, with suggestions next to them. Click the bird that is right. If
 the app is not sure, use **Draw a box** to draw a box around the bird: recognition then only looks there.
 
+- **Size of the photos:** the slider at the top sets how many are in a row. They are all the same size; only the photo you draw a
+  box on becomes large.
 - **Approve sure suggestions** puts all series with a strong suggestion on one page. Untick what is not right.
 - **Choose best photo** shows the series side by side and suggests the one where the bird itself is the sharpest.
   That says nothing about the pose of the bird.
@@ -158,7 +160,7 @@ You can change all of these in **Settings**.
 | `A` | Type another bird |
 | `O` | No bird |
 | `S` | Another bird for the photo under the mouse, or the large photo |
-| `K` | Draw a box on the photo under the mouse, or on the large one |
+| `K` | Draw a box on the photo under the mouse, or on the first one |
 | `B` | Choose the best photo of the series |
 | `N` | Select all or none in the series |
 | `←` `→` | Previous or next series |

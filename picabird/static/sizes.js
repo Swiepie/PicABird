@@ -1,10 +1,13 @@
 // How many photos are in a row: with the slider, by pinching, or with Ctrl and the mouse wheel.
 // theme.js already sets the choice itself before the page is drawn.
-const photoGrid = document.querySelector(".photos:not(.strip, .big, .sure)");
+// In Review every series has a grid of its own, and they come and go. They are all the same size.
+const GRIDS = "#groups .photos, .photos:not(.strip, .big, .sure)";
+const photoGrid = document.querySelector(GRIDS);
 const FEWEST = 2;
 
 function setupSizes(list) {
-    const kind = list.classList.contains("cards") ? "species" : "photos";
+    const series = document.getElementById("groups");
+    const kind = series ? "review" : list.classList.contains("cards") ? "species" : "photos";
     const slider = document.getElementById("per-row");
     const smallest = 7 * parseFloat(getComputedStyle(document.documentElement).fontSize);
     const gap = () => parseFloat(getComputedStyle(list).columnGap);
@@ -45,8 +48,11 @@ function setupSizes(list) {
     new ResizeObserver(() => {
         show();
         sharpen();
-    }).observe(list);
-    new MutationObserver(sharpen).observe(list, { childList: true, subtree: true });
+    }).observe(series ?? list);
+    new MutationObserver(() => {
+        list = document.querySelector(GRIDS) ?? list;
+        sharpen();
+    }).observe(series ?? list, { childList: true, subtree: true });
 
     let exact = 0;
     let anchor = null;

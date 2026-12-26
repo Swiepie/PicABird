@@ -113,7 +113,7 @@ for (const type of ["pointermove", "wheel"]) {
     document.addEventListener(type, () => (mouseMoved = true), { passive: true });
 }
 
-/** Opens or closes the box on the photo under the mouse, otherwise on the one that is open or the large one. */
+/** Opens or closes the box on the photo under the mouse, otherwise on the one that is open or the first one. */
 function toggleBox() {
     // Opening a box moves the photos. Without moving the mouse, the same key closes that box again.
     const under = groups.querySelector(".pick:hover");

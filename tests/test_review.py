@@ -38,6 +38,15 @@ def test_choice_without_reload_and_undo(env):
     assert not client.post("/undo", headers=JSON).json["done"]
 
 
+def test_size_slider_only_with_photos(env):
+    client, *_ = env
+    burst(env)
+    assert 'id="per-row"' in client.get("/review").text
+    ids = [photo["id"] for photo in env[1].execute("SELECT id FROM photos")]
+    client.post("/review", data={"photo": ids, "all": ids, "species": "Merel"})
+    assert 'id="per-row"' not in client.get("/review").text
+
+
 def test_wrong_choice_changes_nothing(env):
     client, db, *_ = env
     ids = burst(env)
