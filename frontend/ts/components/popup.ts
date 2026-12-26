@@ -16,7 +16,7 @@ export function popupBuilder(dataset: Dataset): (sightings: Sighting[]) => HTMLE
             // Several sightings can be at the same point: newest first.
             ...[...sightings].sort((a, b) => chronological(b, a)).map((sighting) => {
                 const group = species.of(sighting);
-                const date = formatDate(sighting.date) + (sighting.time ? `, ${sighting.time}` : "");
+                const date = (sighting.date ? formatDate(sighting.date) : tr("no date")) + (sighting.time ? `, ${sighting.time}` : "");
                 const photos = dataset.photos
                     .filter((photo) => photo.sightingId === sighting.id)
                     .map((photo) => ({ photo, caption: `${group.name} · ${date}` }));
@@ -25,7 +25,8 @@ export function popupBuilder(dataset: Dataset): (sightings: Sighting[]) => HTMLE
                     {},
                     h("strong", {}, speciesLink(group.key, group.name)),
                     h("div", {}, date + (sighting.count > 1 ? ` · ${tr("{count} individuals", { count: sighting.count })}` : "")),
-                    h("div", {}, locationLink({ l: sighting.locationId }, sighting.locationId)),
+                    ...(sighting.locationId ? [h("div", {}, locationLink({ l: sighting.locationId }, sighting.locationId))] : []),
+                    ...(sighting.fromPhoto ? [h("div", { class: "muted" }, tr("Place from the photo"))] : []),
                     // At most three in the little window; the large view browses through all of them.
                     ...photos.slice(0, 3).map((_, i) => thumbnail(photos, i)),
                 );

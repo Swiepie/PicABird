@@ -112,6 +112,10 @@ These pages, together with **Photos** and the table in **Species**, come from th
 [Observation visualiser](https://github.com/Swiepie/Observation-visualiser), with the same filters and with your own photos.
 The background of the map comes from OpenStreetMap and is the only part of these pages that needs internet.
 
+If your phone or camera stores the place in a photo, the map also shows photos with a bird but without a sighting. The place of a
+sighting always goes first, because it is usually more exact. You can turn this off in **Settings**, under **Map**; the app then
+also forgets the places it read. The photos themselves never change.
+
 ### Clean up
 
 ![The Clean up page: nearly identical photos together, with the sharpest one ticked](docs/clean-up.webp)
@@ -178,8 +182,8 @@ New birds get an English name, or a Dutch one if most of your own list is in Dut
 Your data is in the folder `PicABird-data` in your user folder. A new version uses the same folder.
 
 > [!WARNING]
-> The database and the file from **Download everything** contain the exact locations of your sightings. Think before you share
-> them.
+> The database and the file from **Download everything** contain the exact locations of your sightings, and the database also
+> those in your photos. Think before you share them.
 
 ### The folders "birds", "skipped" and "set aside"
 
@@ -289,6 +293,7 @@ picabird/
   recognise.py     recognising birds with the model
   online.py        downloading online photos
   organise.py      moving to "birds"
+  places.py        the place stored in a photo, for the map
   similar.py       photos that look alike
   trash.py         to the bin
   trips.py         sorting a trip

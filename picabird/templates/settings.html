@@ -127,6 +127,19 @@
     </section>
     <p id="looks-status" class="muted" role="status"></p>
 </form>
+<section class="surface" id="map-settings">
+    <h2>{{ tr("Map") }}</h2>
+    <ul class="settings">
+        <li>
+            <span class="name">{{ tr("Use the place stored in your photos") }}</span>
+            <form method="post" action="{{ url_for('settings.choose_photo_places') }}" class="segments" aria-label="{{ tr("Use the place stored in your photos") }}">
+                <button name="photo_places" value="on" aria-pressed="{{ 'true' if photo_places else 'false' }}">{{ tr("On") }}</button>
+                <button name="photo_places" value="off" aria-pressed="{{ 'false' if photo_places else 'true' }}">{{ tr("Off") }}</button>
+            </form>
+        </li>
+    </ul>
+    <p class="muted">{{ tr("The map then also shows photos without a sighting. A place from a phone or camera is not always exact.") }}</p>
+</section>
 <section class="surface" id="version" data-find-url="{{ url_for('settings.find_version') }}" data-install-url="{{ url_for('settings.install_version') }}" data-state-url="{{ url_for('data.job_state') }}">
     <h2>{{ tr("Version") }}</h2>
     {% if updated %}

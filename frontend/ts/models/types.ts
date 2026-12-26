@@ -20,16 +20,18 @@ export interface Location {
 export interface Sighting {
     id: number;
     speciesId: string;
-    /** Empty only on Photos, for a photo without a sighting. */
+    /** Empty only on Photos and Map, for a photo without a sighting. */
     locationId: string;
     /** YYYY-MM-DD, or empty for a photo without a date. */
     date: string;
     /** HH:MM, or empty if no time was entered. */
     time: string;
     count: number;
-    /** Empty for a sighting you entered yourself. */
+    /** Empty for a sighting you entered yourself, unless its photo has a place. */
     lat: number | null;
     lng: number | null;
+    /** The place comes from the photo, not from a sighting. */
+    fromPhoto?: boolean;
 }
 
 /** A photo on your computer, or otherwise your online photo. */
