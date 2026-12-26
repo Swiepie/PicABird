@@ -14,7 +14,7 @@ if sys.argv[1:2] == ["--bird"]:  # before everything else, because it should be 
 from waitress import create_server
 
 # The rest only in load(): it takes long, and the window must not wait for it.
-from picabird import desktop, single, update
+from picabird import ahead, desktop, single, update
 from picabird.db import connect, data_dir
 from picabird.opening import Opening
 
@@ -54,6 +54,8 @@ def main() -> None:
         return
     if not single.make_room(URL, data_dir()):
         return
+    if sys.platform == "win32":
+        ahead.start()
     updated = update.possible() and (data_dir() / update.RESULT).exists()
     opening = Opening(load)
     server = create_server(opening, host="127.0.0.1", port=PORT, threads=8)

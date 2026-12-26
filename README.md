@@ -314,6 +314,7 @@ picabird/
   desktop.py       the window
   opening.py       the opening screen, while the rest loads (screen/)
   bird.py          the bird on Windows, before there is a window
+  ahead.py         reads the large files of the window on Windows in time
   icon/            the icon for the Dock and taskbar
   pages/           the pages: species, review, add, photo, clean up, trips, data, website, settings, tutorial
   web.py           helpers for the pages
