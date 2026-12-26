@@ -16,7 +16,7 @@
 </dl>
 
 <div class="two">
-<section class="surface">
+<section class="surface" id="export">
     <h2>{{ tr("1. Export from waarnemingen.be or observation.org") }}</h2>
     <form method="post" action="{{ url_for('data.import_export') }}" enctype="multipart/form-data" class="row">
         <label>CSV <input type="file" name="csv" accept=".csv"></label>
@@ -26,7 +26,7 @@
     {% if originals %}<p class="muted">{{ tr("Saved: {files}.", files=originals|join(", ")) }}</p>{% endif %}
 </section>
 
-<section class="surface">
+<section class="surface" id="folders">
     <h2>{{ tr("2. Photos on your computer") }}</h2>
     {% for path in folders %}
     <form method="post" action="{{ url_for('data.remove_folder') }}"><input type="hidden" name="path" value="{{ path }}"><span class="path">{{ path }}</span> <button class="link">{{ tr("Remove") }}</button></form>

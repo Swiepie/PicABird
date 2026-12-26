@@ -12,7 +12,7 @@ from .db import connect, data_dir, prepare
 from .jobs import Job
 from .language import tr, trn
 from .online import Downloader
-from .pages import add, cleanup, data, photos, review, settings, species, trip, website
+from .pages import add, cleanup, data, photos, review, settings, species, trip, tutorial, website
 from .trips import Reader
 
 
@@ -30,7 +30,7 @@ def create_app(folder: Path | None = None, download: bool = False) -> Flask:
                       DOWNLOADER=Downloader(folder, job, allowed=download), TRIPS=Reader(folder))
     app.add_template_filter(web.short_date, "day")
     app.jinja_env.globals.update(tr=tr, trn=trn, photo_kinds=",".join(formats.READABLE))
-    for page in (species, website, review, add, cleanup, photos, data, settings, trip):
+    for page in (species, website, review, add, cleanup, photos, data, settings, trip, tutorial):
         app.register_blueprint(page.bp)
 
     @app.before_request
@@ -57,7 +57,7 @@ def create_app(folder: Path | None = None, download: bool = False) -> Flask:
         return {"waiting": waiting, "all_species": web.all_species, "keys": keys.load(g.db),
                 "window": desktop.style(), "window_problem": desktop.problem, "news": job.news is not None,
                 "trash": tr(trash.NAME), "file_manager": tr(desktop.FILE_MANAGER), "style": chosen["style"],
-                "language": language.current,
+                "language": language.current, "languages": language.LANGUAGES, "tutorial": tutorial.wanted(g.db),
                 "own_looks": Markup(looks.css(chosen))}
 
     return app

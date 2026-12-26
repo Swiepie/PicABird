@@ -127,6 +127,15 @@
     </section>
     <p id="looks-status" class="muted" role="status"></p>
 </form>
+<section class="surface">
+    <h2>{{ tr("Tutorial") }}</h2>
+    <ul class="settings">
+        <li>
+            <span class="name">{{ tr("Go through the app step by step") }}</span>
+            <button type="button" class="button plain" data-start-tutorial>{{ tr("Start tutorial") }}</button>
+        </li>
+    </ul>
+</section>
 <section class="surface" id="version" data-find-url="{{ url_for('settings.find_version') }}" data-install-url="{{ url_for('settings.install_version') }}" data-state-url="{{ url_for('data.job_state') }}">
     <h2>{{ tr("Version") }}</h2>
     {% if updated %}
