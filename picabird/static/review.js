@@ -113,7 +113,7 @@ for (const type of ["pointermove", "wheel"]) {
     document.addEventListener(type, () => (mouseMoved = true), { passive: true });
 }
 
-/** Opens or closes the box on the photo under the mouse, otherwise on the one that is open or the large one. */
+/** Opens or closes the box on the photo under the mouse, otherwise on the one that is open or the first one. */
 function toggleBox() {
     // Opening a box moves the photos. Without moving the mouse, the same key closes that box again.
     const under = groups.querySelector(".pick:hover");
@@ -131,8 +131,11 @@ function toggleBox() {
 }
 
 document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && event.target.name === "species") return event.target.blur();
-    if (event.defaultPrevented || event.repeat || !active || busyTyping(event)) return;
+    if (event.key === "Escape" && event.target.name === "species") {
+        event.preventDefault(); // otherwise a Mac beeps
+        return event.target.blur();
+    }
+    if (event.defaultPrevented || !active || busyTyping(event)) return;
     const name = Object.keys(shortcuts).find((action) => shortcuts[action] === pressed(event));
     const press = (selector) => active.querySelector(selector)?.click();
     const actions = {
@@ -148,7 +151,7 @@ document.addEventListener("keydown", (event) => {
     if (choice) actions[name] = () => active.querySelectorAll(".choice")[choice - 1]?.click();
     if (!actions[name]) return;
     event.preventDefault();
-    actions[name]();
+    if (!event.repeat) actions[name]();
 });
 
 // After undo, or back from another page: to the series with that photo.

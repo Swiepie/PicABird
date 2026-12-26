@@ -4,7 +4,7 @@
 {% block content %}
 <div class="heading">
     <h1>{{ tr("Review") }}</h1>
-    {% if groups %}<a class="button plain" href="{{ url_for('review.sure') }}">{{ tr("Approve sure suggestions") }}</a>{% endif %}
+    {% if groups %}{% include "_per_row.html" %}<a class="button plain" href="{{ url_for('review.sure') }}">{{ tr("Approve sure suggestions") }}</a>{% endif %}
 </div>
 {% if not groups %}
 <p class="muted">{{ tr("Everything has been reviewed.") }}</p>

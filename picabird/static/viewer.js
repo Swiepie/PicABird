@@ -516,10 +516,13 @@ function openViewer(items, start, onClose, decideUrl) {
     dialog.setAttribute("aria-label", tr("Photo"));
     dialog.addEventListener("keydown", (event) => {
         const key = pressed(event);
+        claim(event);
+        if (["ArrowLeft", "ArrowRight"].includes(event.key)) event.preventDefault(); // otherwise a Mac beeps
         if (items.length > 1 && event.key === "ArrowLeft") step(-1);
         if (items.length > 1 && event.key === "ArrowRight") step(1);
-        if (decide && !event.repeat && ["keep", "drop", "undo"].some((action) => key === shortcuts[action])) {
+        if (decide && ["keep", "drop", "undo"].some((action) => key === shortcuts[action])) {
             event.preventDefault();
+            if (event.repeat) return event.stopPropagation();
             if (key === shortcuts.undo) decide.undo();
             else decide.choose(key === shortcuts.keep ? "keep" : "drop");
         }
@@ -535,12 +538,12 @@ function openViewer(items, start, onClose, decideUrl) {
             event.preventDefault(); // otherwise the letter ends up in the field
             askAnother();
         }
-        // Escape closes the photo by itself.
         if (!event.repeat && key === shortcuts.back && key !== "Escape") dialog.close();
         if (event.key === "Escape" && isFull()) {
             event.preventDefault();
-            void toggleFull();
+            if (!event.repeat) void toggleFull();
         }
+        closeOnEscape(event, dialog);
         // The map behind it must not react too.
         event.stopPropagation();
     });

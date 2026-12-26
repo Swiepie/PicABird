@@ -275,7 +275,10 @@ function askToDelete(button, boxes) {
     // While deleting you can no longer cancel.
     dialog.addEventListener("cancel", (event) => cancel.disabled && event.preventDefault());
     dialog.addEventListener("close", () => dialog.remove());
-    dialog.addEventListener("keydown", (event) => event.stopPropagation());
+    dialog.addEventListener("keydown", (event) => {
+        closeOnEscape(event, dialog);
+        event.stopPropagation();
+    });
     document.body.append(dialog);
     dialog.showModal();
     cancel.focus();
