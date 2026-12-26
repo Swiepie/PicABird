@@ -7,17 +7,12 @@ Model: RF-DETR Nano by Roboflow (Apache 2.0), https://huggingface.co/onnx-commun
 import json
 from functools import cache
 from pathlib import Path
+from types import SimpleNamespace
 
 from PIL import Image
 
 from . import formats
 from .images import sharpness, to_srgb
-
-try:
-    import numpy as np
-    import onnxruntime
-except ImportError:  # for example on an older Mac: then we look at the middle of the photo
-    np = onnxruntime = None
 
 MODEL = Path(__file__).parent / "model" / "spot.onnx"
 SIZE = 384
@@ -28,19 +23,31 @@ SURE = 0.3                # below this it is too often a leaf or a branch
 ENOUGH = 1200             # this many pixels are plenty for finding the bird
 
 
+@cache
+def libraries() -> SimpleNamespace | None:
+    """Only once they are needed: loading them takes long, and the app must not wait for that when it opens."""
+    try:
+        import numpy
+        import onnxruntime
+    except ImportError:  # for example on an older Mac: then without recognition, and we look at the middle of the photo
+        return None
+    return SimpleNamespace(numpy=numpy, onnxruntime=onnxruntime)
+
+
 def available() -> bool:
-    return onnxruntime is not None and MODEL.is_file()
+    return libraries() is not None and MODEL.is_file()
 
 
 @cache
 def _session():
-    return onnxruntime.InferenceSession(MODEL, providers=["CPUExecutionProvider"])
+    return libraries().onnxruntime.InferenceSession(MODEL, providers=["CPUExecutionProvider"])
 
 
 def find(image: Image.Image) -> dict | None:
     """The clearest bird as {x, y, w, h}, in fractions of the photo. The image must be sRGB."""
     if not available():
         return None
+    np = libraries().numpy
     pixels = np.asarray(image.resize((SIZE, SIZE), Image.Resampling.BILINEAR), "float32") / 255
     pixels = ((pixels - np.float32(MEAN)) / np.float32(STD)).transpose(2, 0, 1)[None]
     boxes, scores = _session().run(["pred_boxes", "logits"], {"pixel_values": pixels})

@@ -20,7 +20,6 @@ from pathlib import Path
 from . import language, single
 from .jobs import Stopped
 from .language import tr
-from .online import explain, trusted
 
 LATEST = os.environ.get("PICABIRD_UPDATE") or "https://api.github.com/repos/Swiepie/PicABird/releases/latest"
 BUILT = Path(__file__).parent / "version.json"  # made by tests.yml when building
@@ -59,6 +58,7 @@ def possible() -> bool:
 # Checking and downloading
 
 def _open(url: str, kind: str):
+    from .online import explain, trusted  # large, and not needed when the app opens
     request = urllib.request.Request(url, headers={"User-Agent": "picabird/1.0", "Accept": kind})
     try:
         return urllib.request.urlopen(request, timeout=30, context=trusted())

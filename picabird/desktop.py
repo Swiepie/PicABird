@@ -43,13 +43,13 @@ def style() -> str:
     return {"darwin": "mac", "win32": "windows"}.get(sys.platform, "") if has_window() else ""
 
 
-def show_window(url: str, data: Path) -> bool:
+def show_window(url: str, data: Path, loaded=None) -> bool:
     """True if there was a window and it has been closed. Otherwise `problem` holds the reason."""
     global problem
     try:
         if sys.platform == "win32":
             _prepare_windows()
-        open_window(url, data)
+        open_window(url, data, loaded)
         return True
     except Exception as error:
         problem = str(error) or type(error).__name__
@@ -115,10 +115,12 @@ def unblock(folder: Path) -> None:
             pass
 
 
-def open_window(url: str, data: Path) -> None:
-    """Shows the window and only returns when it is closed."""
+def open_window(url: str, data: Path, loaded=None) -> None:
+    """Shows the window and only returns when it is closed. `loaded()` hears about every page that is there."""
     window = webview.create_window("PicABird", url, width=SIZE[0], height=SIZE[1], min_size=(480, 500), text_select=True)
     window.events.shown += _opened
+    if loaded:
+        window.events.loaded += loaded
     if sys.platform == "win32":
         window.events.before_show += lambda: _on_windows(window)
     window.events.before_show += lambda: _put_back(window, data / PLACE)

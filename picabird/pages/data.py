@@ -13,6 +13,8 @@ from ..db import connect, set_setting, setting
 from ..language import tr, trn
 from ..web import data_folder, downloader, go_back, job, plural
 
+LONGEST_WAIT = 20  # seconds, for the first page when the app opens; in a browser nobody says when that is there
+
 bp = Blueprint("data", __name__, url_prefix="/data")
 
 
@@ -141,9 +143,11 @@ def clock():
     return _back()
 
 
-def _reader(data: Path, folders: list[str], found=None):
+def _reader(data: Path, folders: list[str], found=None, after=None):
     """The work of reading in photos. `found(db, count)` hears about new photos before recognition starts."""
     def work(db, progress):
+        if after:
+            after.wait(LONGEST_WAIT)
         result = scan.scan(db, data, folders, progress)
         linked = match.link_online(db)
         db.commit()
@@ -163,8 +167,10 @@ def _reader(data: Path, folders: list[str], found=None):
     return work
 
 
-def read_new_photos(app) -> None:
-    """When the app opens: check whether photos were added, and carry on recognising where we stopped last time."""
+def read_new_photos(app, after=None) -> None:
+    """When the app opens: check whether photos were added, and carry on recognising where we stopped last time.
+
+    That keeps the whole computer busy, so it waits for `after`: the first page goes first."""
     work_on, folder = app.config["JOB"], app.config["DATA"]
     with closing(connect(folder)) as db:
         folders = [row["path"] for row in db.execute("SELECT path FROM folders ORDER BY path")]
@@ -181,7 +187,7 @@ def read_new_photos(app) -> None:
         if waiting:
             work_on.news += " " + trn(count, "You will find it in Review.", "You will find them in Review.")
     work_on.news = ""
-    work_on.start(tr("Scanning photos"), _reader(folder, folders, found))
+    work_on.start(tr("Scanning photos"), _reader(folder, folders, found, after))
 
 
 @bp.post("/news")

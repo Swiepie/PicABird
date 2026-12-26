@@ -14,14 +14,9 @@ from pathlib import Path
 from PIL import Image
 
 from . import formats, spot
+from .spot import libraries
 from .images import to_srgb
 from .names import dutch, spellings
-
-try:
-    import numpy as np
-    import onnxruntime
-except ImportError:  # for example on an older Mac: then without recognition
-    np = onnxruntime = None
 
 FOLDER = Path(__file__).parent / "model"
 SIZE = 336
@@ -31,12 +26,12 @@ AROUND = 1.6              # how much we look at around the bird: 1 is only the b
 
 
 def available() -> bool:
-    return onnxruntime is not None and (FOLDER / "birder.data").is_file()
+    return libraries() is not None and (FOLDER / "birder.data").is_file()
 
 
 @cache
 def _session():
-    return onnxruntime.InferenceSession(FOLDER / "birder.onnx", providers=["CPUExecutionProvider"])
+    return libraries().onnxruntime.InferenceSession(FOLDER / "birder.onnx", providers=["CPUExecutionProvider"])
 
 
 @cache
@@ -46,6 +41,7 @@ def _species() -> list[tuple[str, str]]:
 
 
 def _embed(image: Image.Image):
+    np = libraries().numpy
     pixels = np.asarray(image.resize((SIZE, SIZE), Image.Resampling.BICUBIC), "float32") / 255
     pixels = ((pixels - np.float32(MEAN)) / np.float32(STD)).transpose(2, 0, 1)[None]
     session = _session()
@@ -102,6 +98,7 @@ def square_around(size: tuple[int, int], area: tuple[float, float, float, float]
 
 
 def _pack(views) -> bytes:
+    np = libraries().numpy
     return np.stack([_embed(view) for view in views]).astype("float16").tobytes()
 
 
@@ -111,6 +108,7 @@ def probabilities(embeddings: list[bytes]):
     Multiplying the chances was measured on 391 birds with three or four photos each: no more birds right, but more
     often sure of a wrong one.
     """
+    np = libraries().numpy
     species = _species()
     # The crops of one photo count together as one look.
     logits = np.stack([np.frombuffer(e, "float16").reshape(-1, len(species)).astype("float32").mean(axis=0)

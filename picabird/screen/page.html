@@ -1,0 +1,100 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PicABird</title>
+<link rel="icon" href="data:,">
+<style>
+    /* On its own: the rest of the app is not there yet. The colours are those of static/base.css, or your own (theme.js).
+       On Windows the same bird is already there, before the window: see bird.py. Then this page stays empty. */
+    :root { --background: #f5f5f7; --text: #1d1d1f; color-scheme: light; }
+    :root[data-theme="dark"] { --background: #161617; --text: #f5f5f7; color-scheme: dark; }
+    body {
+        display: grid; place-content: center; justify-items: center; gap: 1.25rem; height: 100vh; margin: 0; overflow: hidden;
+        color: var(--text); background: var(--background); cursor: default; user-select: none; -webkit-user-select: none;
+        font: 700 1.375rem -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+        letter-spacing: -0.02em; -webkit-font-smoothing: antialiased;
+    }
+    svg { width: 13rem; height: 13rem; border-radius: 3rem; }
+    #problem { max-width: 34rem; margin: 0; font-size: 0.9375rem; font-weight: 400; letter-spacing: 0; text-align: center;
+               user-select: text; -webkit-user-select: text; }
+
+    /* It lands, the branch gives way, and then it looks around until the app is there. */
+    .branch { transform-origin: 1100px 330px; animation: give 0.9s 0.3s ease-out backwards; }
+    .bird { transform-origin: 440px 740px; animation: land 0.42s cubic-bezier(0.3, 0, 0.6, 1) backwards, sit 3.6s 1.2s ease-in-out infinite; }
+    .head { transform-origin: 520px 290px; animation: look 3.6s 1.2s ease-in-out infinite; }
+    .tail { transform-origin: 640px 780px; animation: flick 3.6s 1.2s ease-in-out infinite; }
+    .eye { transform-origin: 423px 208px; animation: blink 3.6s 1.2s infinite; }
+    @keyframes land { from { transform: translate(560px, -760px) rotate(24deg); } to { transform: none; } }
+    @keyframes give { 0%, 100% { transform: none; } 22% { transform: rotate(-3.2deg); } 48% { transform: rotate(1.6deg); } 74% { transform: rotate(-0.6deg); } }
+    @keyframes sit { 0%, 48%, 72%, 100% { transform: none; } 54%, 66% { transform: translateY(14px) scaleY(0.98); } 60% { transform: translateY(-8px) scaleY(1.01); } }
+    @keyframes look { 0%, 10%, 46%, 100% { transform: none; } 16%, 38% { transform: rotate(-9deg); } 56%, 64% { transform: rotate(5deg); } }
+    @keyframes flick { 0%, 74%, 92%, 100% { transform: none; } 78%, 86% { transform: rotate(-7deg); } 82% { transform: rotate(4deg); } }
+    @keyframes blink { 0%, 26%, 30%, 82%, 86%, 100% { transform: none; } 28%, 84% { transform: scaleY(0.1); } }
+    :root[data-bird] :is(svg, .name) { visibility: hidden; }
+    @media (prefers-reduced-motion: reduce) { svg * { animation: none !important; } }
+</style>
+<script>
+    // Light or dark as you chose it, see static/theme.js.
+    try {
+        const theme = localStorage.getItem("theme") ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+        const [background, text] = localStorage.getItem(`opening-${theme}`)?.split(" ") ?? [];
+        if (text) {
+            document.documentElement.style.setProperty("--background", background);
+            document.documentElement.style.setProperty("--text", text);
+        }
+    } catch {
+        // Without storage it is light.
+    }
+</script>
+</head>
+<body>
+    <!-- The logo, in parts that can move. -->
+    <svg viewBox="0 0 1000 1000" aria-hidden="true" stroke="#000" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+        <path fill="#87d0fa" stroke="none" d="M0 0h1000v1000H0z"/>
+        <g class="branch">
+            <path fill="#5f2d04" d="M-60 972 1100 276v96L-60 1070z"/>
+            <g class="bird">
+                <path fill="#231917" stroke-width="16" d="m398 722 42-22 22 48-52 22z"/>
+                <g class="tail"><path fill="#47b9d3" stroke-width="22" d="m570 775 26 66 42 101 58-22 26-78 67-73-90-90z"/></g>
+                <path fill="#1c3636" stroke-width="22" d="m365 300-20 35-11 57 28 105 100 242 95 78 83 32 40-16 8-60 101-4-20-112-13-155L640 300z"/>
+                <path fill="#7f3f0d" d="m360 443 30 26 53 81 133 160 11 34v30l-38 14-73-61-104-228z"/>
+                <path fill="#47b9d3" d="m527 398 44-32 94 122 48 104 44 44 21 134-100 28 8-24-10-110-38-126-111-108z"/>
+                <path fill="none" stroke-width="22" d="m537 436 93 104 36 120 12 120-6 36-32 16-94-40M640 300l115 205 13 155 21 109"/>
+                <g class="head">
+                    <path fill="#1c3636" stroke="none" d="m345 235-5 55 40 80h270l-10-80-90-70z"/>
+                    <path fill="#478495" stroke-width="22" d="m645 300-25-126-54-57-113-22-95 22-76 73z"/>
+                    <path fill="#478495" stroke="none" d="m272 200 90-70 92-24 108 22 48 52 18 116-75-60-140-10-60 16z"/>
+                    <path fill="#30374a" stroke-width="22" d="M96 257v-13l186-54 68 44-25 24-64-2z"/>
+                    <path fill="#30374a" d="m272 208 78 22-18 24-70-6z"/>
+                    <path fill="none" stroke-width="22" d="m261 256 96 26 8 18"/>
+                    <path fill="#e5dfd8" d="m310 254 46 6 60 28 34 28-15 14-78-54zM512 270l46-30 32 11 40 50-8 12v20h-60z"/>
+                    <path fill="#ad6740" d="m414 238 32-19h90l20 20-46 29zM315 206l37-19 21 10-3 14-46 5z"/>
+                    <path class="eye" fill="#10121f" d="m390 212 11-20 34-4 22 16-26 22-30 1z"/>
+                </g>
+            </g>
+        </g>
+    </svg>
+    <div class="name">PicABird</div>
+    <p id="problem" role="alert" hidden></p>
+<script>
+    // The answer only comes once the rest of the app has loaded. This same address then has the real page.
+    (async () => {
+        for (;;) {
+            try {
+                const answer = await fetch("/opening", { cache: "no-store" });
+                if (answer.ok) return location.reload();
+                const problem = document.getElementById("problem");
+                problem.textContent = await answer.text();
+                problem.hidden = false;
+                return;
+            } catch {
+                await new Promise((resolve) => setTimeout(resolve, 200));
+            }
+        }
+    })();
+</script>
+</body>
+</html>

@@ -52,6 +52,9 @@ jobs:
       - name: Window in the same place
         run: python -m tests.place_check
         timeout-minutes: 5
+      - name: The opening screen
+        run: python -m tests.opening_check
+        timeout-minutes: 3
       - name: Using the window
         run: python -m tests.window_check
         timeout-minutes: 4
@@ -80,6 +83,7 @@ jobs:
           --add-data picabird/icon:picabird/icon
           --add-data picabird/templates:picabird/templates
           --add-data picabird/model:picabird/model
+          --add-data picabird/screen:picabird/screen
           --add-data picabird/dutch.json:picabird
           --add-data picabird/nl.json:picabird
           --add-data picabird/version.json:picabird

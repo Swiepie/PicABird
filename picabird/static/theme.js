@@ -69,6 +69,12 @@ for (const type of ["pageswap", "pagereveal"]) {
         const text = new URLSearchParams({ sidebar, background, width, dark: current() === "dark" ? "1" : "" });
         if (busy || String(text) === told) return;
         told = String(text);
+        try {
+            // For the opening screen, which is there before your own colours are.
+            if (shade === 1) localStorage.setItem(`opening-${current()}`, `${background} ${style.getPropertyValue("--text").trim()}`);
+        } catch {
+            // Then it has the standard colours.
+        }
         // One at a time, so the last one also arrives last.
         busy = true;
         fetch("/settings/window", { method: "POST", body: text })
