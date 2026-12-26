@@ -18,7 +18,7 @@ from flask import (
     url_for,
 )
 
-from .. import desktop, formats, history, similar, trips
+from .. import desktop, formats, history, similar, spot, trips
 from ..images import for_screen, resized
 from ..language import tr
 from ..web import checked_numbers, data_folder, go_back, one, plural
@@ -216,8 +216,7 @@ def sharpest():
         photo = one("trip_photos", number)
         scores[number] = trips.measured(g.db, Path(one("trips", photo["trip_id"])["path"]), photo)
     g.db.commit()
-    best = max(scores, key=lambda number: scores[number], default=None)
-    return jsonify(photo=best if best and scores[best] > 0 else None)
+    return jsonify(photo=spot.sharpest(scores))
 
 
 @bp.get("/image/<int:number>")

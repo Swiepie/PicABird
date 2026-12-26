@@ -1,5 +1,6 @@
 """Loading, linking and the pages."""
 import io
+import re
 import ssl
 import time
 import urllib.error
@@ -350,3 +351,30 @@ def test_another_bird_for_one_photo(env):
     assert "Photo added to Merel." in page and "Photo added to Wintertaling." not in page   # one undo, for the last choice
     client.post("/undo")
     assert client.get(f"/photo/{number}").text.count("<h1>Wintertaling") == 1
+
+
+def test_species_page_says_what_to_filter_and_sort_on(env):
+    client, db, photos, data = env
+    load(client)
+    stay(db)
+    for i, taken in enumerate(("2025-03-02T11:02:00", "2025-05-01T10:00:00")):
+        save(scene(i), photos / f"{i}.jpg", taken)
+    read(db, data, photos)
+    poor, good = photo(db, "0.jpg")["id"], photo(db, "1.jpg")["id"]
+    client.post("/review", data={"photo": poor, "species": "Wintertaling"})
+    client.post("/review", data={"photo": good, "species": "Buizerd"})
+    client.post(f"/photo/{good}", data={"action": "good"})
+    client.post("/species", data={"name": "Kauw"})
+
+    def cards():
+        found = re.findall(r'data-name="(\w+)[^>]*data-seen="(.*?)"[^>]*data-photos="(\d+)"[^>]*data-is="(.*?)"', client.get("/").text)
+        return {name: (seen, int(count), set(kinds.split())) for name, seen, count, kinds in found}
+    assert cards() == {
+        "merel": ("2025-03-02", 1, set()),  # only online, and that counts as good
+        "wintertaling": ("2025-03-02", 1, {"no-good"}),
+        "buizerd": ("2025-05-01", 1, set()),
+        "kauw": ("", 0, {"no-good", "no-photo"}),
+    }
+    client.post(f"/heart/p{good}", data={"on": "1"})
+    client.post("/heart/o501", data={"on": "1"})
+    assert {name for name, (*_, kinds) in cards().items() if "heart" in kinds} == {"buizerd", "merel"}

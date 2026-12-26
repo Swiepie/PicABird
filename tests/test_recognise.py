@@ -17,7 +17,7 @@ def model(monkeypatch):
     chances = {}
     monkeypatch.setattr(recognise, "available", lambda: True)
     monkeypatch.setattr(recognise, "_species", lambda: LABELS)
-    monkeypatch.setattr(recognise, "embed", lambda source: np.stack([chances["now"]] * 2).astype("float16").tobytes())
+    monkeypatch.setattr(recognise, "embed", lambda source: (np.stack([chances["now"]] * 2).astype("float16").tobytes(), ""))
 
     def see(**wanted):
         values = [wanted.get(name, 0.001) for name in ("merel", "taling", "buizerd", "kauw", "roodborst")]
@@ -101,6 +101,44 @@ def test_photo_with_a_box_keeps_it(env, model, monkeypatch):
     monkeypatch.setattr(recognise, "embed_area", lambda path, area: asked.append(tuple(area)) or b"broken")
     db.execute("UPDATE photos SET embedding = NULL, area = ?", ['{"x": 0.1, "y": 0.2, "w": 0.3, "h": 0.4}'])
     assert recognise.run(db, lambda *_: None) == 1 and asked == [(0.1, 0.2, 0.3, 0.4)]
+
+
+def test_photos_from_before_the_app_found_the_bird(env, model, monkeypatch):
+    model(merel=0.9)
+    look_at(env)
+    client, db, *_ = env
+    db.execute("UPDATE photos SET bird = NULL")
+    monkeypatch.setattr(recognise.spot, "available", lambda: False)
+    assert not recognise.pending(db)
+    monkeypatch.setattr(recognise.spot, "available", lambda: True)
+    assert len(recognise.pending(db)) == 1 and match.suggest(db, [photo(db, "a.jpg")])[0].name == "Merel"
+    assert recognise.run(db, lambda *_: None) == 1 and not recognise.pending(db)
+
+
+def test_box_drawn_while_the_app_is_looking_stays(env, model, monkeypatch):
+    model(merel=0.9)
+    look_at(env)
+    _, db, *_ = env
+    box = '{"x": 0.1, "y": 0.2, "w": 0.3, "h": 0.4}'
+
+    def embed(path):
+        db.execute("UPDATE photos SET embedding = ?, area = ?", [b"box", box])
+        return b"whole", ""
+    db.execute("UPDATE photos SET embedding = NULL")
+    monkeypatch.setattr(recognise, "embed", embed)
+    recognise.run(db, lambda *_: None)
+    assert (photo(db, "a.jpg")["embedding"], photo(db, "a.jpg")["area"]) == (b"box", box)
+
+
+def test_looks_closely_at_the_bird(monkeypatch, tmp_path):
+    save(scene(1, (3000, 2000)), tmp_path / "a.jpg")
+    seen = []
+    monkeypatch.setattr(recognise, "_embed", lambda image: seen.append(image.size) or np.zeros(5))
+    monkeypatch.setattr(recognise.spot, "find", lambda image: None)
+    assert recognise.embed(tmp_path / "a.jpg")[1] == "" and len(seen) == 2
+    # A small bird: then from the photo itself, and not from the smaller version.
+    monkeypatch.setattr(recognise.spot, "find", lambda image: {"x": 0.9, "y": 0.1, "w": 0.05, "h": 0.05})
+    assert '"x": 0.9' in recognise.embed(tmp_path / "a.jpg")[1] and seen[-1] == (240, 240)
 
 
 def test_unknown_is_no_species_and_doubles_count_together(monkeypatch):

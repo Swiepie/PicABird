@@ -2,7 +2,7 @@
 {% block title %}{{ tr("Species") }}{% endblock %}
 {% block content %}
 <div class="heading">
-    <h1 class="tight">{{ tr("Species") }} <span class="muted small">{{ species|length }}</span></h1>
+    <h1 class="tight">{{ tr("Species") }} <span class="muted small" id="species-count">{{ species|length }}</span></h1>
     {# Left of the buttons, so they are in the same place as in Table. #}
     <input type="search" id="species-filter" placeholder="{{ tr("Search for a bird") }}" aria-label="{{ tr("Search for a bird") }}">
     {% include "_per_row.html" %}
@@ -11,12 +11,30 @@
         <a href="{{ url_for('website.table') }}">{{ tr("Table") }}</a>
     </div>
 </div>
+<div class="row species-choice">
+    <select id="species-show" aria-label="{{ tr("Which species") }}" autocomplete="off">
+        <option value="">{{ tr("All species") }}</option>
+        <option value="no-good">{{ tr("No good photo yet") }}</option>
+        <option value="no-photo">{{ tr("No photo yet") }}</option>
+        <option value="heart">{{ tr("With a heart") }}</option>
+    </select>
+    <select id="species-order" aria-label="{{ tr("Order") }}" autocomplete="off">
+        <option value="">{{ tr("Name") }}</option>
+        <option value="seen">{{ tr("Last seen") }}</option>
+        <option value="sightings">{{ tr("Most seen") }}</option>
+        <option value="photos">{{ tr("Most photos") }}</option>
+        <option value="family">{{ tr("Family") }}</option>
+    </select>
+</div>
 {% if not species %}
 <p>{{ tr("No birds yet. Start by loading your export in") }} <a href="{{ url_for('data.index') }}">{{ tr("Data") }}</a>.</p>
 {% endif %}
+<p id="no-species" class="muted" hidden>{{ tr("No species found.") }}</p>
 <ul class="photos cards">
     {% for s in species %}
-    <li data-name="{{ s.name|lower }} {{ s.key|lower }} {{ s.family|lower }}">
+    {# An online photo counts as a good one, as in Photos. #}
+    <li data-name="{{ s.name|lower }} {{ s.key|lower }} {{ s.family|lower }}" data-family="{{ s.family }}" data-seen="{{ s.last_seen or "" }}" data-sightings="{{ s.sightings }}" data-photos="{{ s.photos + s.online }}"
+        data-is="{{ "no-good" if not (s.good or s.online) }} {{ "no-photo" if not (s.photos or s.online) }} {{ "heart" if s.heart }}">
         <a class="card" href="{{ url_for('species.detail', species_id=s.id) }}">
             {% if s.cover %}<img src="{{ url_for('photos.image', photo_id=s.cover) }}" alt="" loading="lazy">{% elif s.online_cover %}<img src="{{ url_for('photos.online_image', online_id=s.online_cover) }}" alt="" loading="lazy">{% else %}<span class="no-photo">{{ tr("No photo yet") }}</span>{% endif %}
             <strong>{{ s.name }}</strong>

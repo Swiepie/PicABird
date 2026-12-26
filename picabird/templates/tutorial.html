@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import choices %}
+{% set wide = true %}
+{% block title %}{{ tr("Tutorial") }}{% endblock %}
+{% block content %}
+<div class="heading"><h1>{{ tr("Review") }} <span class="muted small">{{ tr("Practice") }}</span></h1></div>
+<p id="practice-done" class="muted" hidden>{{ tr("Everything has been reviewed.") }}</p>
+{% for group in series %}
+{% set several = group.photos|length > 1 %}
+<div class="group active" data-practice="{{ group.right }}"{% if several %} data-flip{% else %} hidden{% endif %}>
+    <ul class="photos big">
+        {% for name in group.photos %}
+        <li class="pick">
+            {% if several %}<label class="tick"><input type="checkbox" class="select" name="practice" value="{{ name }}" checked autocomplete="off" aria-label="{{ tr("Photo {number}", number=loop.index) }}"></label>{% endif %}
+            <img src="{{ url_for('static', filename='tutorial/' ~ name ~ '.webp') }}" alt="{{ tr("Photo {number}", number=loop.index) }}" width="1200" height="800">
+        </li>
+        {% endfor %}
+    </ul>
+    <div class="panel">
+        <h2>{{ group.time }} <span class="muted">{{ trn(group.photos|length, "{count} photo", "{count} photos") }}</span></h2>
+        {% if several %}
+        <p class="picked"><span data-flip-count>{{ tr("{count} of {total} selected", count=group.photos|length, total=group.photos|length) }}</span> <button type="button" class="button plain" data-flip-all>{{ tr("Select none") }}</button></p>
+        {% endif %}
+        {{ choices(group.suggestions) }}
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

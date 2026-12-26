@@ -1,4 +1,4 @@
-"""Fetches the recognition model and puts it in picabird/model. Needed once.
+"""Fetches the two models and puts them in picabird/model: one finds the bird, the other recognises it. Needed once.
 
 Birder publishes the weights as a 346 MB PyTorch file. Here we turn that directly into the compact
 90 MB version, without needing PyTorch. How the network itself is built is described in tools/model.
@@ -27,6 +27,11 @@ FOLDER = Path(__file__).parent.parent / "picabird" / "model"
 HERE = Path(__file__).parent / "model"
 SKELETON, RECIPE, SPECIES = HERE / "birder.onnx", HERE / "recipe.json", HERE / "species.json"
 WEIGHTS = "birder.data"
+# This model finds the bird in the photo, see picabird/spot.py. It is already compact.
+SPOT_URL = ("https://huggingface.co/onnx-community/rfdetr_nano-ONNX/resolve/eae21cee0687a91bcf9fa071605c48d7705d2d91/"
+            "onnx/model_quantized.onnx")
+SPOT_SHA = "2981aa0a57781c0f1a5be171c3fded504c38fe8611326bc5e3d0f8a2e9a57085"
+SPOT = "spot.onnx"
 
 
 class Reader(pickle.Unpickler):
@@ -94,19 +99,25 @@ def check(content: bytes, expected: str) -> bytes:
     return content
 
 
+def fetch(url: str) -> bytes:
+    with urllib.request.urlopen(url, timeout=120) as response:
+        return response.read()
+
+
 def main() -> None:
     weights = FOLDER / WEIGHTS
     if not weights.is_file():
         print("Fetching the model for bird recognition, 346 MB. This can take a while...", flush=True)
-        with urllib.request.urlopen(URL, timeout=120) as response:
-            content = check(response.read(), SOURCE_SHA)
-        content = check(build(content), WEIGHTS_SHA)
+        content = check(build(check(fetch(URL), SOURCE_SHA)), WEIGHTS_SHA)
         # A previous version had another model.
         shutil.rmtree(FOLDER, ignore_errors=True)
         FOLDER.mkdir(parents=True)
         weights.write_bytes(content)
     for source in (SKELETON, SPECIES):
         shutil.copy(source, FOLDER / source.name)
+    if not (FOLDER / SPOT).is_file():
+        print("Fetching the model that finds the bird in a photo, 29 MB...", flush=True)
+        (FOLDER / SPOT).write_bytes(check(fetch(SPOT_URL), SPOT_SHA))
 
 
 if __name__ == "__main__":

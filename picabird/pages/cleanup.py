@@ -1,8 +1,8 @@
 """Clean up: choosing which photos you keep. The rest is set aside or goes to the bin."""
 from flask import Blueprint, flash, g, jsonify, render_template, request, url_for
 
-from .. import history, similar, trash
-from ..language import tr
+from .. import history, similar, spot, trash
+from ..language import tr, trn
 from ..web import checked_numbers, checked_photos, data_folder, go_back, one, plural, save_and_tidy, will_change
 from .photos import measured
 
@@ -57,8 +57,7 @@ def sharpest():
     """Which photo of a group is the sharpest? Measuring takes a moment, so only once the page is there."""
     scores = {photo["id"]: measured(photo) for photo in checked_photos()}
     g.db.commit()
-    best = max(scores, key=lambda number: scores[number], default=None)
-    return jsonify(photo=best if best and scores[best] > 0 else None)
+    return jsonify(photo=spot.sharpest(scores))
 
 
 @bp.get("/aside")
@@ -89,10 +88,16 @@ def delete():
     result = trash.remove(g.db, data_folder(), checked_numbers("photo"), checked_numbers("online"))
     if result.done:
         text = tr("{photos} moved to the {bin}.", photos=plural(result.done), bin=tr(trash.NAME))
+        if result.along:
+            text += " " + trn(result.along, "{count} RAW file went along.", "{count} RAW files went along.")
         # Without photos: undo then says where you can find them.
         history.remember(g.db, [], text)
         g.db.commit()
         flash(text)
+    if result.left:
+        names = ", ".join(path.name for path in result.left[:3]) + (" …" if len(result.left) > 3 else "")
+        flash(trn(len(result.left), "{count} RAW file stays where it is, because it may belong to another photo: {names}.",
+                  "{count} RAW files stay where they are, because they may belong to another photo: {names}.", names=names))
     if result.problems:
         flash(tr("{photos} not deleted: {problems}", photos=plural(len(result.problems)), problems="; ".join(result.problems[:3]))
               + (" " + tr("and others.") if len(result.problems) > 3 else "."), "error")
