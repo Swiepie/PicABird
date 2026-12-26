@@ -1,5 +1,6 @@
 """Photos: comparing, changing the bird, choosing the best, and the images themselves."""
 import json
+from pathlib import Path
 
 from flask import (
     Blueprint,
@@ -17,7 +18,7 @@ from flask import (
     url_for,
 )
 
-from .. import camera, history, match, recognise, spot
+from .. import camera, history, match, recognise, spot, trips
 from ..images import for_screen, resized
 from ..language import tr
 from ..online import folder, image_url
@@ -36,6 +37,9 @@ from ..web import (
 )
 
 bp = Blueprint("photos", __name__)
+
+# On your computer, online, and in an album.
+TABLES = {"p": "photos", "o": "online_photos", "t": "trip_photos"}
 
 # With the text in it.
 NOT_FOUND = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200">'
@@ -153,14 +157,19 @@ def hearts():
     online = g.db.execute(
         "SELECT o.*, g.day, s.name, s.id AS species_id FROM only_online o JOIN sightings g ON g.id = o.sighting_id "
         "JOIN species s ON s.id = g.species_id WHERE o.heart ORDER BY g.day DESC").fetchall()
-    return render_template("hearts.html", photos=photos, online=online)
+    return render_template("hearts.html", photos=photos, online=online, albums=trips.in_albums(g.db, "p.heart")[::-1],
+                           album_of=trips.album_of)
 
 
-@bp.post("/heart/<any(p, o):kind><int:number>")
+@bp.post("/heart/<any(p, o, t):kind><int:number>")
 def heart(kind, number):
-    """Gives or removes a heart, on a photo on your computer (p) or an online photo (o)."""
+    """Gives or removes a heart, on a photo on your computer (p), an online photo (o) or one in an album (t)."""
     on = request.form.get("on") == "1"
-    photo = one("photos" if kind == "p" else "online_photos", number)
+    photo = one(TABLES[kind], number)
+    if kind == "t":
+        g.db.execute("UPDATE trip_photos SET heart = ? WHERE id = ?", [on, number])
+        g.db.commit()
+        return jsonify(on=on)
     if kind == "p":
         g.db.execute("UPDATE photos SET heart = ? WHERE id = ?", [on, number])
     # The same photo on the site follows.
@@ -199,10 +208,15 @@ def main(kind, number):
     return "", 204
 
 
-@bp.get("/photo/<any(p, o):kind><int:number>/details")
+@bp.get("/photo/<any(p, o, t):kind><int:number>/details")
 def info(kind, number):
     """The panel next to the large photo: what we know about the photo."""
-    photo = one("photos" if kind == "p" else "online_photos", number)
+    photo = one(TABLES[kind], number)
+    if kind == "t":
+        trip = one("trips", photo["trip_id"])
+        path = trips.full(Path(trip["path"]), photo["place"], photo["name"])
+        return render_template("_photo_details.html", photo=photo, own=True, trip=trip, album=trips.title(trip), name=path.name,
+                               camera=camera.of(path))
     sighting = one("sightings", photo["sighting_id"]) if photo["sighting_id"] else None
     species_id = photo["species_id"] if kind == "p" else sighting["species_id"]
     species = one("species", species_id) if species_id else None

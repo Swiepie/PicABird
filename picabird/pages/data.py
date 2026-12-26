@@ -231,6 +231,7 @@ def start_organise():
 def export_photos():
     """All photos, the good ones, the hearts, one species, or what you ticked or filtered."""
     keys = {f"p{i}" for i in request.form.getlist("photo")} | {f"o{i}" for i in request.form.getlist("online")}
+    keys |= {f"t{i}" for i in request.form.getlist("trip")}
     keys |= set(request.form.get("keys", "").split(",")) - {""}
     what = request.form.get("what", "")
     what = what if what in ("all", "good", "hearts") else "chosen"

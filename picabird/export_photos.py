@@ -1,6 +1,6 @@
-"""Exporting photos: ordinary copies, in one folder per bird. The originals stay where they are.
+"""Exporting photos: ordinary copies, in one folder per bird or album. The originals stay where they are.
 
-A photo is called "p12" here (on your computer) or "o501" (only found online).
+A photo is called "p12" here (on your computer), "o501" (only found online) or "t7" (in an album).
 """
 import errno
 import shutil
@@ -15,12 +15,13 @@ from .jobs import Stopped
 from .language import tr, trn
 from .online import FOLDER
 from .organise import claim, file_name
+from . import trips
 
 
 @dataclass
 class Item:
     path: Path
-    species: str
+    species: str  # or the name of the album
     day: str | None
 
 
@@ -44,6 +45,14 @@ def choose(db: sqlite3.Connection, data: Path, what: str, species_id: int | None
         path = Path(row["path"]) if row["key"][0] == "p" else data / FOLDER / f"{row['path']}.jpg"
         if row["path"] and path.is_file():
             found.append(Item(path, row["name"] or tr("No bird"), row["day"]))
+        else:
+            without += 1
+    for photo in trips.in_albums(db) if what in ("hearts", "chosen") else []:
+        if not (photo["heart"] if what == "hearts" else f"t{photo['id']}" in (keys or set())):
+            continue
+        path = trips.full(Path(photo["trip_path"]), photo["place"], photo["name"])
+        if path.is_file():
+            found.append(Item(path, trips.album_of(photo), photo["day"]))
         else:
             without += 1
     return found, without

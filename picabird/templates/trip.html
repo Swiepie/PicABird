@@ -12,6 +12,7 @@
     {% with to = url_for('trip.index'), label = tr("Trips") %}{% include "_back.html" %}{% endwith %}
     <h1>{{ name }}</h1>
     {% include "_per_row.html" %}
+    <form method="post" action="{{ url_for('trip.finish', trip_id=trip.id) }}"><button class="button{{ ' plain' if counts.open }}" title="{{ tr("The photos you kept become an album") }}"{% if not counts.keep %} disabled{% endif %}>{{ tr("Finish trip") }}</button></form>
     <div class="segments">
         {% for key, label in [("open", tr("To choose")), ("doubles", tr("Nearly identical")), ("keep", tr("Keep")), ("drop", tr("Reject"))] %}
         <a href="{{ url_for('trip.detail', trip_id=trip.id, folder=key) }}"{% if view == key %} aria-current="page"{% endif %}>{{ label }}{% if key in counts and counts[key] %} <span class="muted">{{ counts[key] }}</span>{% endif %}</a>

@@ -26,7 +26,7 @@
     {% set here = {'website.table': 'species.index', 'website.place': 'website.places', 'tutorial.index': 'review.index'}.get(request.endpoint, request.endpoint) %}
     <header class="sidebar">
         <a class="site-title" href="{{ url_for('species.index') }}">PicABird</a>
-        {% for title, pages in [(tr("Birds"), [('species.index', tr("Species")), ('website.photos', tr("Photos")), ('photos.hearts', tr("Hearts")), ('website.map_page', tr("Map")), ('website.places', tr("Locations")), ('website.overview', tr("Overview"))]),
+        {% for title, pages in [(tr("Birds"), [('species.index', tr("Species")), ('website.photos', tr("Photos")), ('photos.hearts', tr("Hearts")), ('album.index', tr("Albums")), ('website.map_page', tr("Map")), ('website.places', tr("Locations")), ('website.overview', tr("Overview"))]),
                                 (tr("Manage"), [('review.index', tr("Review")), ('cleanup.index', tr("Clean up")), ('trip.index', tr("Trips")), ('add.index', tr("Add")), ('data.index', tr("Data"))])] %}
         <nav aria-label="{{ title }}">
             <span class="title" aria-hidden="true">{{ title }}</span>

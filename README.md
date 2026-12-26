@@ -15,7 +15,7 @@ It is an ordinary app for Windows and Mac. Your photos, your database and the bi
 - **Suggests the bird**, from what it recognises in the photo, the colours, the time and what you saw that day.
 - **Finds the originals** of the photos you put online, and links them to the right bird.
 - **Cleans up**: shows nearly identical photos together, so you keep the best one.
-- **Sorts a trip** straight from your camera into keep and reject.
+- **Sorts a trip** straight from your camera into keep and reject, and makes an album of what you keep.
 - **Shows your sightings** on a map, per location, in a table and in charts.
 
 [Install](#install) · [Which photos](#which-photos) · [Getting started](#getting-started) · [Using it](#using-it) · [Your files](#your-files) ·
@@ -154,6 +154,16 @@ overwritten, and everything can be undone.
 
 With **One by one** you see every photo large and choose good (↑) or bad (↓); the next one follows by itself. If a photo has a
 JPG and a RAW file, you see the JPG; right-click to show the RAW file in Finder or Explorer. A trip is not added to your birds by itself.
+
+### Albums
+
+Done choosing? **Finish trip** turns the photos you kept into an album. No file moves: the album shows the folder `keep` of that
+trip. Photos you did not choose are not in it, and **Reopen trip** takes you back to choosing.
+
+In an album you can do the same as with your other photos: see them large with their details, give a heart, select, compare,
+export and delete. **Take out of album** moves a photo to `reject`, and **Delete** moves it to the bin with its RAW file.
+A photo with a heart is the cover, and is also in **Hearts**. At the bottom of the page you can rename the album. Albums are not in the
+download for another computer.
 
 ### Keyboard shortcuts
 

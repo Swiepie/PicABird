@@ -24,7 +24,7 @@ PLACES = {"keep": "keep", "drop": "reject"}
 NAMES = {name for folder in PLACES.values() for name in (folder, legacy.OLD[folder])}
 
 Move = tuple[str, str]         # from, to
-_lock = threading.Lock()       # one move at a time
+lock = threading.Lock()        # one move at a time
 
 
 @dataclass
@@ -40,6 +40,10 @@ def full(root: Path, place: str, name: str) -> Path:
 
 def folder(root: Path, place: str) -> Path:
     return legacy.inside(root, PLACES[place]) if place in PLACES else root
+
+
+def title(trip: sqlite3.Row) -> str:
+    return trip["name"] or Path(trip["path"]).name or trip["path"]
 
 
 def _where(root: Path, path: str) -> tuple[str, str]:
@@ -98,7 +102,7 @@ def _pair(photos: list, raws: list) -> tuple[dict, list, list]:
 def refresh(db: sqlite3.Connection, data: Path, trip: sqlite3.Row) -> Contents:
     """Updates the list with what is in the folders now."""
     root = Path(trip["path"])
-    with _lock:
+    with lock:
         finish(db, trip["id"])
         now = contents(root)
         known = defaultdict(list)
@@ -262,7 +266,7 @@ def move(db: sqlite3.Connection, data: Path, trip: sqlite3.Row, wanted: dict[int
     """`wanted`: keep, drop or open per photo. `text(count)` is the notice, also for undo."""
     root = Path(trip["path"])
     now = refresh(db, data, trip)
-    with _lock:
+    with lock:
         groups, taken = [], set()
         for number, place in wanted.items():
             photo = db.execute("SELECT * FROM trip_photos WHERE id = ? AND trip_id = ?", [number, trip["id"]]).fetchone()
@@ -289,10 +293,21 @@ def is_known(db: sqlite3.Connection, moves: dict) -> bool:
 
 def undo(db: sqlite3.Connection, moves: dict) -> list[str]:
     """Puts everything back where it was."""
-    with _lock:
+    with lock:
         finish(db, moves["trip"])
         back = [[(target, source) for source, target in group] for group in moves["groups"]]
         return _carry_all(db, moves["trip"], back)[1]
+
+
+def in_albums(db: sqlite3.Connection, only: str = "1") -> list[sqlite3.Row]:
+    """The photos you kept of finished trips, the oldest first. `only`: a condition on p (the photo) or t (the trip)."""
+    return db.execute("SELECT p.*, t.path AS trip_path, t.name AS trip_name FROM trip_photos p JOIN trips t ON t.id = p.trip_id "
+                      f"WHERE t.finished AND p.place = 'keep' AND {only} ORDER BY p.taken IS NULL, p.taken, p.name").fetchall()
+
+
+def album_of(photo: sqlite3.Row) -> str:
+    """The name of the album, for a photo from in_albums()."""
+    return title({"name": photo["trip_name"], "path": photo["trip_path"]})
 
 
 class Reader:

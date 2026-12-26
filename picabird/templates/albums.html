@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ tr("Albums") }}{% endblock %}
+{% block content %}
+<div class="heading">
+    <h1>{{ tr("Albums") }} <span class="muted small">{{ albums|length or "" }}</span></h1>
+    {% if albums %}{% include "_per_row.html" %}{% endif %}
+</div>
+{% if not albums %}<p class="muted">{{ tr("No albums yet. Finish a trip, and the photos you kept are here.") }} <a href="{{ url_for('trip.index') }}">{{ tr("Trips") }}</a></p>{% endif %}
+<ul class="photos cards">
+    {% for album in albums %}
+    <li><a class="card" href="{{ url_for('album.detail', trip_id=album.id) }}">
+        {% if album.cover %}<img src="{{ url_for('trip.image', number=album.cover) }}" alt=""{% if loop.index > 12 %} loading="lazy"{% endif %}>{% else %}<span class="no-photo">{{ tr("No photo yet") }}</span>{% endif %}
+        <strong>{{ album.title }}</strong>
+        <span class="muted">{{ trn(album.count, "{count} photo", "{count} photos") }}{% if album.first %}, {% include "_days.html" %}{% endif %}{% if not album.here %} · {{ tr("Folder not found") }}{% endif %}</span>
+    </a></li>
+    {% endfor %}
+</ul>
+{% endblock %}

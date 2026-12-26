@@ -85,7 +85,7 @@ def bring_back():
 @bp.post("/photos/delete")
 def delete():
     """To the computer's bin. The page has already asked for confirmation."""
-    result = trash.remove(g.db, data_folder(), checked_numbers("photo"), checked_numbers("online"))
+    result = trash.remove(g.db, data_folder(), checked_numbers("photo"), checked_numbers("online"), checked_numbers("trip"))
     if result.done:
         text = tr("{photos} moved to the {bin}.", photos=plural(result.done), bin=tr(trash.NAME))
         if result.along:
