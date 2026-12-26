@@ -117,6 +117,7 @@ arrow keys go from photo to photo.
 These pages, together with **Photos** and the table in **Species**, come from the
 [Observation visualiser](https://github.com/Swiepie/Observation-visualiser), with the same filters and with your own photos.
 The background of the map comes from OpenStreetMap and is the only part of these pages that needs internet.
+You zoom the map smoothly with the mouse wheel or by pinching on a trackpad; the + and - buttons go to the next whole level.
 
 If your phone or camera stores the place in a photo, the map also shows photos with a bird but without a sighting. The place of a
 sighting always goes first, because it is usually more exact. You can turn this off in **Settings**, under **Map**; the app then
