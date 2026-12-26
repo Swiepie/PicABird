@@ -1,0 +1,116 @@
+[
+ {"lines": [
+  {"en": "Trips: finish a trip, and the photos you kept become an album. You find it in the new Albums, where you can also give hearts, rename it and export it.",
+   "nl": "Trips: rond een trip af en de foto's die je hield, worden een album. Je vindt het bij Albums, waar je ook hartjes kan geven, de naam kan veranderen en kan exporteren."},
+  {"en": "Trips: as soon as every photo has a choice, the app asks whether you are done.",
+   "nl": "Trips: zodra je over elke foto beslist hebt, vraagt de app of je klaar bent."},
+  {"en": "Trips: put all your choices back at once with Reset choices.",
+   "nl": "Trips: zet al je keuzes in één keer terug met Keuzes resetten."},
+  {"en": "Right-click on any photo to show the file in Finder or Explorer.",
+   "nl": "Klik met rechts op eender welke foto om het bestand in Finder of Verkenner te tonen."},
+  {"en": "Tutorial: you can go back at every step, and it shows clearly when it is your turn.",
+   "nl": "Rondleiding: je kan bij elke stap terug, en je ziet duidelijk wanneer het jouw beurt is."},
+  {"en": "An opening screen with the kingfisher shows that the app is starting. On Windows the app also opens faster.",
+   "nl": "Een opstartscherm met de ijsvogel toont dat de app start. Op Windows gaat de app ook sneller open."},
+  {"en": "Windows: pages change at once, and photos load faster.",
+   "nl": "Windows: pagina's wisselen meteen en foto's laden sneller."},
+  {"en": "Windows: the window, corners, lists and scrollbars look as good as on a Mac.",
+   "nl": "Windows: het venster, de hoeken, de lijsten en de schuifbalken zien er even mooi uit als op een Mac."},
+  {"en": "Windows: the keys keep working after you click on something.",
+   "nl": "Windows: de toetsen blijven werken nadat je ergens op klikt."},
+  {"en": "What is new in a version is now in Settings, under Version.",
+   "nl": "Wat er nieuw is in een versie, staat nu bij Instellingen, onder Versie."}
+ ]},
+ {"number": 67, "day": "2026-12-26", "lines": [
+  {"en": "Add: put several photos of one bird together. They decide together which bird it is, and you can add more at any time.",
+   "nl": "Toevoegen: zet meerdere foto's van één vogel samen. Ze bepalen samen welke vogel het is, en je kan er altijd nog bij zetten."},
+  {"en": "Add: a dashed box shows where the app found the bird. Drag it, or draw your own, if it is wrong.",
+   "nl": "Toevoegen: een stippellijn toont waar de app de vogel vond. Versleep het kader of trek er zelf een als het niet klopt."},
+  {"en": "Photos without a date get suggestions based only on the bird itself.",
+   "nl": "Bij foto's zonder datum kijken de voorstellen alleen naar de vogel zelf."}
+ ]},
+ {"number": 65, "day": "2026-12-26", "lines": [
+  {"en": "Choose for each species which photo you see in Species, with Main photo.",
+   "nl": "Kies per soort welke foto je bij Soorten ziet, met Hoofdfoto."},
+  {"en": "Until you choose, it is your newest good photo.",
+   "nl": "Zolang je niets kiest, is het je nieuwste goede foto."}
+ ]},
+ {"number": 63, "day": "2026-12-26", "lines": [
+  {"en": "Review: all photos have the same size, and a slider sets how many are in a row.",
+   "nl": "Nakijken: alle foto's zijn even groot, en met een schuifje kies je hoeveel er op een rij staan."},
+  {"en": "Mac: no more beeps when you use the keys.",
+   "nl": "Mac: geen piepjes meer als je de toetsen gebruikt."}
+ ]},
+ {"number": 58, "day": "2026-12-26", "lines": [
+  {"en": "Large photos appear at the right size at once, also when you go from landscape to portrait.",
+   "nl": "Grote foto's verschijnen meteen op de juiste grootte, ook als je van liggend naar staand gaat."},
+  {"en": "The details of a photo show the camera, the lens and the settings.",
+   "nl": "De gegevens van een foto tonen de camera, de lens en de instellingen."}
+ ]},
+ {"number": 54, "day": "2026-12-26", "lines": [
+  {"en": "Review: photos grow and shrink smoothly, and you stay where you were.",
+   "nl": "Nakijken: foto's worden vloeiend groter en kleiner, en je blijft waar je was."},
+  {"en": "The source notice is now with the credits instead of on every page.",
+   "nl": "De bronvermelding staat nu bij de credits in plaats van op elke pagina."}
+ ]},
+ {"number": 50, "day": "2026-12-26", "lines": [
+  {"en": "Selecting photos in Clean up and Trips works the same way as in Review.",
+   "nl": "Foto's selecteren werkt bij Opruimen en Trips zoals bij Nakijken."},
+  {"en": "Clean up: photos no longer flicker when you open it.",
+   "nl": "Opruimen: foto's flikkeren niet meer als je het opent."},
+  {"en": "The map zooms smoothly, with the mouse wheel and on a trackpad.",
+   "nl": "De kaart zoomt vloeiend, met het muiswiel en op een trackpad."}
+ ]},
+ {"number": 45, "day": "2026-12-26", "lines": [
+  {"en": "Pages change smoothly, without an empty page in between.",
+   "nl": "Pagina's wisselen vloeiend, zonder lege pagina ertussen."},
+  {"en": "Small animations when you click a button, a heart or a choice.",
+   "nl": "Kleine animaties als je op een knop, een hartje of een keuze klikt."}
+ ]},
+ {"number": 40, "day": "2026-12-26", "lines": [
+  {"en": "Species and Photos open much faster when you have many photos.",
+   "nl": "Soorten en Foto's openen veel sneller als je veel foto's hebt."}
+ ]},
+ {"number": 38, "day": "2026-12-26", "lines": [
+  {"en": "A tutorial at the first start. You can start it again in Settings.",
+   "nl": "Een rondleiding bij de eerste start. Je kan ze opnieuw starten bij Instellingen."},
+  {"en": "Species: sort and filter, for example on birds without a good photo.",
+   "nl": "Soorten: sorteer en filter, bijvoorbeeld op vogels zonder goede foto."},
+  {"en": "The map also shows photos without a sighting, by the place stored in the photo.",
+   "nl": "De kaart toont ook foto's zonder waarneming, op de plaats die in de foto staat."},
+  {"en": "The RAW file goes along when a photo moves, goes to the bin or comes back.",
+   "nl": "Het RAW-bestand gaat mee als een foto verhuist, naar de prullenbak gaat of terugkomt."},
+  {"en": "Better suggestions, because the app first finds where the bird is in the photo.",
+   "nl": "Betere voorstellen, omdat de app eerst zoekt waar de vogel op de foto zit."}
+ ]},
+ {"number": 30, "day": "2026-12-26", "lines": [
+  {"en": "More kinds of photos: HEIC, AVIF, TIFF and the RAW files of most cameras.",
+   "nl": "Meer soorten foto's: HEIC, AVIF, TIFF en de RAW-bestanden van de meeste camera's."},
+  {"en": "Choose another bird or draw a box for one photo, on every page.",
+   "nl": "Kies op elke pagina een andere vogel of trek een kader voor één foto."},
+  {"en": "You keep your place, your choices and what you typed when you go to another page.",
+   "nl": "Je plaats, je keuzes en wat je typte blijven bewaard als je naar een andere pagina gaat."}
+ ]},
+ {"number": 19, "day": "2026-12-25", "lines": [
+  {"en": "Review: after choosing another bird you stay at the same series.",
+   "nl": "Nakijken: na het kiezen van een andere vogel blijf je bij dezelfde reeks."},
+  {"en": "Escape goes back to the previous page.",
+   "nl": "Met Escape ga je terug naar de vorige pagina."}
+ ]},
+ {"number": 16, "day": "2026-12-25", "lines": [
+  {"en": "A new logo, with the kingfisher on light blue.",
+   "nl": "Een nieuw logo, met de ijsvogel op lichtblauw."},
+  {"en": "You choose light or dark in Settings.",
+   "nl": "Licht of donker kies je bij Instellingen."}
+ ]},
+ {"number": 12, "day": "2026-12-25", "lines": [
+  {"en": "Choose between English and Dutch in Settings.",
+   "nl": "Kies bij Instellingen tussen Engels en Nederlands."}
+ ]},
+ {"number": 9, "day": "2026-12-25", "lines": [
+  {"en": "The first version of PicABird, the successor of Vogelfotos. It uses the same data.",
+   "nl": "De eerste versie van PicABird, de opvolger van Vogelfotos. Ze gebruikt dezelfde gegevens."},
+  {"en": "Clearer English on every page.",
+   "nl": "Duidelijker Engels op elke pagina."}
+ ]}
+]

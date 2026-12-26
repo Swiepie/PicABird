@@ -67,6 +67,19 @@ def test_looking_for_a_version(env, github):
     assert "no version available yet" in find(client)["problem"]
 
 
+def test_what_is_new(env):
+    client, *_ = env
+    first, *earlier = blocks = json.loads(update.NEWS.read_text("utf-8"))
+    assert "number" not in first and all(line["en"] and line["nl"] for block in blocks for line in block["lines"])
+    numbers = [block["number"] for block in earlier]
+    assert numbers == sorted(set(numbers), reverse=True) and all(block["day"] for block in earlier)
+    page = client.get("/settings").get_data(as_text=True)
+    assert first["lines"][0]["en"] in page and "Version 0.67 from" in page
+    client.post("/settings/language", data={"language": "nl"})
+    assert update.news()[0]["lines"][0] == first["lines"][0]["nl"]
+    client.post("/settings/language", data={"language": "en"})
+
+
 def test_only_newer_versions(github, monkeypatch):
     for number, newer in ((11, True), (12, False), (13, False)):
         monkeypatch.setattr(update, "current", lambda: {"number": number, "day": ""})

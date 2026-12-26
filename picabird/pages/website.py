@@ -25,6 +25,7 @@ NEAR = 0.001  # degrees
 OWN = "p.id, p.online_id, p.sighting_id, p.good, p.heart, p.day, p.taken, p.lat, p.lng"
 
 QUICK = 0.3  # seconds; within that you do not notice that the page waits for its data
+LONGEST_WAIT = 5  # seconds, for the first page when the app opens
 LARGE = 4_000_000  # letters; with more, drawing the page itself takes long too
 
 
@@ -65,9 +66,11 @@ class Kept:
         return answer if answer and len(answer) < LARGE else None
 
 
-def prepare(app) -> None:
+def prepare(app, after=None) -> None:
     """Fetches the data when the app opens, so the first page with it does not have to wait either."""
     def work():
+        if after:
+            after.wait(LONGEST_WAIT)
         with app.test_request_context(), closing(connect(app.config["DATA"])) as g.db:
             for loose, places in ((True, False), (False, True), (False, False)):
                 app.config["DATASET"].get(language.current, loose, places)

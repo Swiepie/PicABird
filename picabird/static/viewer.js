@@ -127,6 +127,11 @@ function setupDecide(url, items, show, current) {
             good: items.filter((item) => item.choice === "keep").length,
             bad: items.filter((item) => item.choice === "drop").length,
         }),
+        /** Everything chosen, and something kept? Then the page behind it asks whether you are done, see finish.js. */
+        whenDone: async (close) => {
+            await queue;
+            if (current() === null && items.some((item) => item.choice === "keep")) close();
+        },
         /** Only when everything has moved is the page behind it right again. */
         close: async () => {
             if (!changed) return false;
@@ -298,6 +303,7 @@ function openViewer(items, start, onClose, decideUrl) {
         about.textContent = "";
         showStrip();
         decide.mark();
+        void decide.whenDone(() => dialog.close());
     };
     /** Previous or next. At the end you first go back to the last photo. */
     const step = (by) => show(ended ? index : (index + by + items.length) % items.length);

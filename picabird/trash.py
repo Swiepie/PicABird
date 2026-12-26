@@ -7,9 +7,10 @@ import shutil
 import sqlite3
 import sys
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 
-from . import companions, organise
+from . import companions, organise, trips
 from .language import tr
 from .online import FOLDER
 from .scan import file_sha
@@ -159,25 +160,81 @@ def _online(db: sqlite3.Connection, data: Path, online_id: int, going: set[int],
     db.commit()
 
 
-def remove(db: sqlite3.Connection, data: Path, photos: list[int], online: list[int]) -> Result:
+def _trip(db: sqlite3.Connection, data: Path, number: int, going: set[int], result: Result, folders: dict) -> None:
+    """A photo from an album. `folders`: what was in each trip before we started."""
+    photo = db.execute("SELECT p.*, t.path FROM trip_photos p JOIN trips t ON t.id = p.trip_id WHERE p.id = ?", [number]).fetchone()
+    if not photo:
+        return
+    root = Path(photo["path"])
+    path = trips.full(root, photo["place"], photo["name"])
+    known = db.execute("SELECT id FROM photos WHERE path = ? AND trashed IS NULL", [str(path)]).fetchone()
+    if known:  # the trip is in a folder with your birds, so there it has to go too
+        _own(db, data, known["id"], {known["id"]}, result)
+        db.execute("DELETE FROM trip_photos WHERE id = ?", [number])
+        db.commit()
+        trips.thumb(data, number).unlink(missing_ok=True)
+        return
+    if photo["trip_id"] not in folders:
+        folders[photo["trip_id"]] = trips.contents(root)
+    raws = [trips.full(root, *raw) for raw in folders[photo["trip_id"]].raws.get((photo["place"], photo["name"]), [])]
+    if raws and _same_name(db, photo, going):
+        result.left += raws
+        raws = []
+    with trips.lock:
+        if not path.is_file():
+            raise OSError(tr("file not found"))
+        stat = path.stat()
+        if (stat.st_mtime, stat.st_size) != (photo["mtime"], photo["size"]):
+            raise OSError(tr("changed in the meantime"))
+        throw_away(path)
+        db.execute("DELETE FROM trip_photos WHERE id = ?", [number])
+        db.commit()
+        trips.thumb(data, number).unlink(missing_ok=True)
+        for raw in raws:
+            try:
+                throw_away(raw)
+                result.along += 1
+            except OSError as error:
+                result.problems.append(f"{raw.name} ({error.strerror or error})")
+
+
+def _same_name(db: sqlite3.Connection, photo: sqlite3.Row, going: set[int]) -> bool:
+    """Do you keep another photo of the same name, for example a HEIC next to the JPG? Then the RAW file belongs to that one as well."""
+    def stem(row):
+        return str(Path(row["name"]).with_suffix("")).lower()
+    return any(stem(row) == stem(photo) and row["id"] not in going for row in db.execute(
+        "SELECT id, name FROM trip_photos WHERE trip_id = ? AND place = ? AND id != ?",
+        [photo["trip_id"], photo["place"], photo["id"]]))
+
+
+def remove(db: sqlite3.Connection, data: Path, photos: list[int], online: list[int], albums: list[int] = ()) -> Result:
+    """`albums`: the numbers of photos of a trip."""
     result = Result()
+    album = partial(_trip, folders={})
     if not organise.lock.acquire(timeout=WAIT):
         result.problems.append(tr("the app is moving photos now, try again later"))
         return result
     try:
-        for action, numbers in ((_own, photos), (_online, online)):
+        for action, numbers in ((_own, photos), (_online, online), (album, albums)):
             for number in numbers:
                 try:
                     action(db, data, number, set(numbers), result)
                     result.done += 1
                 except OSError as error:
-                    name = Path(_path(db, number) if action is _own else tr("online photo {number}", number=number)).name
+                    path = (_path(db, number) if action is _own else _name(db, number) if action is album
+                            else tr("online photo {number}", number=number))
+                    name = Path(path).name
                     result.problems.append(f"{name} ({error.strerror or error})")
     finally:
         organise.lock.release()
     # If two photos share a RAW file, it went along with the last one.
     result.left = [path for path in dict.fromkeys(result.left) if path.is_file()]
     return result
+
+
+def _name(db: sqlite3.Connection, number: int) -> str:
+    row = db.execute("SELECT name FROM trip_photos WHERE id = ?", [number]).fetchone()
+    return row["name"] if row else tr("photo {number}", number=number)
 
 
 def _path(db: sqlite3.Connection, photo_id: int) -> str:

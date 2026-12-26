@@ -163,10 +163,23 @@
         </li>
         {% if updatable %}
         <li id="new-version" hidden>
-            <span class="name"></span>
+            <div><span class="name"></span><ul></ul></div>
             <button type="button" class="button" id="install-version">{{ tr("Update now") }}</button>
         </li>
         {% endif %}
+        <li>
+            <details{% if updated == "" %} open{% endif %}>
+                <summary>{{ tr("What is new") }}</summary>
+                <ul>{% for line in news[0].lines %}<li>{{ line }}</li>{% endfor %}</ul>
+                <details>
+                    <summary>{{ tr("Earlier versions") }}</summary>
+                    {% for block in news[1:] %}
+                    <h3>{{ tr("Version {number} from {day}", number=block.name, day=block.day|day) }}</h3>
+                    <ul>{% for line in block.lines %}<li>{{ line }}</li>{% endfor %}</ul>
+                    {% endfor %}
+                </details>
+            </details>
+        </li>
         <li>
             <span class="name">{{ tr("Built on the work of others") }}</span>
             <a class="button plain" href="{{ url_for('settings.licences') }}">{{ tr("Credits and licences") }}</a>

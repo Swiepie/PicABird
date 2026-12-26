@@ -2,9 +2,9 @@
 {% set wide = true %}
 {% macro item(p, group=false, best=none) %}
 {% set caption = (p.name if not p.taken else p.name ~ " · " ~ p.taken|day ~ " " ~ p.taken[11:19]) %}
-<li>{% if group %}<input type="hidden" name="all" value="{{ p.id }}">{% endif %}<label class="tick"><input type="checkbox" class="select" name="photo" value="{{ p.id }}"{% if not group %} form="together"{% endif %} autocomplete="off" aria-label="{{ tr("Keep") if group else tr("Select") }}"{% if p.id == best %} checked{% endif %}></label>
+<li{% if view == "all" and p.place == "drop" %} class="rejected"{% endif %}>{% if group %}<input type="hidden" name="all" value="{{ p.id }}">{% endif %}<label class="tick"><input type="checkbox" class="select" name="photo" value="{{ p.id }}"{% if not group %} form="together"{% endif %} autocomplete="off" aria-label="{{ tr("Keep") if group else tr("Select") }}"{% if p.id == best %} checked{% endif %}></label>
     <button type="button" class="thumb" data-large="{{ url_for('trip.image', number=p.id, large=1) }}" data-caption="{{ caption }}" data-reveal="{{ url_for('trip.reveal', number=p.id) }}" data-reveal-label="{{ tr("Show {file} in {program}", file=raws[p.id][0] if raws[p.id] else kind(p.name), program=file_manager) }}" aria-label="{{ caption }}"><img src="{{ url_for('trip.image', number=p.id) }}" alt="{{ caption }}"{% if p.width %} width="{{ p.width }}" height="{{ p.height }}"{% endif %} loading="lazy"></button>
-    <span class="muted">{{ p.name }}{% for raw in raws[p.id] %} · {{ raw }}{% endfor %}<span data-sharpest{% if p.id != best %} hidden{% endif %}> · {{ tr("sharpest") }}</span></span></li>
+    <span class="muted">{{ p.name }}{% for raw in raws[p.id] %} · {{ raw }}{% endfor %}{% if view == "all" and p.place != "open" %} · {{ tr(names[p.place]) }}{% endif %}<span data-sharpest{% if p.id != best %} hidden{% endif %}> · {{ tr("sharpest") }}</span></span></li>
 {% endmacro %}
 {% block title %}{{ name }}{% endblock %}
 {% block content %}
@@ -12,8 +12,9 @@
     {% with to = url_for('trip.index'), label = tr("Trips") %}{% include "_back.html" %}{% endwith %}
     <h1>{{ name }}</h1>
     {% include "_per_row.html" %}
+    <form id="finish" method="post" action="{{ url_for('trip.finish', trip_id=trip.id) }}" data-trip="{{ trip.id }}" data-left="{{ counts.open }}" data-kept="{{ counts.keep }}" data-rejected="{{ counts.drop }}" data-all-url="{{ url_for('trip.detail', trip_id=trip.id, folder='all') }}"><button class="button{{ ' plain' if counts.open }}" title="{{ tr("The photos you kept become an album") }}"{% if not counts.keep %} disabled{% endif %}>{{ tr("Finish trip") }}</button></form>
     <div class="segments">
-        {% for key, label in [("open", tr("To choose")), ("doubles", tr("Nearly identical")), ("keep", tr("Keep")), ("drop", tr("Reject"))] %}
+        {% for key, label in [("open", tr("To choose")), ("doubles", tr("Nearly identical")), ("keep", tr("Keep")), ("drop", tr("Reject")), ("all", tr("All photos"))] %}
         <a href="{{ url_for('trip.detail', trip_id=trip.id, folder=key) }}"{% if view == key %} aria-current="page"{% endif %}>{{ label }}{% if key in counts and counts[key] %} <span class="muted">{{ counts[key] }}</span>{% endif %}</a>
         {% endfor %}
     </div>
@@ -52,8 +53,9 @@
     {% if view != "keep" %}<button class="button" name="to" value="keep" data-needs>{{ tr("Keep") }}</button>{% endif %}
     {% if view != "drop" %}<button class="button{{ '' if view == 'keep' else ' plain' }}" name="to" value="drop" data-needs>{{ tr("Reject") }}</button>{% endif %}
     {% if view != "open" %}<button class="button plain" name="to" value="open" data-needs>{{ tr("Put back") }}</button>{% endif %}
-    {% if view == "open" %}<button type="button" class="button plain last" data-one-by-one>{{ tr("One by one") }}</button>{% endif %}
+    {% if view == "open" %}<button type="button" class="button plain last" data-one-by-one>{{ tr("One by one") }}</button>{% else %}<button class="button plain last" formaction="{{ url_for('trip.reset', trip_id=trip.id) }}" title="{{ tr("Puts all photos from “Keep” and “Reject” back in “To choose”") }}">{{ tr("Reset choices") }}</button>{% endif %}
 </form>
 </div>
 {% else %}<p class="muted">{{ tr("No photos here.") }}</p>{% endif %}
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='finish.js') }}"></script>{% endblock %}

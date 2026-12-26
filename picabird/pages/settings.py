@@ -30,7 +30,7 @@ def index():
                            group=_example(), actions=keys.ACTIONS, chosen_keys=keys.load(g.db),
                            warnings=looks.warnings(current), photo_places=places.enabled(g.db),
                            version=update.current(), version_name=update.label(update.current()["number"]), updatable=update.possible(),
-                           updated=update.result(data_folder()))
+                           updated=update.result(data_folder()), news=update.news())
 
 
 @bp.post("")
@@ -143,9 +143,9 @@ def show_window():
 
 @bp.post("/window")
 def colour_window():
-    """The Windows title bar gets the colour of the sidebar, and the window behind the page that of the page."""
-    desktop.colour_background(request.form.get("background", ""))
-    desktop.colour_title_bar(request.form.get("colour", ""), bool(request.form.get("dark")))
+    """The title bar on Windows and the window behind the page get the colours of the page."""
+    desktop.colour_window(request.form.get("sidebar", ""), request.form.get("background", ""),
+                          bool(request.form.get("dark")), request.form.get("width", 0, int))
     return "", 204
 
 

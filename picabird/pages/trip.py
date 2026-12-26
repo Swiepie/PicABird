@@ -20,8 +20,8 @@ from flask import (
 
 from .. import desktop, formats, history, similar, spot, trips
 from ..images import for_screen, resized
-from ..language import tr
-from ..web import checked_numbers, data_folder, go_back, one, plural
+from ..language import tr, trn
+from ..web import checked_numbers, data_folder, go_back, one, plural, show_file
 
 bp = Blueprint("trip", __name__, url_prefix="/trips")
 
@@ -41,8 +41,8 @@ def _natural(name: str) -> list:
 @bp.get("")
 def index():
     rows = g.db.execute("SELECT t.*, (SELECT COUNT(*) FROM trip_photos p WHERE p.trip_id = t.id AND p.place = 'open') "
-                        "AS left FROM trips t ORDER BY t.id DESC").fetchall()
-    return render_template("trips.html", trips=[{**row, "name": Path(row["path"]).name or row["path"],
+                        "AS left FROM trips t WHERE NOT t.finished ORDER BY t.id DESC").fetchall()
+    return render_template("trips.html", trips=[{**row, "name": trips.title(row),
                                                  "here": os.path.isdir(row["path"])} for row in rows],
                            picker=desktop.has_window())
 
@@ -96,20 +96,40 @@ def forget(trip_id):
     return redirect(url_for("trip.index"))
 
 
+@bp.post("/<int:trip_id>/finish")
+def finish(trip_id):
+    """From now on it is an album. No file moves, so you can always open the trip again."""
+    trip = one("trips", trip_id)
+    if os.path.isdir(trip["path"]):  # without the folder, a refresh would forget every photo
+        trips.refresh(g.db, data_folder(), trip)
+    counts = dict(g.db.execute("SELECT place, COUNT(*) FROM trip_photos WHERE trip_id = ? GROUP BY place", [trip_id]).fetchall())
+    if not counts.get("keep"):
+        flash(tr("Keep at least one photo first."), "error")
+        return redirect(url_for("trip.detail", trip_id=trip_id))
+    g.db.execute("UPDATE trips SET finished = 1 WHERE id = ?", [trip_id])
+    g.db.commit()
+    left = counts.get("open", 0)
+    flash(tr("Trip finished.") + (" " + trn(left, "{count} photo you did not choose is not in the album.",
+                                            "{count} photos you did not choose are not in the album.") if left else ""))
+    return redirect(url_for("album.detail", trip_id=trip_id))
+
+
 @bp.get("/<int:trip_id>")
 def detail(trip_id):
     trip = one("trips", trip_id)
+    if trip["finished"]:
+        return redirect(url_for("album.detail", trip_id=trip_id))
     if not os.path.isdir(trip["path"]):
         flash(tr("The folder {folder} is not available now. Is the card or disk in your computer?", folder=trip["path"]), "error")
         return redirect(url_for("trip.index"))
     now = trips.refresh(g.db, data_folder(), trip)
     _reader().start(trip)
     view = request.args.get("folder", "open")
-    if view not in NAMES and view != "doubles":
+    if view not in NAMES and view not in ("doubles", "all"):
         abort(404)
     rows = g.db.execute("SELECT * FROM trip_photos WHERE trip_id = ?", [trip_id]).fetchall()
     counts = {place: sum(row["place"] == place for row in rows) for place in NAMES}
-    shown = sorted((row for row in rows if row["place"] == view), key=lambda row: _natural(row["name"]))
+    shown = sorted((row for row in rows if view in (row["place"], "all")), key=lambda row: _natural(row["name"]))
     groups, pages, page = [], 1, 1
     if view == "doubles":
         dated = [row for row in rows if row["place"] == "open" and row["hash"]]
@@ -119,7 +139,7 @@ def detail(trip_id):
         pages = max(1, -(-len(groups) // PER_PAGE))
         page = min(max(request.args.get("p", 1, type=int), 1), pages)
     raws = {row["id"]: [formats.kind(name) for _, name in now.raws.get((row["place"], row["name"]), [])] for row in rows}
-    return render_template("trip.html", trip=trip, name=Path(trip["path"]).name, view=view, names=NAMES, counts=counts,
+    return render_template("trip.html", trip=trip, name=trips.title(trip), view=view, names=NAMES, counts=counts,
                            photos=shown, groups=groups[(page - 1) * PER_PAGE:page * PER_PAGE], total=len(groups),
                            pages=pages, page=page, raws=raws, unclear=now.unclear, kind=formats.kind, reading=_reading(trip_id),
                            sharpest=spot.known_sharpest)
@@ -166,6 +186,18 @@ def choose(trip_id):
     else:
         flash(tr("Choose at least one photo."), "error")
     return go_back(url_for("trip.detail", trip_id=trip_id))
+
+
+@bp.post("/<int:trip_id>/reset")
+def reset(trip_id):
+    """Every photo you kept or rejected back to where you still have to choose."""
+    trip, wanted = one("trips", trip_id), {}
+    if os.path.isdir(trip["path"]):  # without the folder, a refresh would forget every photo
+        trips.refresh(g.db, data_folder(), trip)
+        wanted = {row["id"]: "open" for row in g.db.execute(
+            "SELECT id FROM trip_photos WHERE trip_id = ? AND place != 'open' ORDER BY id", [trip_id])}
+    _move(trip, wanted, lambda count: tr("{photos} put back.", photos=plural(count)))
+    return redirect(url_for("trip.detail", trip_id=trip_id))
 
 
 def _move_one(trip: sqlite3.Row, number: int, to: str, text):
@@ -243,11 +275,4 @@ def reveal(number):
     photo, path = _photo(number)
     root = Path(one("trips", photo["trip_id"])["path"])
     raw = trips.contents(root).raws.get((photo["place"], photo["name"]))
-    path = trips.full(root, *raw[0]) if raw else path
-    if not path.is_file():
-        return jsonify(problem=tr("This file is no longer there."))
-    try:
-        desktop.reveal(path)
-    except (OSError, desktop.subprocess.SubprocessError) as error:
-        return jsonify(problem=tr("The folder did not open: {error}.", error=error))
-    return jsonify(problem="")
+    return show_file(trips.full(root, *raw[0]) if raw else path)

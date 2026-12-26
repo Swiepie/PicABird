@@ -12,8 +12,39 @@ from .db import connect, data_dir, prepare
 from .jobs import Job
 from .language import tr, trn
 from .online import Downloader
-from .pages import add, cleanup, data, photos, review, settings, species, trip, tutorial, website
+from .pages import add, album, cleanup, data, photos, review, settings, species, trip, tutorial, website
 from .trips import Reader
+
+
+YEAR = 365 * 24 * 60 * 60
+
+
+def _keep_files(app: Flask) -> None:
+    """The window keeps styles and scripts, instead of asking for all of them again on every page.
+
+    The address holds when the file was changed, so a new version of the app is seen at once.
+    """
+    def path_of(endpoint: str, values: dict) -> Path | None:
+        if endpoint == "static":
+            return Path(app.static_folder, values["filename"])
+        return language.TEXTS if endpoint == "settings.texts" else None
+
+    @app.url_defaults
+    def add_version(endpoint, values):
+        path = path_of(endpoint, values)
+        if path and path.is_file():
+            found = path.stat()
+            values["v"] = f"{found.st_mtime_ns:x}-{found.st_size:x}"
+
+    @app.after_request
+    def keep(response):
+        # The texts are empty in English; never keep those for Dutch.
+        if "v" in request.args and response.status_code < 400 and (
+                request.endpoint == "static" or language.current == language.DUTCH and request.endpoint == "settings.texts"):
+            response.cache_control.no_cache = None
+            response.cache_control.max_age = YEAR
+            response.cache_control.immutable = True
+        return response
 
 
 def create_app(folder: Path | None = None, download: bool = False) -> Flask:
@@ -30,8 +61,9 @@ def create_app(folder: Path | None = None, download: bool = False) -> Flask:
                       DOWNLOADER=Downloader(folder, job, allowed=download), TRIPS=Reader(folder), DATASET=website.Kept(folder))
     app.add_template_filter(web.short_date, "day")
     app.jinja_env.globals.update(tr=tr, trn=trn, photo_kinds=",".join(formats.READABLE))
-    for page in (species, website, review, add, cleanup, photos, data, settings, trip, tutorial):
+    for page in (species, website, review, add, cleanup, photos, data, settings, trip, album, tutorial):
         app.register_blueprint(page.bp)
+    _keep_files(app)
 
     @app.before_request
     def open_database():

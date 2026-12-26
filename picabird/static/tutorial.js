@@ -8,14 +8,18 @@
     const [first, second] = practice;
 
     /**
-     * `target`: the part that stays light. With `act` that part works, and the step goes on once you have done it;
-     * otherwise there is a Next button. The card stays off `view`, and with `below` it goes under the target if it can. `act` gets the function that goes on.
+     * `target`: the part that stays light. With `act` that part works, and the step goes on once you have done what `task` says;
+     * otherwise there is a Next button. The card stays off `view`, and with `below` it goes under the target if it can.
+     * `act` gets the function that goes on, and the options for its listeners, so that they are gone after the step.
+     * `series`: which one you practise on. With `whole`, all its photos are still ticked.
      */
     const STEPS = [
         {
             title: () => tr("Welcome to PicABird"),
             text: () => [tr("Shall we go through the app together? It is short, and you practise with drawn photos, so nothing happens to your own.")],
             extra: languages,
+            series: 0,
+            whole: true,
             next: () => tr("Start"),
         },
         {
@@ -23,26 +27,33 @@
             target: () => first.querySelector("li:last-child .tick"),
             view: () => first.querySelector("li:last-child"),
             title: () => tr("One photo does not belong"),
-            text: () => [tr("In Review, photos taken shortly after each other are together. This time a different bird landed on the branch: untick that photo.")],
-            act: (go) => first.querySelector("li:last-child .select").addEventListener("change", go, { once: true }),
+            series: 0,
+            whole: true,
+            text: () => [tr("In Review, photos taken shortly after each other are together. This time a different bird landed on the branch.")],
+            task: () => tr("Click the tick of the last photo, so that it is no longer selected."),
+            act: (go, options) => odd().addEventListener("change", go, options),
         },
         {
             page: PRACTICE,
             target: () => first.querySelector(".choices"),
             below: true,
             title: () => tr("Which bird is it?"),
-            text: () => [tr("The app suggests birds, but you decide. Click the bird that is in the two photos you kept.")],
+            series: 0,
+            text: () => [tr("The app suggests birds, but you decide.")],
+            task: () => tr("Click the bird that is in the two photos you kept."),
             hint: () => tr("Not that one. Look at the blue back and the long bill."),
-            act: (go) => choose(first, go),
+            act: (go, options) => choose(first, go, options),
         },
         {
             page: PRACTICE,
             target: () => second.querySelector(".choices"),
             below: true,
             title: () => tr("Now with the keyboard"),
-            text: () => [tr("The photo you unticked is still here. Press {key} for the first suggestion, or click it.", { key: keyLabel(shortcuts.choose1) })],
+            series: 1,
+            text: () => [tr("The photo you unticked is still here.")],
+            task: () => tr("Press {key} for the first suggestion, or click it.", { key: keyLabel(shortcuts.choose1) }),
             hint: () => tr("Not that one. Look at the orange face and the brown back."),
-            act: (go) => choose(second, go),
+            act: (go, options) => choose(second, go, options),
         },
         {
             page: PRACTICE,
@@ -66,16 +77,15 @@
                 tr("Clean up shows nearly identical photos together, so you keep the best one. Trips sorts photos straight from your camera."),
                 tr("With Add you drop in a single photo and get suggestions right away."),
             ],
-            back: true,
         },
         {
             page: PRACTICE,
             target: () => document.querySelector('.sidebar a[href="/data"]'),
             title: () => tr("Now your own photos"),
-            text: () => [tr("Everything starts in Data. Click it.")],
+            text: () => [tr("Everything starts in Data.")],
+            task: () => tr("Click Data in the menu."),
             // The link itself goes to the page.
-            act: (go) => document.querySelector('.sidebar a[href="/data"]').addEventListener("click", go, { once: true }),
-            back: true,
+            act: (go, options) => document.querySelector('.sidebar a[href="/data"]').addEventListener("click", go, options),
         },
         {
             page: "/data",
@@ -93,7 +103,6 @@
                 tr("You can do this tutorial again from Settings."),
             ],
             next: () => tr("Done"),
-            back: true,
         },
     ];
 
@@ -101,6 +110,7 @@
     let spot = null;
     let card = null;
     let quiet = [];
+    let listening = null;
 
     /** The number of the step, or "done": then a page from before does not start it again. */
     function remember(number) {
@@ -125,7 +135,10 @@
         else location.href = STEPS[number].page;
     }
 
-    function choose(group, go) {
+    /** The tick of the photo that does not belong. */
+    const odd = () => first.querySelector("li:last-child .select");
+
+    function choose(group, go, options) {
         group.querySelector(".choices").addEventListener("click", (event) => {
             const choice = event.target.closest(".choice");
             if (!choice) return;
@@ -134,15 +147,18 @@
                 place();
                 return;
             }
-            showPractice(practice.indexOf(group) + 1);
             go();
-        });
+        }, options);
     }
 
-    /** Which series you see; past the last one everything is done. */
-    function showPractice(number) {
-        practice.forEach((group, index) => (group.hidden = index !== number));
-        document.getElementById("practice-done").hidden = number < practice.length;
+    /** The page as it has to be for this step, also if you come back to it. Without a series everything is done. */
+    function prepare({ series = practice.length, whole = false }) {
+        if (!practice.length) return;
+        practice.forEach((group, index) => (group.hidden = index !== series));
+        document.getElementById("practice-done").hidden = series < practice.length;
+        if (odd().checked === whole) return;
+        odd().checked = whole;
+        chosenChanged(); // for the count beside it
     }
 
     function languages() {
@@ -168,24 +184,32 @@
     function show(number) {
         const now = STEPS[number];
         clear();
+        prepare(now);
         step = number;
+        listening = new AbortController();
         const target = now.target?.();
         const last = number === STEPS.length - 1;
-        spot = make("div", { className: "spotlight" });
-        card = make("dialog", { className: "ask tutorial", tabIndex: -1 }, make("h2", { id: "tutorial-title" }, now.title()),
+        spot = make("div", { className: now.act ? "spotlight act" : "spotlight" });
+        const top = make("div", { className: "top muted" }, make("span", {}, tr("{number} of {total}", { number: number + 1, total: STEPS.length })));
+        if (!last) {
+            const skip = make("button", { type: "button", className: "link" }, tr("Skip tutorial"));
+            skip.addEventListener("click", stop);
+            top.append(skip);
+        }
+        card = make("dialog", { className: "ask tutorial", tabIndex: -1 }, top, make("h2", { id: "tutorial-title" }, now.title()),
             ...now.text().map((text) => make("p", {}, text)));
         card.setAttribute("aria-labelledby", "tutorial-title");
         if (now.extra) card.append(now.extra());
+        if (now.task) card.append(make("p", { className: "task" }, make("strong", {}, tr("Your turn")), now.task()));
         if (now.hint) card.append(make("p", { className: "wrong", role: "status" }));
-        const row = make("div", { className: "row" }, make("span", { className: "muted" }, tr("{number} of {total}", { number: number + 1, total: STEPS.length })));
+        const row = make("div", { className: "row" });
         const button = (text, plain, action) => {
             const made = make("button", { type: "button", className: plain ? "button plain" : "button" }, text);
             made.addEventListener("click", action);
             row.append(made);
             return made;
         };
-        if (!last) button(tr("Skip"), true, stop);
-        if (now.back) button(tr("Previous"), true, () => goTo(number - 1));
+        if (number) button(tr("Previous"), true, () => goTo(number - 1));
         const next = now.act ? null : button(now.next?.() ?? tr("Next"), false, () => (last ? close() : goTo(number + 1)));
         card.append(row);
         document.body.append(spot, card);
@@ -199,7 +223,7 @@
             place();
         }
         (next ?? card).focus({ preventScroll: true });
-        now.act?.(() => step === number && goTo(number + 1));
+        now.act?.(() => goTo(number + 1), { signal: listening.signal });
     }
 
     /** Only `target` and the card can be used; the rest of the page waits. */
@@ -216,6 +240,7 @@
     function clear() {
         for (const part of quiet) part.inert = false;
         quiet = [];
+        listening?.abort();
         spot?.remove();
         card?.remove();
         spot = card = step = null;
@@ -270,6 +295,15 @@
         location.replace("/");
     }
 
+    // Clicking somewhere else while it is your turn: show again where it has to happen.
+    addEventListener("pointerdown", (event) => {
+        if (step === null || !STEPS[step].act || card.contains(event.target) || STEPS[step].target().contains(event.target)) return;
+        for (const part of [spot, card.querySelector(".task")]) {
+            part.classList.remove("again");
+            void part.offsetWidth; // otherwise the animation does not start again
+            part.classList.add("again");
+        }
+    });
     addEventListener("resize", place);
     addEventListener("scroll", place, { capture: true, passive: true });
     new ResizeObserver(place).observe(document.body);
@@ -290,18 +324,10 @@
     document.querySelector("[data-start-tutorial]")?.addEventListener("click", () => goTo(0));
 
     function begin() {
-        let number = remembered();
+        const number = remembered();
         // The page to practise on is nothing without the tutorial.
         if (number === null) return location.pathname === PRACTICE ? location.replace("/") : undefined;
         if (!isHere(number)) return location.replace(STEPS[number].page);
-        if (practice.length) {
-            // After reloading you start practising from the beginning, unless you were done.
-            const busy = STEPS.findIndex(({ page }) => page === PRACTICE);
-            const done = STEPS.findLastIndex(({ hint }) => hint) + 1;
-            if (number < done) number = busy;
-            showPractice(number < done ? 0 : practice.length);
-            remember(number);
-        }
         show(number);
     }
     begin();

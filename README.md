@@ -15,7 +15,7 @@ It is an ordinary app for Windows and Mac. Your photos, your database and the bi
 - **Suggests the bird**, from what it recognises in the photo, the colours, the time and what you saw that day.
 - **Finds the originals** of the photos you put online, and links them to the right bird.
 - **Cleans up**: shows nearly identical photos together, so you keep the best one.
-- **Sorts a trip** straight from your camera into keep and reject.
+- **Sorts a trip** straight from your camera into keep and reject, and makes an album of what you keep.
 - **Shows your sightings** on a map, per location, in a table and in charts.
 
 [Install](#install) · [Which photos](#which-photos) · [Getting started](#getting-started) · [Using it](#using-it) · [Your files](#your-files) ·
@@ -37,7 +37,8 @@ The first time, this downloads the models for bird recognition (375 MB). With a 
 yet; the rest of the app does.
 
 **Updating**: in **Settings**, under **Version**, click **Check for updates** and then **Update now**. The app downloads the new
-version, closes, and opens again. Your data and photos stay. If it fails, you get the previous version back.
+version, closes, and opens again. Your data and photos stay. If it fails, you get the previous version back. **What is new** lists the
+changes.
 
 ## Which photos
 
@@ -115,6 +116,7 @@ arrow keys go from photo to photo. The details (`I`) also show the camera, the l
   large photo. Until you choose one, it is your newest good photo.
 - **Select** lets you move several photos to another bird, compare, export or delete them at once. You can also draw a box over
   the photos with the mouse. Shift chooses a range, and Ctrl+A (Cmd+A on a Mac) everything.
+- **Right-click** a photo to show the file in Finder or Explorer. This works on every page with photos, also in the large photo.
 - The slider sets how many photos are in a row. Pinching on a trackpad, or Ctrl with the mouse wheel, does the same.
 
 ### Map, Locations and Overview
@@ -150,10 +152,21 @@ sightings website itself.
 
 Choose a folder with photos, for example straight from your camera. What you choose moves to `keep` or `reject` within that
 folder, always together with the RAW file of the same name. Photos you do not choose stay where they are. Nothing is deleted or
-overwritten, and everything can be undone.
+overwritten, and everything can be undone. Want to start over? **Reset choices**, in Keep and in Reject, puts everything back.
 
 With **One by one** you see every photo large and choose good (↑) or bad (↓); the next one follows by itself. If a photo has a
 JPG and a RAW file, you see the JPG; right-click to show the RAW file in Finder or Explorer. A trip is not added to your birds by itself.
+
+### Albums
+
+When every photo of a trip has a choice, the app asks whether you are done. Not yet? Then you see **All photos** of the trip, and
+**Finish trip** at the top is there whenever you are. Finishing turns the photos you kept into an album. No file moves: the album shows the folder `keep` of that
+trip. Photos you did not choose are not in it, and **Reopen trip** takes you back to choosing.
+
+In an album you can do the same as with your other photos: see them large with their details, give a heart, select, compare,
+export and delete. **Take out of album** moves a photo to `reject`, and **Delete** moves it to the bin with its RAW file.
+A photo with a heart is the cover, and is also in **Hearts**. At the bottom of the page you can rename the album. Albums are not in the
+download for another computer.
 
 ### Keyboard shortcuts
 
@@ -300,6 +313,9 @@ run.py             starts the app
 picabird/
   app.py           puts the app together
   desktop.py       the window
+  opening.py       the opening screen, while the rest loads (screen/)
+  bird.py          the bird on Windows, before there is a window
+  ahead.py         reads the large files of the window on Windows in time
   icon/            the icon for the Dock and taskbar
   pages/           the pages: species, review, add, photo, clean up, trips, data, website, settings, tutorial
   web.py           helpers for the pages
@@ -351,5 +367,9 @@ python -m pytest
 
 A new text in the app goes through `tr("…")`, or `trn` for singular and plural, with its Dutch translation in
 `picabird/nl.json`. A test says so if one is missing.
+
+What is new in a version is in `picabird/news.json`, in English and Dutch. The first block has no number,
+because GitHub only gives it one when building. For a new version, give that block its number and day, and put a new block above it. The
+app shows them in **Settings**, under **Version**, and the first block becomes the text of the release.
 
 Changed something in `frontend/`? Then run `npm ci` and `npm run build` there, and commit the output too.

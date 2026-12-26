@@ -378,3 +378,55 @@ def test_species_page_says_what_to_filter_and_sort_on(env):
     client.post(f"/heart/p{good}", data={"on": "1"})
     client.post("/heart/o501", data={"on": "1"})
     assert {name for name, (*_, kinds) in cards().items() if "heart" in kinds} == {"buizerd", "merel"}
+
+
+def test_show_photo_in_finder_or_explorer(env, monkeypatch):
+    client, db, photos, data = env
+    load(client)
+    save(scene(1), photos / "sub" / "a.jpg", "2025-03-02T09:16:00")
+    read(db, data, photos)
+    shown = []
+    monkeypatch.setattr("picabird.desktop.reveal", shown.append)
+    number = photo(db, "a.jpg")["id"]
+    assert client.post(f"/image/{number}/show").json == {"problem": ""}
+    assert shown == [photos / "sub" / "a.jpg"]
+    assert "data-show-label=" in client.get("/").get_data(as_text=True)
+
+    # An online photo only once the app has downloaded it.
+    assert "only online" in client.post("/online/501/show").json["problem"]
+    copy = online.folder(data) / "501.jpg"
+    copy.parent.mkdir(parents=True, exist_ok=True)
+    save(scene(2), copy)
+    assert client.post("/online/501/show").json == {"problem": ""} and shown[1:] == [copy]
+
+    (photos / "sub" / "a.jpg").unlink()
+    assert "no longer there" in client.post(f"/image/{number}/show").json["problem"] and len(shown) == 2
+    assert client.post("/image/999/show").status_code == client.post("/online/999/show").status_code == 404
+
+    def refuse(path):
+        raise OSError("no")
+    monkeypatch.setattr("picabird.desktop.reveal", refuse)
+    assert "did not open" in client.post("/online/501/show").json["problem"]
+
+
+def test_styles_and_scripts_are_kept(env):
+    client, *_ = env
+    page = client.get("/").get_data(as_text=True)
+    address = re.search(r'/static/app\.js\?v=[^"]+', page)[0]
+    kept = client.get(address)
+    assert kept.status_code == 200 and "max-age=31536000" in kept.headers["Cache-Control"]
+    assert "no-cache" not in kept.headers["Cache-Control"]
+    # Without a version in the address, the window has to keep asking.
+    assert "max-age" not in client.get("/static/app.js").headers["Cache-Control"]
+
+
+def test_new_version_of_a_script_is_seen(env, tmp_path):
+    client, *_ = env
+    folder = tmp_path / "static"
+    folder.mkdir()
+    client.application.static_folder = str(folder)
+    addresses = []
+    for text in ("one", "three"):
+        (folder / "app.js").write_text(text)
+        addresses.append(re.search(r'/static/app\.js\?v=[^"]+', client.get("/").get_data(as_text=True))[0])
+    assert addresses[0] != addresses[1]

@@ -1,0 +1,45 @@
+/* Fields and switches the way a Mac draws them. WebKit does that by itself; elsewhere, such as in the window on Windows,
+   the browser has shapes of its own that do not go with the rest. Comes after all other styles, except the Light table. */
+@supports not (font: -apple-system-body) {
+    ::placeholder { color: color-mix(in srgb, var(--text) 45%, var(--surface)); opacity: 1; }
+
+    input[type="search"] { width: 13.75rem; }
+
+    /* A choice, with the two small arrows. */
+    select { appearance: none; padding: 0 1.75rem 0 0.625rem; background: var(--field) var(--arrows) right 0.5rem center / 0.625rem 0.875rem no-repeat; cursor: pointer; }
+    :root { --arrows: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 14' fill='none' stroke='%231d1d1f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 5l3-3 3 3M2 9l3 3 3-3'/%3E%3C/svg%3E"); }
+    :root[data-theme="dark"] { --arrows: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 14' fill='none' stroke='%23f5f5f7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 5l3-3 3 3M2 9l3 3 3-3'/%3E%3C/svg%3E"); }
+
+    /* The list that opens. An older version keeps the one of the browser. */
+    @supports (appearance: base-select) {
+        select, ::picker(select) { appearance: base-select; }
+        select { display: inline-flex; align-items: center; }
+        select::picker-icon { display: none; }
+        ::picker(select) { margin: 0.25rem 0; padding: 0.3125rem; color: var(--text); background: var(--surface); border: 0; border-radius: var(--radius-m); box-shadow: 0 0 0 1px var(--line), 0 8px 28px rgb(0 0 0 / 0.18); }
+        option { gap: 0.375rem; min-height: 1.75rem; padding: 0 0.75rem 0 0.375rem; border-radius: var(--radius-s); cursor: pointer; }
+        option::checkmark { width: 1rem; text-align: center; }
+        option:is(:hover, :focus-visible) { color: var(--on-accent); background: var(--accent); outline: none; }
+    }
+
+    /* A tick. The ones on a photo (.select) already look like this. */
+    input[type="checkbox"]:not(.select) { flex: none; appearance: none; display: grid; margin: 0; padding: 0; background: var(--surface); border: 1px solid color-mix(in srgb, var(--text) 45%, var(--surface)); border-radius: 0.3125rem; cursor: pointer; }
+    input[type="checkbox"]:not(.select)::before { content: ""; background: var(--on-accent); clip-path: polygon(20% 52%, 29% 43%, 42% 56%, 71% 25%, 80% 34%, 42% 74%); opacity: 0; }
+    input[type="checkbox"]:not(.select):checked { background: var(--accent); border-color: var(--accent); }
+    input[type="checkbox"]:not(.select):checked::before { opacity: 1; }
+
+    /* A slider: a thick line, coloured up to the knob. The knob itself tells the line how far it is (--at). */
+    input[type="range"] { appearance: none; height: 1.5rem; overflow: hidden; cursor: pointer; timeline-scope: --knob; animation: slider-at linear both; animation-timeline: --knob; animation-range: entry 100% exit 0%; }
+    input[type="range"]::-webkit-slider-runnable-track { height: 0.375rem; background: linear-gradient(to right, var(--accent) var(--at), color-mix(in srgb, var(--text) 14%, var(--surface)) 0); border-radius: 1rem; }
+    input[type="range"]::-webkit-slider-thumb { appearance: none; width: 1.5rem; height: 1rem; margin-top: -0.3125rem; background: #fff; border-radius: 1rem; box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 1px 3px rgb(0 0 0 / 0.3); view-timeline: --knob inline; }
+
+    progress { appearance: none; height: 0.375rem; overflow: hidden; background: var(--fill); border: 0; border-radius: 1rem; }
+    progress::-webkit-progress-bar { background: none; }
+    progress:indeterminate { background: var(--fill) linear-gradient(to right, transparent, var(--accent), transparent) 150% 0 / 40% 100% no-repeat; animation: progress-busy 1.4s linear infinite; }
+    progress::-webkit-progress-value { background: var(--accent); border-radius: 1rem; }
+
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0.125rem; }
+    input[type="color"]::-webkit-color-swatch { border: 1px solid var(--line); border-radius: 0.125rem; }
+}
+@property --at { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
+@keyframes slider-at { from { --at: 100%; } to { --at: 0%; } }
+@keyframes progress-busy { from { background-position-x: -75%; } to { background-position-x: 175%; } }

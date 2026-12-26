@@ -1,16 +1,15 @@
-"""The database: one SQLite file in the data folder."""
+"""The database: one SQLite file in the data folder.
+
+The window needs this before the rest of the app is there, so what only old databases need is imported at that spot.
+"""
 import json
 import os
 import sqlite3
 from pathlib import Path
 
-from PIL import Image
+from . import legacy
 
-from . import legacy, recognise
-from .images import look
-from .names import dutch
-
-VERSION = 12
+VERSION = 13
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS species (
@@ -97,7 +96,9 @@ TRIPS = """
 CREATE TABLE IF NOT EXISTS trips (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     path TEXT NOT NULL UNIQUE,
-    busy TEXT                          -- what is being moved; stays if the app stops halfway
+    busy TEXT,                         -- what is being moved; stays if the app stops halfway
+    finished INTEGER NOT NULL DEFAULT 0,  -- then it is an album: the photos you kept
+    name TEXT NOT NULL DEFAULT ''      -- the name you gave it, empty: that of the folder
 );
 CREATE TABLE IF NOT EXISTS trip_photos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -107,7 +108,8 @@ CREATE TABLE IF NOT EXISTS trip_photos (
     mtime REAL NOT NULL, size INTEGER NOT NULL,
     taken TEXT, day TEXT, width INTEGER, height INTEGER,
     hash TEXT, look BLOB,              -- empty until the photo has been looked at
-    bird TEXT, sharp REAL              -- as in photos
+    bird TEXT, sharp REAL,             -- as in photos
+    heart INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS trip_photos_trip ON trip_photos(trip_id);
 """
@@ -205,6 +207,10 @@ def prepare(folder: Path) -> None:
     if version < 12:
         _add_column(db, "main_photo INTEGER REFERENCES photos(id) ON DELETE SET NULL", "species")
         _add_column(db, "main_online INTEGER REFERENCES online_photos(id) ON DELETE SET NULL", "species")
+    if version < 13:
+        _add_column(db, "finished INTEGER NOT NULL DEFAULT 0", "trips")
+        _add_column(db, "name TEXT NOT NULL DEFAULT ''", "trips")
+        _add_column(db, "heart INTEGER NOT NULL DEFAULT 0", "trip_photos")
     _add_column(db, "orig_path TEXT", "raw_files")
     db.executescript(INDEXES + VIEWS)
     db.execute(f"PRAGMA user_version = {VERSION}")
@@ -219,7 +225,7 @@ def _new_trip_numbers(db: sqlite3.Connection, folder: Path) -> None:
         DROP TABLE trip_photos;
         ALTER TABLE trips RENAME TO old_trips;
         {TRIPS}
-        INSERT INTO trips SELECT id, path, busy FROM old_trips;
+        INSERT INTO trips (id, path, busy) SELECT id, path, busy FROM old_trips;
         DROP TABLE old_trips;
         INSERT INTO sqlite_sequence VALUES ('trip_photos', 1000000);  -- far past all earlier numbers
         COMMIT;
@@ -230,6 +236,8 @@ def _new_trip_numbers(db: sqlite3.Connection, folder: Path) -> None:
 
 def _dutch_names(db: sqlite3.Connection) -> None:
     """Species that recognition used to add with an English name to a Dutch list."""
+    from . import recognise
+    from .names import dutch
     if not recognise.available():
         return
     for row in db.execute("SELECT id, key, name FROM species WHERE source = 'hand'").fetchall():
@@ -248,6 +256,9 @@ def _add_column(db: sqlite3.Connection, column: str, table: str = "photos") -> b
 
 def _renew_colours(db: sqlite3.Connection, folder: Path) -> None:
     """Version 2 compares colours differently: recalculate them from the small images."""
+    from PIL import Image
+
+    from .images import look
     thumbs = [("photos", row["id"], folder / "thumbs" / f"{row['sha']}.jpg")
               for row in db.execute("SELECT id, sha FROM photos")]
     thumbs += [("online_photos", row["id"], folder / "online" / f"{row['id']}.jpg")

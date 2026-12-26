@@ -22,7 +22,10 @@
         try {
             const { problem, version, news } = await post(section.dataset.findUrl);
             if (version) {
-                found.querySelector(".name").textContent = tr("Version {number} is available", { number: version }) + (news ? `: ${news}` : "");
+                found.querySelector(".name").textContent = tr("Version {number} is available", { number: version });
+                // Every line of the release on GitHub is one thing that is new.
+                found.querySelector("ul").replaceChildren(...news.split("\n").filter((line) => line.trim())
+                    .map((line) => make("li", {}, line.replace(/^\s*[-*] /, ""))));
                 found.hidden = false;
             }
             stop(problem ?? (version ? "" : tr("You have the latest version.")));

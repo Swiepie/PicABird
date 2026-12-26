@@ -3,7 +3,7 @@
 .notes { white-space: pre-line; }
 .message progress { display: block; width: 100%; margin-top: 0.4rem; }
 progress { accent-color: var(--accent); }
-summary { width: fit-content; margin: 0.75rem 0; padding: 0.25rem 0.875rem; font-weight: 500; background: var(--fill); border-radius: 2rem; corner-shape: round; cursor: pointer; }
+summary { width: fit-content; margin: 0.75rem 0; padding: 0.25rem 0.875rem; font-weight: 500; background: var(--fill); border-radius: 2rem; cursor: pointer; }
 summary:hover { background: color-mix(in srgb, var(--text) 16%, var(--surface)); }
 .stack { display: grid; gap: 0.75rem; max-width: 36rem; margin: 0.75rem 0; justify-items: start; }
 .stack label { width: 100%; }
@@ -100,6 +100,8 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 0.375em; font: inherit
 .trip > div > * { display: block; }
 .trip form { margin: 0; }
 .segments .muted { font-weight: 400; }
+/* All photos of a trip: what you rejected is lighter. */
+.rejected img { opacity: 0.35; }
 /* Clean up: what you do not keep becomes lighter, as in Review. */
 .tidy { margin-bottom: 1.25rem; }
 .tidy > .heading { margin-bottom: 0.875rem; }
@@ -121,7 +123,7 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 0.375em; font: inherit
 .area.found i { scale: 0.55; }
 .more { display: flex; align-items: center; gap: 0.75rem; }
 .more.over .button { outline: 3px solid var(--second); outline-offset: 2px; }
-.area i { position: absolute; width: 1.125rem; height: 1.125rem; background: #fff; border: 2px solid #1b6e4a; border-radius: 50%; corner-shape: round; }
+.area i { position: absolute; width: 1.125rem; height: 1.125rem; background: #fff; border: 2px solid #1b6e4a; border-radius: 50%; }
 .area .nw { left: -0.625rem; top: -0.625rem; cursor: nwse-resize; }
 .area .ne { right: -0.625rem; top: -0.625rem; cursor: nesw-resize; }
 .area .sw { left: -0.625rem; bottom: -0.625rem; cursor: nesw-resize; }
@@ -166,12 +168,12 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 0.375em; font: inherit
 .preset { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.3125rem 0.75rem 0.3125rem 0.3125rem; font: inherit; color: var(--text); background: var(--fill); border: 0; border-radius: var(--radius-s); cursor: pointer; }
 .preset[aria-pressed="true"] { font-weight: 600; box-shadow: 0 0 0 2px var(--accent); }
 .preset span { display: flex; gap: 0.25rem; padding: 0.4375rem; border-radius: var(--radius-s); }
-.preset i { width: 0.75rem; height: 0.75rem; border-radius: 50%; corner-shape: round; }
+.preset i { width: 0.75rem; height: 0.75rem; border-radius: 50%; }
 .colours { columns: 2; column-gap: 2rem; }
 .colours li { column-gap: 0.75rem; }
 .colours li { break-inside: avoid; }
 .colours li:last-child { border-bottom: 1px solid var(--line); }
-@media (max-width: 68rem) { .colours { columns: 1; } }
+@media (max-width: 84rem) { .colours { columns: 1; } }
 .settings label .muted { display: block; font-size: calc(0.8125rem * var(--small-size)); }
 h3 { margin: 1.25rem 0 0.75rem; font-size: 0.9375rem; font-weight: 600; }
 .example { display: flex; flex-wrap: wrap; gap: 1.25rem; }
@@ -226,3 +228,6 @@ h3 { margin: 1.25rem 0 0.75rem; font-size: 0.9375rem; font-weight: 600; }
 
 /* Species: which ones, and in what order */
 .species-choice { margin-bottom: 1.25rem; }
+#version li ul { margin: 0.25rem 0 0.75rem; padding-left: 1.25rem; }
+#version li li { display: list-item; min-height: 0; padding: 0.125rem 0; border: 0; }
+#new-version > div { flex: 1; }
