@@ -50,7 +50,10 @@ def use_window():
     window = webview.windows[0]
     ask = window.evaluate_js
     try:
-        time.sleep(8)
+        time.sleep(5)
+        # The screen of the test computer is smaller than the window, and a click beside it goes to another program.
+        user32.ShowWindow(desktop._handle(), 3)  # fills the screen
+        time.sleep(3)
 
         def click(selector, number=0):
             """A real click with the mouse, in the middle of this element."""
@@ -63,6 +66,9 @@ def use_window():
             from System import Action
             form = window.native
             form.Invoke(Action(lambda: place.append(form.webview.PointToScreen(Point(int(box[0]), int(box[1]))))))
+            seen = ask(f"document.querySelectorAll({selector!r})[{number}].contains(document.elementFromPoint({box[0]} / devicePixelRatio, {box[1]} / devicePixelRatio))")
+            if not seen:
+                raise RuntimeError(f"{selector} is not in view: {box}")
             user32.SetCursorPos(place[0].X, place[0].Y)
             time.sleep(0.2)
             for button in (2, 4):  # down, up
