@@ -168,6 +168,18 @@ def choose(trip_id):
     return go_back(url_for("trip.detail", trip_id=trip_id))
 
 
+@bp.post("/<int:trip_id>/reset")
+def reset(trip_id):
+    """Every photo you kept or rejected back to where you still have to choose."""
+    trip, wanted = one("trips", trip_id), {}
+    if os.path.isdir(trip["path"]):  # without the folder, a refresh would forget every photo
+        trips.refresh(g.db, data_folder(), trip)
+        wanted = {row["id"]: "open" for row in g.db.execute(
+            "SELECT id FROM trip_photos WHERE trip_id = ? AND place != 'open' ORDER BY id", [trip_id])}
+    _move(trip, wanted, lambda count: tr("{photos} put back.", photos=plural(count)))
+    return redirect(url_for("trip.detail", trip_id=trip_id))
+
+
 def _move_one(trip: sqlite3.Row, number: int, to: str, text):
     """One photo, from the large view. That shows by itself what went wrong."""
     if not os.path.isdir(trip["path"]):

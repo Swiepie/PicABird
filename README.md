@@ -151,7 +151,7 @@ sightings website itself.
 
 Choose a folder with photos, for example straight from your camera. What you choose moves to `keep` or `reject` within that
 folder, always together with the RAW file of the same name. Photos you do not choose stay where they are. Nothing is deleted or
-overwritten, and everything can be undone.
+overwritten, and everything can be undone. Want to start over? **Reset choices**, in Keep and in Reject, puts everything back.
 
 With **One by one** you see every photo large and choose good (↑) or bad (↓); the next one follows by itself. If a photo has a
 JPG and a RAW file, you see the JPG; right-click to show the RAW file in Finder or Explorer. A trip is not added to your birds by itself.

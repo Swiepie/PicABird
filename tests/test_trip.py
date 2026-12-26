@@ -76,6 +76,32 @@ def test_change_your_mind(trip):
     assert number(db, "P1") == photo  # the photo does not need to be looked at again
 
 
+def test_reset_all_choices(trip):
+    client, db, root, _ = trip
+    before = tree(root)
+    assert "/trips/1/reset" not in client.get("/trips/1?folder=keep").get_data(as_text=True)
+    client.post("/trips/1", data={"photo": [number(db, "P1"), number(db, "P4")], "to": "keep"})
+    client.post("/trips/1", data={"photo": number(db, "P3"), "to": "drop"})
+    chosen = tree(root)
+    for view, there in (("open", False), ("doubles", False), ("keep", True), ("drop", True)):
+        assert ("/trips/1/reset" in client.get(f"/trips/1?folder={view}").get_data(as_text=True)) == there
+    page = client.post("/trips/1/reset", follow_redirects=True).get_data(as_text=True)
+    assert tree(root) == before and "3 photos put back." in page and page.count('class="thumb"') == 5
+    # One undo brings all choices back.
+    assert undo(client)["done"] and tree(root) == chosen
+
+
+def test_reset_without_the_folder(trip):
+    client, db, root, _ = trip
+    client.post("/trips/1", data={"photo": number(db, "P1"), "to": "keep"})
+    away = root.rename(root.with_name("away"))
+    assert "not available now" in client.post("/trips/1/reset", follow_redirects=True).get_data(as_text=True)
+    assert db.execute("SELECT COUNT(*) FROM trip_photos").fetchone()[0] == 5
+    away.rename(root)
+    client.post("/trips/1/reset")
+    assert "P1.ORF" in tree(root)
+
+
 def test_nothing_is_overwritten(trip):
     client, db, root, _ = trip
     (root / "keep").mkdir()
