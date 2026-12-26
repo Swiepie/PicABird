@@ -1,6 +1,7 @@
 """Cleaning up and deleting, always with drawn photos in a temporary folder."""
 import io
 import json
+import re
 import shutil
 import sqlite3
 from pathlib import Path
@@ -89,6 +90,25 @@ def test_sharpest(birds):
     rows = everything(db)[:3]
     assert client.post("/cleanup/sharpest", data={"photo": ids(rows)}).json["photo"] in ids(rows)
     assert client.post("/cleanup/sharpest", data={}).json["photo"] is None
+
+
+def test_page_comes_with_the_suggestion(birds):
+    """Otherwise the other photos only become lighter once you already see the page."""
+    client, db, _, _, _ = birds
+
+    def ticks():
+        return re.findall(r'name="photo" value="(\d+)"[^>]* checked>', client.get("/cleanup").get_data(as_text=True))
+
+    rows = similar.doubles(db)[0]
+    assert ticks() == []  # not measured yet
+    best = client.post("/cleanup/sharpest", data={"photo": ids(rows)}).json["photo"]
+    assert ticks() == [str(best)]
+    assert client.get("/cleanup").get_data(as_text=True).count("<span data-sharpest>") == 1
+    # What you find good yourself goes first.
+    other = next(number for number in ids(rows) if number != best)
+    db.execute("UPDATE photos SET heart = 1 WHERE id = ?", [other])
+    db.commit()
+    assert ticks() == [str(other)]
 
 
 def test_aside_and_undo(birds):

@@ -121,7 +121,8 @@ def detail(trip_id):
     raws = {row["id"]: [formats.kind(name) for _, name in now.raws.get((row["place"], row["name"]), [])] for row in rows}
     return render_template("trip.html", trip=trip, name=Path(trip["path"]).name, view=view, names=NAMES, counts=counts,
                            photos=shown, groups=groups[(page - 1) * PER_PAGE:page * PER_PAGE], total=len(groups),
-                           pages=pages, page=page, raws=raws, unclear=now.unclear, kind=formats.kind, reading=_reading(trip_id))
+                           pages=pages, page=page, raws=raws, unclear=now.unclear, kind=formats.kind, reading=_reading(trip_id),
+                           sharpest=spot.known_sharpest)
 
 
 def _reading(trip_id: int) -> dict:

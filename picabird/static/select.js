@@ -315,10 +315,11 @@ function setupPick(group) {
         const kept = boxes.filter((box) => box.checked).length;
         group.querySelector("[data-kept]").textContent = kept ? tr(words, { kept, rest: boxes.length - kept }) : tr("Choose what to keep");
         group.querySelector("[data-rest]").disabled = kept === 0 || kept === boxes.length;
-        group.classList.toggle("some", kept > 0);
     };
     document.addEventListener("chosen", show);
     show();
+    // Measured before? Then the page came with the suggestion.
+    if (group.querySelector("[data-sharpest]:not([hidden])")) return;
     // For nearly identical photos we suggest the sharpest, unless you already chose or there is a good one.
     const measure = async () => {
         const photos = new URLSearchParams(boxes.map((box) => ["photo", box.value]));

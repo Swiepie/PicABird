@@ -76,3 +76,12 @@ def sharpest(scores: dict[int, tuple[bool, float]]) -> int | None:
     """
     best = max(scores, key=lambda number: scores[number], default=None)
     return best if best is not None and scores[best][1] > 0 else None
+
+
+def known_sharpest(photos) -> int | None:
+    """The best photo of a group, if all its photos were measured before. Then the page can show it at once."""
+    if any(photo["sharp"] is None for photo in photos):
+        return None
+    # A photo of a trip has no box of your own.
+    return sharpest({photo["id"]: (bool(photo["bird"] or "area" in photo.keys() and photo["area"]), photo["sharp"])
+                     for photo in photos})
