@@ -171,6 +171,12 @@ def test_licences_are_shown(env):
         assert part in page
 
 
+def test_source_notice_is_only_with_the_credits(env):
+    link = 'href="https://observation.org"'
+    assert link in env[0].get("/settings/licences").text
+    assert link not in env[0].get("/settings").text
+
+
 def test_version_name(env, monkeypatch):
     monkeypatch.setattr(update, "current", lambda: {"number": 66, "day": "2026-12-26"})
     assert "Version 0.66 from 26/12/2026" in env[0].get("/settings").text

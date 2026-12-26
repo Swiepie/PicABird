@@ -46,12 +46,6 @@
         {% endif %}
         {% block content %}{% endblock %}
     </main>
-    {# The same source notice as in the Observation visualiser. #}
-    <footer class="site-footer">
-        {{ tr("Own data, collected with the help of Waarneming.nl") }}
-        (<a href="https://waarneming.nl" target="_blank" rel="noopener noreferrer">waarneming.nl</a>),
-        {{ tr("via") }} <a href="https://observation.org" target="_blank" rel="noopener noreferrer">Observation.org</a>
-    </footer>
     </div>
     <datalist id="species-names">{% for s in all_species() %}<option value="{{ s.name }}">{{ s.key }}</option>{% endfor %}</datalist>
     {# At the bottom of the view, so a notice does not push the page down. #}

@@ -24,6 +24,35 @@ function step(by) {
     document.querySelector(by > 0 ? "[data-page-next]" : "[data-page-previous]")?.click();
 }
 
+/** Gets a finished series ready to fade out above the page, in its old place. The next one is already there below it. */
+function fadeOut(group) {
+    if (calm.matches) return null;
+    const { left, top, width } = group.getBoundingClientRect();
+    const panel = group.querySelector(".panel");
+    const panelTop = panel.getBoundingClientRect().top;
+    const { opacity } = getComputedStyle(group);
+    return () => {
+        group.inert = true;
+        group.classList.add("leaving");
+        Object.assign(group.style, { left: `${left}px`, top: `${top}px`, width: `${width}px` });
+        document.body.append(group);
+        // The panel no longer scrolls along, so it is put where it was.
+        panel.style.position = "relative";
+        panel.style.top = "0";
+        panel.style.top = `${panelTop - panel.getBoundingClientRect().top}px`;
+        group.animate({ opacity: [opacity, 0], scale: [1, 0.985] }, { duration: 120, easing: "ease-out", fill: "forwards" }).onfinish = () => group.remove();
+    };
+}
+
+/** Lets this series and the ones after it slide the last bit to their place, once the old one is nearly gone. `before`: where they were. */
+function comeUp(first, before) {
+    if (calm.matches || !first) return;
+    const by = Math.max(-40, Math.min(40, before.get(first) - first.getBoundingClientRect().top));
+    for (let next = first; next; next = next.nextElementSibling) {
+        next.animate({ translate: [`0 ${by}px`, "0 0"], opacity: [0, 1] }, { delay: 60, duration: 160, easing: "ease-out", fill: "backwards" });
+    }
+}
+
 groups.addEventListener("submit", async (event) => {
     event.preventDefault();
     const group = event.target;
@@ -47,6 +76,9 @@ groups.addEventListener("submit", async (event) => {
         const index = [...groups.children].indexOf(group);
         const template = document.createElement("template");
         template.innerHTML = answer.html;
+        const rest = template.content.firstElementChild; // the photos of this series that are still left
+        const before = new Map([...groups.children].map((other) => [other, other.getBoundingClientRect().top]));
+        const fade = fadeOut(group);
         group.replaceWith(template.content);
         groups.querySelectorAll("[data-draw]:not([data-ready])").forEach(prepare);
         showKeys(groups);
@@ -57,6 +89,8 @@ groups.addEventListener("submit", async (event) => {
             return;
         }
         setActive(groups.children[Math.min(index, groups.children.length - 1)], true);
+        fade?.();
+        comeUp(rest ? rest.nextElementSibling : active, before);
     } catch {
         toast([["error", tr("Saving failed. Restart the app.")]]);
     } finally {
@@ -87,10 +121,12 @@ function toggleBox() {
     const pointed = mouseMoved || active.contains(under) ? under : null;
     const photo = same || pointed || active.querySelector(".pick.drawing") || active.querySelector(".pick");
     setActive(photo.closest(".group"));
-    for (const open of active.querySelectorAll(".pick.drawing")) {
-        if (open !== photo) open.querySelector("[data-draw]").click();
-    }
-    photo.querySelector("[data-draw]")?.click();
+    smoothly(active, () => {
+        for (const open of active.querySelectorAll(".pick.drawing")) {
+            if (open !== photo) open.querySelector("[data-draw]").click();
+        }
+        photo.querySelector("[data-draw]")?.click();
+    });
     [mouseMoved, lastDrawn] = [false, photo];
 }
 

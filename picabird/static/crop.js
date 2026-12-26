@@ -89,6 +89,92 @@ async function recogniseBox(url, area, result, others = []) {
     result.classList.remove("busy");
 }
 
+const SMOOTH = { duration: 180, easing: "ease-out" };
+let smoothing = false; // several changes at once are one movement
+
+/** Lets everything in Review slide and grow from where it was, instead of jumping, when `change` moves the photos.
+ *  The page itself changes at once, so the next key works without waiting, and a new movement carries on halfway. */
+function smoothly(group, change) {
+    if (!group || smoothing || calm.matches) return change();
+    const main = group.closest("main");
+    const photos = [...group.querySelectorAll(".pick")];
+    const extras = photos.flatMap((photo) => [...photo.querySelectorAll(":scope > :is(.links, .heart, .tick)")]);
+    const others = [...group.parentElement.children].filter((other) => other !== group);
+    const picture = (photo) => photo.querySelector(".crop img") ?? photo.querySelector(".thumb img");
+    const measure = () => {
+        const places = new Map([main, group, group.querySelector(".panel"), ...others, ...photos, ...extras].map((item) => [item, item.getBoundingClientRect()]));
+        const pictures = new Map(photos.map((photo) => [photo, { box: picture(photo).getBoundingClientRect(), fit: getComputedStyle(picture(photo)).objectFit }]));
+        return { places, pictures };
+    };
+
+    const before = measure();
+    for (const animation of main.getAnimations({ subtree: true })) if (animation.id === "smooth") animation.cancel();
+    smoothing = true;
+    try {
+        change();
+    } finally {
+        smoothing = false;
+    }
+    const after = measure();
+
+    const animate = (item, frames) => item.animate(frames, { ...SMOOTH, id: "smooth" });
+    const still = { x: 0, y: 0 };
+    const moved = (item) => {
+        const [from, to] = [before.places.get(item), after.places.get(item)];
+        return from.width && to.width ? { x: from.left - to.left, y: from.top - to.top } : null;
+    };
+    // `along`: how far the item already moves because of what it is in.
+    const slide = (item, along) => {
+        const by = moved(item);
+        const [x, y] = by ? [by.x - along.x, by.y - along.y] : [0, 0];
+        if (Math.abs(x) > 0.5 || Math.abs(y) > 0.5) animate(item, { translate: [`${x}px ${y}px`, "0px 0px"] });
+    };
+
+    const page = moved(main);
+    const card = moved(group);
+    slide(main, still);
+    for (const other of others) slide(other, page);
+    slide(group, page);
+    slide(group.querySelector(".panel"), card);
+
+    // The card grows along. Its margin makes up for it, so the page keeps its new length and can scroll there at once.
+    const [oldHeight, height] = [before.places.get(group).height, after.places.get(group).height];
+    const margin = parseFloat(getComputedStyle(group).marginBottom);
+    if (Math.abs(height - oldHeight) > 0.5) {
+        animate(group, { height: [`${oldHeight}px`, `${height}px`], marginBottom: [`${margin + height - oldHeight}px`, `${margin}px`], alignContent: ["start", "start"] });
+    }
+
+    for (const photo of photos) {
+        const { box: from, fit } = before.pictures.get(photo);
+        const { box: to } = after.pictures.get(photo);
+        if (Math.abs(from.width - to.width) < 1 && Math.abs(from.height - to.height) < 1) {
+            slide(photo, card);
+            continue;
+        }
+        const image = picture(photo);
+        const crop = image.closest(".crop");
+        const { marginRight, marginBottom } = getComputedStyle(image);
+        const [right, bottom] = [parseFloat(marginRight), parseFloat(marginBottom)];
+        // Real sizes instead of a scale: the part of the photo that a small one leaves out appears without stretching.
+        animate(image, {
+            width: [`${from.width}px`, `${to.width}px`], height: [`${from.height}px`, `${to.height}px`],
+            marginRight: [`${right + to.width - from.width}px`, `${right}px`], marginBottom: [`${bottom + to.height - from.height}px`, `${bottom}px`],
+            translate: [`${from.left - to.left - card.x}px ${from.top - to.top - card.y}px`, "0px 0px"],
+            maxWidth: ["none", "none"], maxHeight: ["none", "none"], minHeight: ["0px", "0px"],
+            ...(crop && { objectFit: [fit, fit] }),
+        });
+        animate(photo, { zIndex: [1, 1] });
+        for (const extra of extras) {
+            if (extra.parentElement !== photo) continue;
+            if (before.places.get(extra).width) slide(extra, card);
+            else animate(extra, { opacity: [0, 1] });
+        }
+        if (!crop) continue;
+        animate(crop, { overflow: ["visible", "visible"] });
+        for (const added of [crop.querySelector(".area"), crop.nextElementSibling]) animate(added, { opacity: [0, 1] });
+    }
+}
+
 // In Review and Compare: the photo itself becomes a drawing area, in the same place.
 function setupDrawing(button) {
     const holder = button.closest("[data-drawable]");
@@ -97,18 +183,22 @@ function setupDrawing(button) {
     const result = group?.querySelector("[data-suggestions]") ?? document.getElementById("box-result");
     let area = JSON.parse(button.dataset.area || "null");
     let stage = null;
+    let stand = null; // the photo in the list, while the real one is in the drawing area
+    let height = 0; // where the photo was in the window before it opened
     let changed = false;
 
     const label = () => (button.textContent = stage ? tr("Done") : area ? tr("Adjust box") : tr("Draw a box"));
     const open = () => {
         const crop = document.createElement("div");
-        const image = document.createElement("img");
+        // The same picture, not a new one: that would first be empty for a moment.
+        const image = thumb.querySelector("img");
         const hint = document.createElement("p");
         const whole = document.createElement("button");
         stage = document.createElement("div");
         stage.className = "stage-crop";
         crop.className = "crop";
-        image.src = thumb.querySelector("img").src;
+        stand = image.cloneNode();
+        image.replaceWith(stand);
         image.alt = tr("Draw a box around the bird.");
         image.draggable = false;
         crop.append(image);
@@ -127,19 +217,35 @@ function setupDrawing(button) {
         whole.addEventListener("click", () => picker.clear());
         thumb.after(stage);
     };
-    button.addEventListener("click", () => {
-        if (stage) {
-            // The Compare page also shows suggestions elsewhere; those must change too.
-            if (!group && changed) return location.reload();
-            stage.remove();
-            stage = null;
-        } else {
+    const close = () => {
+        const image = stage.querySelector("img");
+        image.alt = stand.alt;
+        image.removeAttribute("draggable");
+        stand.replaceWith(image);
+        stage.remove();
+        stage = null;
+    };
+    const toggle = () => {
+        const { top, bottom } = (stage ?? holder).getBoundingClientRect();
+        const inView = bottom > 0 && top < innerHeight;
+        const opening = !stage;
+        if (opening) {
+            height = holder.getBoundingClientRect().top;
             open();
+        } else {
+            close();
         }
-        thumb.hidden = Boolean(stage);
-        holder.classList.toggle("drawing", Boolean(stage));
+        thumb.hidden = opening;
+        holder.classList.toggle("drawing", opening);
         label();
-        if (stage) stage.scrollIntoView({ block: "nearest" });
+        if (opening) stage.scrollIntoView({ block: "nearest" });
+        // Small again: back to where you were, otherwise the shorter page leaves you at the next series.
+        else if (inView) scrollBy(0, holder.getBoundingClientRect().top - height);
+    };
+    button.addEventListener("click", () => {
+        // The Compare page also shows suggestions elsewhere; those must change too.
+        if (stage && !group && changed) return location.reload();
+        smoothly(group, toggle);
     });
     label();
 }
