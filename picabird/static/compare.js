@@ -199,6 +199,8 @@ function openCompare(boxes, group, button) {
         make("div", { className: "panes" }, ...panes.map((pane) => pane.element))));
     dialog.setAttribute("aria-label", tr("Compare"));
     dialog.addEventListener("keydown", (event) => {
+        claim(event);
+        if (["ArrowLeft", "ArrowRight"].includes(event.key)) event.preventDefault(); // otherwise a Mac beeps
         if (items.length > 2 && event.key === "ArrowLeft") panes[1].step(-1);
         if (items.length > 2 && event.key === "ArrowRight") panes[1].step(1);
         if (!event.repeat && pressed(event) === shortcuts.back && event.key !== "Escape") dialog.close();

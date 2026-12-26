@@ -516,10 +516,13 @@ function openViewer(items, start, onClose, decideUrl) {
     dialog.setAttribute("aria-label", tr("Photo"));
     dialog.addEventListener("keydown", (event) => {
         const key = pressed(event);
+        claim(event);
+        if (["ArrowLeft", "ArrowRight"].includes(event.key)) event.preventDefault(); // otherwise a Mac beeps
         if (items.length > 1 && event.key === "ArrowLeft") step(-1);
         if (items.length > 1 && event.key === "ArrowRight") step(1);
-        if (decide && !event.repeat && ["keep", "drop", "undo"].some((action) => key === shortcuts[action])) {
+        if (decide && ["keep", "drop", "undo"].some((action) => key === shortcuts[action])) {
             event.preventDefault();
+            if (event.repeat) return event.stopPropagation();
             if (key === shortcuts.undo) decide.undo();
             else decide.choose(key === shortcuts.keep ? "keep" : "drop");
         }

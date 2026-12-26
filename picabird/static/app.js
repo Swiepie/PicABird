@@ -273,6 +273,13 @@ function pressed(event) {
     return mod + shift + (single ? event.key.toLowerCase() : event.key);
 }
 
+/** A Mac beeps at a key that the page does not claim. So claim the letters and digits you can press here, also while held down. */
+function claim(event) {
+    const key = pressed(event);
+    // Keys such as the arrows and Enter also scroll and press buttons, so those are up to the page itself.
+    if (/^(Shift\+)?\S$/.test(key) && Object.values(shortcuts).includes(key)) event.preventDefault();
+}
+
 function keyLabel(key) {
     const names = { ArrowRight: "→", ArrowLeft: "←", ArrowUp: "↑", ArrowDown: "↓", Mod: onMac ? "⌘" : "Ctrl", Shift: onMac ? "⇧" : "Shift", Backspace: "⌫" };
     // A plus sign can also be the key itself.
@@ -386,7 +393,10 @@ document.addEventListener("keydown", (event) => {
 addEventListener("keydown", (event) => {
     if (event.defaultPrevented || event.repeat || event.isComposing || document.querySelector("dialog[open]")) return;
     if (busyTyping(event)) {
-        if (event.key === "Escape") event.target.blur();
+        if (event.key === "Escape") {
+            event.preventDefault(); // otherwise a Mac beeps
+            event.target.blur();
+        }
         return;
     }
     if (pressed(event) !== shortcuts.back) return;
@@ -401,6 +411,10 @@ addEventListener("keydown", (event) => {
     if (!open) return;
     event.preventDefault();
     open.click();
+});
+// After everything that looks whether a key was already used.
+addEventListener("keydown", (event) => {
+    if (!event.defaultPrevented && !busyTyping(event)) claim(event);
 });
 
 // When opened, the app looks for new photos itself. If it finds any, you see that on every page.

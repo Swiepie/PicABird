@@ -131,8 +131,11 @@ function toggleBox() {
 }
 
 document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && event.target.name === "species") return event.target.blur();
-    if (event.defaultPrevented || event.repeat || !active || busyTyping(event)) return;
+    if (event.key === "Escape" && event.target.name === "species") {
+        event.preventDefault(); // otherwise a Mac beeps
+        return event.target.blur();
+    }
+    if (event.defaultPrevented || !active || busyTyping(event)) return;
     const name = Object.keys(shortcuts).find((action) => shortcuts[action] === pressed(event));
     const press = (selector) => active.querySelector(selector)?.click();
     const actions = {
@@ -148,7 +151,7 @@ document.addEventListener("keydown", (event) => {
     if (choice) actions[name] = () => active.querySelectorAll(".choice")[choice - 1]?.click();
     if (!actions[name]) return;
     event.preventDefault();
-    actions[name]();
+    if (!event.repeat) actions[name]();
 });
 
 // After undo, or back from another page: to the series with that photo.

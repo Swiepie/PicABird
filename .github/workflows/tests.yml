@@ -59,6 +59,10 @@ jobs:
         if: runner.os == 'macOS'
         run: python -m tests.mac_check
         timeout-minutes: 4
+      - name: No beep with the keys on a Mac
+        if: runner.os == 'macOS'
+        run: python -m tests.sound_check
+        timeout-minutes: 4
 
       - name: The number of this version
         shell: bash
