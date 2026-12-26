@@ -46,11 +46,38 @@ def press(*names):
     time.sleep(0.6)
 
 
+class _Focus(ctypes.Structure):
+    """GUITHREADINFO."""
+    _fields_ = [("size", ctypes.c_uint), ("flags", ctypes.c_uint), ("active", ctypes.c_void_p), ("focus", ctypes.c_void_p),
+                ("rest", ctypes.c_void_p * 4), ("caret", ctypes.c_long * 4)]
+
+
+def keys_go_to():
+    """The kind of window that gets the keys now: Chrome_… is the page, WindowsForms… the window around it."""
+    now, name = _Focus(ctypes.sizeof(_Focus)), ctypes.create_unicode_buffer(100)
+    user32.GetGUIThreadInfo(user32.GetWindowThreadProcessId(desktop._handle(), None), ctypes.byref(now))
+    user32.GetClassNameW(ctypes.c_void_p(now.focus), name, 100)
+    return name.value
+
+
+def wait_until_open(ask):
+    """The first start on a computer takes longer. The page must get the keys by itself, without a click."""
+    start = time.monotonic()
+    while time.monotonic() - start < 40:
+        photos, place = ask("document.querySelectorAll('.thumb').length"), keys_go_to()
+        if photos and place.startswith("Chrome"):
+            break
+        time.sleep(0.5)
+    check(f"open after {time.monotonic() - start:.0f} seconds, {photos} photos, the keys go to {place}",
+          photos and place.startswith("Chrome"))
+
+
 def use_window():
     window = webview.windows[0]
     ask = window.evaluate_js
     try:
-        time.sleep(5)
+        time.sleep(3)
+        wait_until_open(ask)
         # The screen of the test computer is smaller than the window, and a click beside it goes to another program.
         user32.ShowWindow(desktop._handle(), 3)  # fills the screen
         time.sleep(3)
@@ -92,7 +119,7 @@ def use_window():
             check(f"{what}, {key}: from {before!r} to {shown()!r}", before != shown())
 
         press("right")
-        check(f"a key right after opening the app: {focus()}", focus() == "thumb")
+        check(f"a key right after opening the app: {focus()}, the keys go to {keys_go_to()}", focus() == "thumb")
         go("trips/1")
         press("right")
         check(f"a key right after another page: {focus()}", focus() == "thumb")
@@ -135,7 +162,7 @@ def use_window():
 
 
 if __name__ == "__main__":
-    watchdog = threading.Timer(160, stuck)
+    watchdog = threading.Timer(200, stuck)
     watchdog.daemon = True
     watchdog.start()
     folder = Path(tempfile.mkdtemp())
