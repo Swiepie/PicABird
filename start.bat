@@ -9,6 +9,8 @@ if errorlevel 1 goto failed
 :packages
 .venv\Scripts\python.exe -m pip install --disable-pip-version-check -q -r requirements.txt
 if errorlevel 1 goto failed
+.venv\Scripts\python.exe -m pip install --disable-pip-version-check -q -r requirements-formats.txt
+if errorlevel 1 echo HEIC and RAW files do not work with this Python version. The rest of the app does.
 .venv\Scripts\python.exe -m pip install --disable-pip-version-check -q -r requirements-recognition.txt && .venv\Scripts\python.exe -m tools.get_model
 if errorlevel 1 echo Bird recognition does not work with this Python version. The rest of the app does.
 copy /y requirements.txt .venv\ready.txt >nul

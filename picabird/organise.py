@@ -16,6 +16,7 @@ from pathlib import Path
 
 from . import legacy
 from .db import setting
+from .formats import suffix_for
 from .language import tr, trn
 from .scan import file_sha
 
@@ -133,7 +134,7 @@ def _wanted(photo: sqlite3.Row, data: Path, roots: list[Path]) -> tuple[Path, st
     current = unicodedata.normalize("NFC", path.stem)
     if path.parent == folder and re.fullmatch(re.escape(stem) + r"( \(\d+\))?", current):
         return None
-    return folder, stem, original.suffix if own_name else ".jpg"
+    return folder, stem, original.suffix if own_name else suffix_for(path.name)
 
 
 def _rows(db: sqlite3.Connection, ids: list[int] | None) -> list[sqlite3.Row]:

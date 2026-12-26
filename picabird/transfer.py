@@ -15,6 +15,7 @@ from pathlib import Path
 from . import legacy, looks, online
 from .db import connect
 from .exports import PHOTO, ImportFailed, is_day
+from .formats import PICTURES, RAW
 from .language import tr
 from .organise import claim
 from .scan import add_file
@@ -57,8 +58,9 @@ def build(db: sqlite3.Connection, data: Path):
         archive.writestr(LINKS_FILE, _links(db))
         for path in sorted((data / "export").iterdir()):
             archive.write(path, f"export/{path.name}")
-        for path in sorted(legacy.inside(data, "own-photos").glob("*.jp*g")):
-            archive.write(path, f"own-photos/{path.name}", zipfile.ZIP_STORED)
+        for path in sorted(legacy.inside(data, "own-photos").iterdir()):
+            if path.name.lower().endswith(PICTURES + RAW):
+                archive.write(path, f"own-photos/{path.name}", zipfile.ZIP_STORED)
         for path in sorted(online.folder(data).glob("*.jpg")):
             archive.write(path, f"{online.FOLDER}/{path.name}", zipfile.ZIP_STORED)
     output.seek(0)
@@ -204,7 +206,7 @@ def _load_files(db, data: Path, archive: zipfile.ZipFile) -> None:
                     online.store(db, data, int(Path(name).stem), archive.read(entry))
                 except OSError:  # not a readable photo
                     continue
-        elif folder in ("own-photos", legacy.OLD["own-photos"]) and Path(name).suffix.lower() in (".jpg", ".jpeg"):
+        elif folder in ("own-photos", legacy.OLD["own-photos"]) and name.lower().endswith(PICTURES + RAW):
             path = claim(legacy.inside(data, "own-photos"), Path(name).stem, Path(name).suffix)
             path.write_bytes(archive.read(entry))
             try:

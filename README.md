@@ -18,7 +18,7 @@ It is an ordinary app for Windows and Mac. Your photos, your database and the bi
 - **Sorts a trip** straight from your camera into keep and reject.
 - **Shows your sightings** on a map, per location, in a table and in charts.
 
-[Install](#install) · [Getting started](#getting-started) · [Using it](#using-it) · [Your files](#your-files) ·
+[Install](#install) · [Which photos](#which-photos) · [Getting started](#getting-started) · [Using it](#using-it) · [Your files](#your-files) ·
 [How a suggestion is made](#how-a-suggestion-is-made) · [Credits and licences](#credits-and-licences) · [For developers](#for-developers)
 
 ## Install
@@ -39,6 +39,21 @@ yet; the rest of the app does.
 **Updating**: in **Settings**, under **Version**, click **Check for updates** and then **Update now**. The app downloads the new
 version, closes, and opens again. Your data and photos stay. If it fails, you get the previous version back.
 
+## Which photos
+
+| Kind | Which files |
+| --- | --- |
+| Ordinary photos | JPG, TIFF |
+| Phones, and some newer cameras | HEIC, HEIF, HIF, AVIF |
+| RAW files | Canon (CR2, CR3, CRW), Nikon (NEF, NRW), Sony (ARW, SR2, SRF), Olympus and OM System (ORF, ORI), Fujifilm (RAF), Panasonic (RW2), Leica (RWL), Pentax (PEF), Samsung (SRW), Sigma (X3F), Hasselblad (3FR, FFF), Phase One (IIQ), GoPro (GPR), Adobe and phones (DNG), and some older kinds |
+| Only if you add them yourself | PNG, WebP: in a photo folder these are mostly screenshots. **Trips** does show them |
+
+- **A RAW file with a JPG or HEIC of the same photo** counts as one photo: you see the JPG. A RAW file on its own is a photo too.
+- The app never changes a file. For a RAW file you see the photo that your camera put in it, or a quick conversion if that
+  one is small. It can look different from your own editing.
+- A very new camera may not work yet, until LibRaw, which reads the RAW files, knows it. The app then says which files it cannot read.
+- The app does not look inside the libraries of Photos (Mac) and Lightroom. Export those photos to an ordinary folder first.
+
 ## Getting started
 
 > [!IMPORTANT]
@@ -48,7 +63,7 @@ version, closes, and opens again. Your data and photos stay. If it fails, you ge
 1. In **Data**, step 1, load the CSV and KML export of your sightings. All your birds are then in the app.
 2. In step 2, add your photo folder and click **Scan for photos**. From then on, the app reads in new photos every time you
    open it.
-3. Your online photos are downloaded in the background, one per second. The app looks for the same JPG on your computer,
+3. Your online photos are downloaded in the background, one per second. The app looks for the same photo on your computer,
    marks it as a good photo and gives it the right bird. You can pause this, and it carries on the next time you open the app.
 4. In **Review**, choose the bird for the photos that are left.
 
@@ -115,11 +130,11 @@ sightings website itself.
 ![A trip: photos straight from the camera, to keep or reject](docs/trip.webp)
 
 Choose a folder with photos, for example straight from your camera. What you choose moves to `keep` or `reject` within that
-folder, always together with the ORF file of the same name. Photos you do not choose stay where they are. Nothing is deleted or
+folder, always together with the RAW file of the same name. Photos you do not choose stay where they are. Nothing is deleted or
 overwritten, and everything can be undone.
 
-With **One by one** you see every photo large and choose good (↑) or bad (↓); the next one follows by itself. You only see the
-JPGs; right-click to show the ORF file in Finder or Explorer. A trip is not added to your birds by itself.
+With **One by one** you see every photo large and choose good (↑) or bad (↓); the next one follows by itself. If a photo has a
+JPG and a RAW file, you see the JPG; right-click to show the RAW file in Finder or Explorer. A trip is not added to your birds by itself.
 
 ### Keyboard shortcuts
 
@@ -174,7 +189,8 @@ Your data is in the folder `PicABird-data` in your user folder. A new version us
 | `skipped` | Photos without a bird | Stays the same |
 | `set aside` | What you do not keep in **Clean up** | Stays the same |
 
-This only applies to JPGs: a RAW file with the same name stays where it is. Existing files are never overwritten.
+A photo keeps its own kind of file, such as `.heic`. If a photo has a JPG and a RAW file, only the JPG moves, also to the bin:
+the RAW file stays where it is. Existing files are never overwritten.
 **Back to Review** puts a photo back under its old name. In **Data** you can turn the moving off and put everything back.
 
 ### Exporting photos
@@ -233,7 +249,13 @@ PicABird is built on the work of others. With thanks to:
   **[Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster)** (MIT), for the map.
 - **[waarnemingen.be](https://waarnemingen.be)**, **[waarneming.nl](https://waarneming.nl)** and **[Observation.org](https://observation.org)** by Observation International
   and local partners, for your own sightings and photos. This app is not theirs.
-- The Python packages in `requirements.txt` and `requirements-recognition.txt`.
+- **[LibRaw](https://www.libraw.org)** by LibRaw LLC, for RAW files, under the
+  [LGPL 2.1](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html), through **[rawpy](https://github.com/letmaik/rawpy)** by
+  Maik Riechert (MIT).
+- **[libheif](https://github.com/strukturag/libheif)** and **[libde265](https://github.com/strukturag/libde265)** by struktur AG,
+  for HEIC photos, under the [LGPL 3](https://www.gnu.org/licenses/lgpl-3.0.html), through
+  **[pi-heif](https://github.com/bigcat88/pillow_heif)** by the Pillow-Heif contributors (BSD 3-Clause).
+- The Python packages in `requirements.txt`, `requirements-formats.txt` and `requirements-recognition.txt`.
 
 All licence texts are in [picabird/licences](picabird/licences), and in the app in **Settings**, under **Version**. The texts of
 the Python packages are added when building, with `python -m tools.licenses`.
@@ -255,7 +277,8 @@ picabird/
   exports.py       reading CSV and KML
   export_photos.py copying photos to a folder
   scan.py          reading in photo folders
-  images.py        date, small image and colours of a photo
+  formats.py       the kinds of photo files, and reading them
+  images.py        small image and colours of a photo
   looks.py         styles, your own colours and text size
   weights.py       what weighs heavily in a suggestion
   history.py       undo
@@ -282,7 +305,7 @@ docs/              the pictures in this README
 Run the tests, which use made-up data:
 
 ```
-python -m pip install -r requirements.txt -r requirements-recognition.txt pytest
+python -m pip install -r requirements.txt -r requirements-formats.txt -r requirements-recognition.txt pytest
 python -m tools.get_model
 python -m pytest
 ```

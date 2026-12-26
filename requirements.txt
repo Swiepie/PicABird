@@ -1,6 +1,6 @@
 certifi
 Flask>=3.1,<4
-Pillow>=11,<14
+Pillow>=11.3,<14
 waitress>=3,<4
 pywebview>=6.2,<7; sys_platform == "win32" or sys_platform == "darwin"
 Send2Trash>=2.1,<3

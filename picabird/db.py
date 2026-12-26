@@ -78,6 +78,11 @@ CREATE TABLE IF NOT EXISTS history (
     species_id INTEGER,                -- a species that was added especially for it
     moves TEXT                         -- for a trip: which files went where, see trips.py
 );
+CREATE TABLE IF NOT EXISTS raw_files (  -- RAW files that belong to a photo, so we look at them only once
+    path TEXT PRIMARY KEY,
+    mtime REAL NOT NULL, size INTEGER NOT NULL,
+    photo_id INTEGER REFERENCES photos(id) ON DELETE CASCADE  -- empty if the photo is right next to it
+);
 CREATE TABLE IF NOT EXISTS folders (path TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """

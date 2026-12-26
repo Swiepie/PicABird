@@ -1,5 +1,4 @@
 """Trips: sorting the photos of a chosen folder. Separate from your bird database."""
-import io
 import os
 import re
 import sqlite3
@@ -19,8 +18,8 @@ from flask import (
     url_for,
 )
 
-from .. import desktop, history, similar, trips
-from ..images import resized
+from .. import desktop, formats, history, similar, trips
+from ..images import for_screen, resized
 from ..language import tr
 from ..web import checked_numbers, data_folder, go_back, one, plural
 
@@ -119,10 +118,10 @@ def detail(trip_id):
         groups.sort(key=lambda group: group[0]["taken"] or "")
         pages = max(1, -(-len(groups) // PER_PAGE))
         page = min(max(request.args.get("p", 1, type=int), 1), pages)
-    raws = {row["id"] for row in rows if (row["place"], row["name"]) in now.raws}
+    raws = {row["id"]: [formats.kind(name) for _, name in now.raws.get((row["place"], row["name"]), [])] for row in rows}
     return render_template("trip.html", trip=trip, name=Path(trip["path"]).name, view=view, names=NAMES, counts=counts,
                            photos=shown, groups=groups[(page - 1) * PER_PAGE:page * PER_PAGE], total=len(groups),
-                           pages=pages, page=page, raws=raws, alone=now.alone, reading=_reading(trip_id))
+                           pages=pages, page=page, raws=raws, unclear=now.unclear, kind=formats.kind, reading=_reading(trip_id))
 
 
 def _reading(trip_id: int) -> dict:
@@ -226,8 +225,8 @@ def image(number):
     photo, path = _photo(number)
     try:
         if "large" in request.args:
-            # Read in one go, so the file is free if you move it right away.
-            return send_file(io.BytesIO(path.read_bytes()), mimetype="image/jpeg", max_age=600)
+            content, mimetype = for_screen(path)
+            return send_file(content, mimetype=mimetype, max_age=600)
         if "medium" in request.args:
             return send_file(resized(path, 1400), mimetype="image/jpeg", max_age=3600)
         small = trips.thumb(data_folder(), number)
@@ -240,11 +239,11 @@ def image(number):
 
 @bp.post("/image/<int:number>/show")
 def reveal(number):
-    """In Finder or Explorer: the ORF file, or the JPG if there is none."""
+    """In Finder or Explorer: the RAW file, or the photo itself if there is none."""
     photo, path = _photo(number)
     root = Path(one("trips", photo["trip_id"])["path"])
     raw = trips.contents(root).raws.get((photo["place"], photo["name"]))
-    path = trips.full(root, *raw) if raw else path
+    path = trips.full(root, *raw[0]) if raw else path
     if not path.is_file():
         return jsonify(problem=tr("This file is no longer there."))
     try:
