@@ -7,7 +7,7 @@ from pathlib import Path
 from flask import Blueprint, flash, g, jsonify, redirect, render_template, request, send_file, url_for
 from werkzeug.utils import secure_filename
 
-from .. import desktop, exports, match, online, organise, recognise, scan, transfer
+from .. import desktop, exports, match, online, organise, places, recognise, scan, transfer
 from .. import export_photos as exporter
 from ..db import connect, set_setting, setting
 from ..language import tr, trn
@@ -157,6 +157,7 @@ def _reader(data: Path, folders: list[str], found=None):
                              problems="; ".join(result["failed"][:3]))
         if result["offline"]:
             text += " " + tr("Not found: {folders}.", folders=", ".join(result["offline"]))
+        places.run(db, progress)
         text += _recognise(db, progress)
         return f"{text} {organise.tidy(db, data, progress=progress).text()}".strip()
     return work
@@ -167,7 +168,8 @@ def read_new_photos(app) -> None:
     work_on, folder = app.config["JOB"], app.config["DATA"]
     with closing(connect(folder)) as db:
         folders = [row["path"] for row in db.execute("SELECT path FROM folders ORDER BY path")]
-    if not folders:
+        unread = places.waiting(db)  # also photos you added without a folder
+    if not folders and not unread:
         return
 
     def found(db, count):

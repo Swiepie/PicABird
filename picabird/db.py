@@ -10,7 +10,7 @@ from . import legacy, recognise
 from .images import look
 from .names import dutch
 
-VERSION = 10
+VERSION = 11
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS species (
@@ -67,7 +67,9 @@ CREATE TABLE IF NOT EXISTS photos (
     heart INTEGER NOT NULL DEFAULT 0,
     notes TEXT NOT NULL DEFAULT '',
     settled INTEGER NOT NULL DEFAULT 0,  -- already chosen in Clean up: 1 duplicates, 2 many of the same bird
-    trashed TEXT                       -- where the file was when you moved it to the bin
+    trashed TEXT,                      -- where the file was when you moved it to the bin
+    lat REAL, lng REAL,                -- according to the camera, see places.py
+    place_sha TEXT                     -- the sha of the file we read the place from
 );
 CREATE INDEX IF NOT EXISTS photos_day ON photos(day);
 CREATE INDEX IF NOT EXISTS photos_path ON photos(path);
@@ -171,6 +173,9 @@ def prepare(folder: Path) -> None:
         db.execute("UPDATE photos SET sharp = NULL WHERE area IS NULL")
     if _add_column(db, "bird TEXT", "trip_photos"):
         db.execute("UPDATE trip_photos SET sharp = NULL")
+    if version < 11:
+        for column in ("lat REAL", "lng REAL", "place_sha TEXT"):
+            _add_column(db, column)
     db.executescript(VIEWS)
     db.execute(f"PRAGMA user_version = {VERSION}")
     db.commit()

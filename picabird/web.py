@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 from flask import abort, current_app, flash, g, redirect, request, url_for
 from werkzeug.utils import secure_filename
 
-from . import formats, history, legacy, match, organise, recognise, scan
+from . import formats, history, legacy, match, organise, places, recognise, scan
 from .jobs import Job
 from .language import tr, trn
 from .names import in_dutch, scientific_name
@@ -105,10 +105,13 @@ def store_upload(name: str, raw: bytes) -> int:
     path = organise.claim(legacy.inside(data_folder(), "own-photos"), stem, formats.suffix_for(name))
     try:
         path.write_bytes(raw)
-        return scan.add_file(g.db, data_folder(), path, chosen=True)[0]
+        photo_id = scan.add_file(g.db, data_folder(), path, chosen=True)[0]
     except Exception:
         path.unlink()
         raise
+    if places.enabled(g.db):
+        places.read_one(g.db, one("photos", photo_id))
+    return photo_id
 
 
 def will_change(ids: list[int], text: str) -> None:

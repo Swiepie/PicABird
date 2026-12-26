@@ -29,9 +29,12 @@ export async function startPage({ render, hiddenFilters = [] }: PageOptions): Pr
         followChanges(dataset.photos);
         // Make it visible first: the map needs its real size.
         element("content").hidden = false;
+        // A photo without a sighting does not count as one.
+        const real = (list: Sighting[]) => list.filter((sighting) => sighting.locationId).length;
+        const total = real(dataset.sightings);
         const update = (selection: Sighting[]) => {
             element("result-count").textContent =
-                tr("{count} of {sightings}", { count: formatNumber(selection.length), sightings: sightings(dataset.sightings.length) });
+                tr("{count} of {sightings}", { count: formatNumber(real(selection)), sightings: sightings(total) });
             render(dataset, selection);
         };
         const filters = setupFilters(dataset, (next) => update(applyFilters(dataset, next)), hiddenFilters);

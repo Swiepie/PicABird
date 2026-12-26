@@ -15,7 +15,7 @@ declare const returned: unknown;
 const groupToggle = element<HTMLInputElement>("group-points");
 groupToggle.checked = localStorage.getItem(GROUP_KEY) !== "no";
 
-/** A sighting you entered yourself has no place on the map. */
+/** A sighting you entered yourself only has a place on the map if its photo has one. */
 type Point = Sighting & { lat: number; lng: number };
 const hasPlace = (w: Sighting): w is Point => w.lat !== null && w.lng !== null;
 

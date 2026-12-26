@@ -4,9 +4,9 @@ from pathlib import Path
 
 from flask import Blueprint, Response, abort, flash, g, json, jsonify, redirect, render_template, request, url_for
 
-from .. import desktop, keys, language, looks, match, single, update, weights
+from .. import desktop, keys, language, looks, match, places, single, update, weights
 from ..jobs import Stopped
-from ..language import tr
+from ..language import tr, trn
 from ..web import data_folder, job
 from .review import waiting_groups
 
@@ -28,7 +28,7 @@ def index():
                            sizes=looks.SIZES, limits=(looks.SMALLEST, looks.LARGEST), accents=ACCENTS,
                            weights=weights.load(g.db), parts=weights.LABELS, heaviest=weights.LARGEST,
                            group=_example(), actions=keys.ACTIONS, chosen_keys=keys.load(g.db),
-                           warnings=looks.warnings(current),
+                           warnings=looks.warnings(current), photo_places=places.enabled(g.db),
                            version=update.current(), version_name=update.label(update.current()["number"]), updatable=update.possible(),
                            updated=update.result(data_folder()))
 
@@ -55,6 +55,20 @@ def save():
 def choose_language():
     language.choose(g.db, request.form.get("language", ""))
     return redirect(url_for("settings.index"))
+
+
+@bp.post("/photo-places")
+def choose_photo_places():
+    """Whether the map uses the place that is stored in your photos."""
+    turn_on = request.form.get("photo_places") != "off"
+    places.switch(g.db, turn_on)
+    g.db.commit()
+    if turn_on and places.waiting(g.db):
+        # If something else is running, it happens the next time you scan or open the app.
+        def work(db, progress):
+            return trn(places.run(db, progress), "{count} photo with a place found.", "{count} photos with a place found.")
+        job().start(tr("Reading places from your photos"), work)
+    return redirect(url_for("settings.index", _anchor="map-settings"))
 
 
 @bp.get("/texts.js")
