@@ -2,6 +2,12 @@
 {% block title %}{{ tr("Credits and licences") }}{% endblock %}
 {% block content %}
 <h1>{{ tr("Credits and licences") }}</h1>
+{# The same source notice as in the Observation visualiser. #}
+<p>
+    {{ tr("Own data, collected with the help of Waarneming.nl") }}
+    (<a href="https://waarneming.nl" target="_blank" rel="noopener noreferrer">waarneming.nl</a>),
+    {{ tr("via") }} <a href="https://observation.org" target="_blank" rel="noopener noreferrer">Observation.org</a>
+</p>
 {% for name, text in texts %}
 <details class="surface"{% if loop.first %} open{% endif %}>
     <summary>{{ name }}</summary>
