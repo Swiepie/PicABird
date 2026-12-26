@@ -5,7 +5,7 @@
 {% block content %}
 <div class="heading">
     <h1>{{ tr("Which bird is it?") }}</h1>
-    <a href="{{ url_for('add.index') }}">{{ tr("Add other photos") }}</a>
+    <a class="button plain" href="{{ url_for('add.index') }}">{{ tr("Add other photos") }}</a>
 </div>
 <p>{{ tr("Untick any photos of a different bird.") }}
     {% if known %}{{ trn(known, "{count} photo already has a bird.", "{count} photos already have a bird.") }}{% endif %}</p>

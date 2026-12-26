@@ -43,7 +43,7 @@ function make(tag, properties = {}, ...children) {
     return element;
 }
 
-const drawing = (path, size = 20) =>
+const drawing = (path, size = 18) =>
     `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
 const DRAWINGS = {
     left: "M14.5 5 8 12l6.5 7",

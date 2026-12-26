@@ -2,7 +2,7 @@
 
 {# Heart in the corner of a photo; key is "p12" or "o501". #}
 {% macro heart(key, on) %}
-<button type="button" class="heart" data-heart="{{ key }}" aria-pressed="{{ 'true' if on else 'false' }}" aria-label="{{ tr("Heart") }}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5 4.2 12.7a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z"/></svg></button>
+<button type="button" class="heart" data-heart="{{ key }}" aria-pressed="{{ 'true' if on else 'false' }}" aria-label="{{ tr("Heart") }}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 20.5 4.2 12.7a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z"/></svg></button>
 {% endmacro %}
 
 {# A photo that opens large on a click. #}

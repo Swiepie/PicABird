@@ -348,3 +348,10 @@ function neighbour(photo, key) {
     }
     return best;
 }
+
+// In a narrow window the sidebar is a bar that scrolls sideways: show the page you are on.
+const openPage = document.querySelector('.sidebar [aria-current="page"]');
+if (openPage) {
+    const sidebar = openPage.closest(".sidebar");
+    sidebar.scrollLeft = openPage.getBoundingClientRect().right - sidebar.getBoundingClientRect().left - sidebar.clientWidth / 2;
+}

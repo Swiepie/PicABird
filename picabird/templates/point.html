@@ -4,7 +4,7 @@
 {% block content %}
 <div class="heading">
     <h1>{{ tr("Where is the bird?") }} <span class="muted small">{{ photo.taken|day }}{% if photo.taken %} {{ photo.taken[11:16] }}{% endif %}</span></h1>
-    <a href="{{ url_for('add.index') }}">{{ tr("Add another photo") }}</a>
+    <a class="button plain" href="{{ url_for('add.index') }}">{{ tr("Add another photo") }}</a>
 </div>
 <form method="post" class="group">
     <div>
