@@ -44,10 +44,21 @@ def wait_for(what, test, seconds=30):
     problems.append(what)
 
 
+def watch_detour():
+    """Photos must not pass through Python in the window. Returns what did."""
+    from webview.platforms.edgechromium import EdgeChrome
+    passed = []
+    for name in ("on_web_resource_request", "on_web_resource_response"):
+        setattr(EdgeChrome, name, lambda self, sender, args: passed.append(str(args.Request.Uri)))
+    return passed
+
+
 def use_window():
     window = webview.windows[0]
     try:
         wait_for("page loaded", lambda: "Species" in window.evaluate_js("document.title"))
+        if detour:
+            problems.append(f"through Python: {detour[:3]}")
         old = window.evaluate_js("document.documentElement.dataset.theme")
         window.load_url(URL + "settings")
         time.sleep(4)
@@ -95,6 +106,7 @@ data = Path(tempfile.mkdtemp())
 server = create_server(create_app(data), host="127.0.0.1", port=0)
 URL = f"http://127.0.0.1:{server.effective_port}/"
 threading.Thread(target=server.run, daemon=True).start()
+detour = watch_detour() if sys.platform == "win32" else []
 start = webview.start
 webview.start = lambda **options: start(use_window, **options)
 desktop.open_window(URL, data)

@@ -71,7 +71,8 @@ def test_choosing_dutch(env):
 
     page = client.post("/settings/language", data={"language": "nl"}, follow_redirects=True).get_data(as_text=True)
     assert '<html lang="nl"' in page and "texts.js" in page and "Toetsen" in page and "Keyboard" not in page
-    assert '"Undo": "Ongedaan maken"' in client.get("/settings/texts.js").get_data(as_text=True)
+    texts = client.get(re.search(r'/settings/texts\.js\?v=[^"]+', page)[0])
+    assert '"Undo": "Ongedaan maken"' in texts.get_data(as_text=True) and "max-age" in texts.headers["Cache-Control"]
     page = client.get("/").get_data(as_text=True)
     assert "1 waarneming<" in page and "Soorten" in page
     assert "Nog geen hartjes." in client.get("/hearts").get_data(as_text=True)

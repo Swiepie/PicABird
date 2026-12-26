@@ -78,6 +78,8 @@ def open_window(url: str, data: Path) -> None:
     window.events.shown += _opened
     window.events.before_show += lambda: _put_back(window, data / PLACE)
     window.events.closing += lambda: _remember(window, data / PLACE)
+    if sys.platform == "win32":
+        window.events.before_show += lambda: _load_directly(window.native)
     if sys.platform == "darwin":
         window.events.before_show += lambda: _on_mac(window, _blend)
         # The page only appears in the window once it has loaded.
@@ -86,6 +88,22 @@ def open_window(url: str, data: Path) -> None:
     webview.start(gui="edgechromium" if sys.platform == "win32" else None,
                   icon=str(ICONS / ("picabird.ico" if sys.platform == "win32" else "picabird.icns")),
                   private_mode=False, storage_path=str(data / "window"))
+
+
+def _load_directly(form) -> None:
+    """On Windows pywebview has every photo, style and script pass through the window and Python, twice, to let an app
+    change them. We do not, and a page full of photos is noticeably slower that way. On a Mac it does not do this."""
+    def ready(sender, args):
+        try:
+            from Microsoft.Web.WebView2.Core import CoreWebView2WebResourceContext
+            core = sender.CoreWebView2
+            core.RemoveWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All)
+            core.WebResourceRequested -= form.browser.on_web_resource_request
+            core.WebResourceResponseReceived -= form.browser.on_web_resource_response
+        except Exception:
+            traceback.print_exc()  # then everything still works, only slower
+    # After the handler of pywebview itself, which asks for them.
+    form.webview.CoreWebView2InitializationCompleted += ready
 
 
 def _put_back(window, file: Path) -> None:
