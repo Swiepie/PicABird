@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import album_thumb, moment %}
+{% set wide = true %}
+{% block title %}{{ album.title }}{% endblock %}
+{% block content %}
+<div class="heading">
+    {% with to = url_for('album.index'), label = tr("Albums") %}{% include "_back.html" %}{% endwith %}
+    <h1>{{ album.title }} <span class="muted small">{{ album.count }}{% if album.first %} · {% include "_days.html" %}{% endif %}</span></h1>
+    {% if photos %}{% include "_per_row.html" %}{% endif %}
+    <form method="post" action="{{ url_for('album.reopen', trip_id=trip.id) }}"><button class="button plain" title="{{ tr("Back to Trips, to choose again") }}">{{ tr("Reopen trip") }}</button></form>
+    {% if photos %}{% include "_select.html" %}{% endif %}
+    <form method="post" action="{{ url_for('data.export_photos') }}"><input type="hidden" name="keys" value="{% for p in photos %}{{ "," if not loop.first }}t{{ p.id }}{% endfor %}"><button class="button"{% if not photos %} disabled{% endif %}>{{ tr("Export") }}</button></form>
+</div>
+{% if not album.here %}<p class="message">{{ tr("The folder {folder} is not available now. Is the card or disk in your computer?", folder=trip.path) }}</p>{% endif %}
+{% if photos %}
+<ul class="photos" data-gallery>
+    {% for p in photos %}
+    <li><input type="checkbox" class="select" name="trip" value="{{ p.id }}" form="together" autocomplete="off" aria-label="{{ tr("Select") }}">{{ album_thumb(p, p.name ~ (" · " ~ moment(p) if p.taken else ""), kinds[p.id][0]) }}
+        <span class="muted">{{ p.name }}{% for raw in kinds[p.id][:-1] %} · {{ raw }}{% endfor %}</span></li>
+    {% endfor %}
+</ul>
+{% with actions = "album" %}{% include "_edit_together.html" %}{% endwith %}
+{% else %}<p class="muted">{{ tr("No photos here.") }}</p>{% endif %}
+<details>
+    <summary>{{ tr("Rename") }}</summary>
+    <form method="post" action="{{ url_for('album.rename', trip_id=trip.id) }}" class="row" data-guard>
+        <label>{{ tr("Name") }} <input name="name" value="{{ album.title }}" required></label>
+        <button class="button">{{ tr("Save") }}</button>
+    </form>
+</details>
+{% endblock %}

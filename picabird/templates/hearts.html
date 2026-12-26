@@ -1,13 +1,14 @@
 {% extends "base.html" %}
-{% from "_macros.html" import thumb, online_thumb, moment %}
+{% from "_macros.html" import thumb, online_thumb, album_thumb, moment %}
 {% block title %}{{ tr("Hearts") }}{% endblock %}
 {% block content %}
+{% set total = photos|length + online|length + albums|length %}
 <div class="heading">
-    <h1>{{ tr("Hearts") }} <span class="muted small">{{ photos|length + online|length }}</span></h1>
-    {% if photos or online %}{% include "_select.html" %}{% endif %}
-    <form method="post" action="{{ url_for('data.export_photos') }}"><button class="button" name="what" value="hearts"{% if not (photos or online) %} disabled{% endif %}>{{ tr("Export") }}</button></form>
+    <h1>{{ tr("Hearts") }} <span class="muted small">{{ total }}</span></h1>
+    {% if total %}{% include "_select.html" %}{% endif %}
+    <form method="post" action="{{ url_for('data.export_photos') }}"><button class="button" name="what" value="hearts"{% if not total %} disabled{% endif %}>{{ tr("Export") }}</button></form>
 </div>
-{% if photos or online %}
+{% if total %}
 <ul class="photos" data-gallery>
     {% for p in photos %}
     <li><input type="checkbox" class="select" name="photo" value="{{ p.id }}" form="together" autocomplete="off" aria-label="{{ tr("Select") }}">{{ thumb(p, (p.name or tr("No bird")) ~ " · " ~ moment(p)) }}
@@ -16,6 +17,10 @@
     {% for o in online %}
     <li><input type="checkbox" class="select" name="online" value="{{ o.id }}" form="together" autocomplete="off" aria-label="{{ tr("Select") }}">{{ online_thumb(o, o.name ~ " · " ~ o.day|day) }}
         <a href="{{ url_for('species.detail', species_id=o.species_id) }}">{{ o.name }}</a> <span class="muted">{{ o.day|day }}</span></li>
+    {% endfor %}
+    {% for t in albums %}
+    <li><input type="checkbox" class="select" name="trip" value="{{ t.id }}" form="together" autocomplete="off" aria-label="{{ tr("Select") }}">{{ album_thumb(t, album_of(t) ~ " · " ~ moment(t), tr("photo")) }}
+        <a href="{{ url_for('album.detail', trip_id=t.trip_id) }}">{{ album_of(t) }}</a> <span class="muted">{{ moment(t) }}</span></li>
     {% endfor %}
 </ul>
 {% with actions = "few" %}{% include "_edit_together.html" %}{% endwith %}

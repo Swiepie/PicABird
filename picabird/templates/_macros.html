@@ -26,6 +26,14 @@
 {{ heart("o" ~ o.id, o.heart) }}
 {% endmacro %}
 
+{# A photo in an album. `file`: the kind of file you see in Finder or Explorer. #}
+{% macro album_thumb(photo, caption, file) %}
+<button type="button" class="thumb" data-large="{{ url_for('trip.image', number=photo.id, large=1) }}" data-caption="{{ caption }}" data-reveal="{{ url_for('trip.reveal', number=photo.id) }}" data-reveal-label="{{ tr("Show {file} in {program}", file=file, program=file_manager) }}" aria-label="{{ tr("Enlarge photo: {name}", name=caption) }}">
+    <img src="{{ url_for('trip.image', number=photo.id) }}" alt="{{ caption }}"{% if photo.width %} width="{{ photo.width }}" height="{{ photo.height }}"{% endif %} loading="lazy">
+</button>
+{{ heart("t" ~ photo.id, photo.heart) }}
+{% endmacro %}
+
 {% macro gallery(photos, name="", select=false, main=none) %}
 <ul class="photos" data-gallery>
     {% for photo in photos %}
