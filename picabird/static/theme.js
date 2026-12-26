@@ -97,7 +97,10 @@ for (const type of ["pageswap", "pagereveal"]) {
     window.addEventListener("storage", reload);
     document.addEventListener("DOMContentLoaded", () => {
         for (const option of document.querySelectorAll("[data-theme-choice]")) {
-            option.addEventListener("click", () => choose(option.dataset.themeChoice || null));
+            option.addEventListener("click", () => {
+                pick(option); // in app.js
+                choose(option.dataset.themeChoice || null);
+            });
         }
         apply();
     });

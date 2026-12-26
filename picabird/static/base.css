@@ -61,6 +61,10 @@
 @view-transition { navigation: auto; }
 ::view-transition { pointer-events: none; }
 ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.12s; }
+/* The menu, and a choice that is still sliding, do not fade along: see pick() in app.js. */
+.sidebar { view-transition-name: menu; }
+::view-transition-group(menu), ::view-transition-new(menu), ::view-transition-group(choice), ::view-transition-new(choice) { animation: none; }
+::view-transition-old(menu), ::view-transition-old(choice) { display: none; }
 @media (prefers-reduced-motion: reduce) {
     ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }
@@ -106,6 +110,7 @@ body {
 .sidebar nav span.title { padding: 0 0.625rem 0.25rem; color: var(--muted); font-size: calc(0.75rem * var(--small-size)); font-weight: 600; }
 
 .sidebar nav a {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 0.625rem;
@@ -117,7 +122,10 @@ body {
 
 .sidebar nav a svg { flex: none; color: var(--accent); }
 .sidebar nav a:hover { background: var(--fill); }
-.sidebar nav a[aria-current="page"] { color: var(--on-accent); background: var(--accent); font-weight: 600; }
+.sidebar nav a[aria-current="page"] { color: var(--on-accent); background: none; font-weight: 600; }
+.sidebar nav a[aria-current="page"]::before { background: var(--accent); }
+/* The colour behind what is chosen, here and in .segments. A layer of its own, so it can slide: see pick() in app.js. */
+.sidebar nav a[aria-current="page"]::before, .segments :is([aria-current="page"], [aria-pressed="true"])::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; corner-shape: inherit; }
 .sidebar nav a[aria-current="page"] svg { color: inherit; }
 
 .count { margin-left: auto; padding: 0 0.5rem; color: var(--muted); background: var(--fill); font-size: calc(0.8125rem * var(--small-size)); font-weight: 600; border-radius: 1rem; }
@@ -213,15 +221,23 @@ body:has(.bar-bottom:not([hidden])) #toast { bottom: 6.5rem; }
 .button:active { filter: brightness(0.88); }
 .button:disabled { opacity: 0.45; cursor: default; filter: none; }
 
-.segments { display: inline-flex; padding: 0.1875rem; background: var(--fill); border-radius: 2rem; }
-.segments > * { padding: 0.25rem 1.125rem; font: inherit; color: var(--text); text-decoration: none; background: none; border: 0; border-radius: 2rem; cursor: pointer; }
+.segments { position: relative; isolation: isolate; display: inline-flex; padding: 0.1875rem; background: var(--fill); border-radius: 2rem; }
+.segments > * { position: relative; padding: 0.25rem 1.125rem; font: inherit; color: var(--text); text-decoration: none; background: none; border: 0; border-radius: 2rem; cursor: pointer; }
 .segments > * { font-weight: 500; }
-.segments [aria-current="page"], .segments [aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / 0.14); }
+.segments :is([aria-current="page"], [aria-pressed="true"])::before { background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / 0.14); }
 
 .back { display: inline-grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; background: var(--fill); border-radius: 50% !important; corner-shape: round; }
 .back:hover { background: color-mix(in srgb, var(--text) 18%, var(--surface)) !important; box-shadow: none !important; }
 .back svg { margin-right: 1px; }
 .back[hidden] { display: none; }
+
+/* A button gives way a little while you press it. The invisible edge keeps a click at the very side on the button. */
+@media (prefers-reduced-motion: no-preference) {
+    :is(.button, .link, .back, .heart, .enlarge, .preset, .swatch, .choice, .viewer button):not(:disabled) { transition: scale 0.15s, opacity 0.15s; }
+    :is(.button, .link, .back, .heart, .enlarge, .preset, .swatch, .choice, .viewer button):not(:disabled):active { scale: 0.95; transition-duration: 0.05s; }
+    .choice:not(:disabled):active { scale: 0.98; }
+    :is(.button, .link, .back, .heart, .enlarge, .preset, .swatch, .choice, .viewer button):not(:disabled):active::before { content: ""; position: absolute; inset: -0.375rem; }
+}
 
 /* Forms */
 .heading, .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
@@ -280,7 +296,7 @@ html:has(.per-row) { overflow-anchor: none; }
 
 /* When pointed at you see the whole photo, not cropped. */
 /* Hearts: an outline, and filled when on. */
-.heart { position: absolute; z-index: 1; top: 0.5rem; right: 0.5rem; display: grid; place-items: center; width: 1.875rem; height: 1.875rem; padding: 0; color: var(--second); background: var(--surface); border: 0; border-radius: 50%; corner-shape: round; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); cursor: pointer; transition: opacity 0.15s; }
+.heart { position: absolute; z-index: 1; top: 0.5rem; right: 0.5rem; display: grid; place-items: center; width: 1.875rem; height: 1.875rem; padding: 0; color: var(--second); background: var(--surface); border: 0; border-radius: 50%; corner-shape: round; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); cursor: pointer; }
 .heart svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .heart[aria-pressed="true"] svg { fill: currentColor; }
 @media (hover: hover) {
@@ -288,7 +304,7 @@ html:has(.per-row) { overflow-anchor: none; }
     .photos li:hover .heart, .photos .thumb:focus + .heart { opacity: 1 !important; }
 }
 /* The border around the photo you are on, with the mouse or the arrow keys. */
-.thumb img { outline: 3px solid transparent; outline-offset: 2px; transition: outline-color 0.15s; }
+.thumb img { outline: 3px solid transparent; outline-offset: 2px; transition: outline-color 0.15s, opacity 0.15s; }
 .thumb:focus { outline: none; }
 .thumb:focus img { outline-color: var(--accent); }
 @media (hover: hover) {

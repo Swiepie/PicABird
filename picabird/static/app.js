@@ -432,6 +432,7 @@ async function toggleHeart(button) {
     const key = button.dataset.heart;
     const on = button.getAttribute("aria-pressed") !== "true";
     showHeart(key, on);
+    if (on && !calm.matches) button.firstElementChild.animate({ scale: [1, 1.35, 1] }, { duration: 200, easing: "ease-out" });
     try {
         const response = await fetch(document.body.dataset.heartUrl + key, { method: "POST", body: new URLSearchParams({ on: on ? "1" : "0" }) });
         if (!response.ok) throw new Error(response.status);
@@ -501,10 +502,74 @@ function neighbour(photo, key) {
     return best;
 }
 
-// The page you chose lights up in the menu at once, also when it takes a moment to appear.
-document.querySelector(".sidebar").addEventListener("click", (event) => {
-    const chosen = event.target.closest("nav a");
+// What you choose in the menu or in a row of choices lights up at once, also when the page takes a moment. The colour
+// behind it slides along, and carries on from there if the next page comes sooner.
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const MARKED = '[aria-current="page"], [aria-pressed="true"]';
+const choiceGroups = () => [...document.querySelectorAll(".sidebar, .segments")];
+let gliding = null;
+
+/** Where the colour behind this choice is now, measured in its group. */
+function placeOfMark(option) {
+    const { left, top, right, bottom } = getComputedStyle(option, "::before");
+    return {
+        left: option.offsetLeft + parseFloat(left), top: option.offsetTop + parseFloat(top),
+        right: option.offsetLeft + option.offsetWidth - parseFloat(right), bottom: option.offsetTop + option.offsetHeight - parseFloat(bottom),
+    };
+}
+
+function glide(option, from) {
+    if (calm.matches) return;
+    const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = option;
+    const inset = [from.top - top, left + width - from.right, top + height - from.bottom, from.left - left].map((side) => `${side}px`).join(" ");
+    const timing = { duration: 160, easing: "ease-out" };
+    gliding = { option, animation: option.animate({ inset: [inset, "0px"] }, { ...timing, pseudoElement: "::before" }) };
+    // The text only takes its new colour once there is something behind it.
+    option.animate({ color: [getComputedStyle(option.parentElement).color, getComputedStyle(option).color] }, timing);
+}
+
+/** Marks this choice instead of the previous one. */
+function pick(option) {
+    const old = option.closest(".sidebar, .segments").querySelector(MARKED);
+    if (old === option) return;
+    const from = old && placeOfMark(old);
+    if (option.matches("a")) {
+        old?.removeAttribute("aria-current");
+        option.setAttribute("aria-current", "page");
+        // If the browser keeps this page for "back", it must show its own place again.
+        addEventListener("pagehide", () => {
+            option.removeAttribute("aria-current");
+            old?.setAttribute("aria-current", "page");
+        }, { once: true });
+    } else {
+        old?.setAttribute("aria-pressed", "false");
+        option.setAttribute("aria-pressed", "true");
+    }
+    if (from) glide(option, from);
+}
+
+// Before the one in pick(), because that one puts the mark back.
+addEventListener("pagehide", () => {
+    if (gliding?.animation.playState !== "running") return;
+    const group = choiceGroups().indexOf(gliding.option.closest(".sidebar, .segments"));
+    sessionStorage.setItem("gliding", JSON.stringify({ group, from: placeOfMark(gliding.option) }));
+});
+const halfway = JSON.parse(sessionStorage.getItem("gliding"));
+sessionStorage.removeItem("gliding");
+const arriving = halfway && choiceGroups()[halfway.group];
+if (!calm.matches && arriving?.querySelector(MARKED)) {
+    glide(arriving.querySelector(MARKED), halfway.from);
+    if (arriving.matches(".segments")) {
+        arriving.style.viewTransitionName = "choice";
+        gliding.animation.onfinish = () => (arriving.style.viewTransitionName = "");
+    }
+}
+
+document.addEventListener("click", (event) => {
+    const chosen = event.target.closest?.(".sidebar nav a, .segments a");
     if (!chosen || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    document.querySelector('.sidebar [aria-current="page"]')?.removeAttribute("aria-current");
-    chosen.setAttribute("aria-current", "page");
+    pick(chosen);
+});
+document.addEventListener("submit", (event) => {
+    if (event.target.matches(".segments") && event.submitter && !event.defaultPrevented) pick(event.submitter);
 });
