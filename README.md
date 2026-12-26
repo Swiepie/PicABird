@@ -100,7 +100,7 @@ Drop in a photo and draw a box around the bird. Recognition only looks at that p
 ### Species, Photos and Hearts
 
 Click a photo to see it large, and click again for actual size. Zoom by pinching on a trackpad, and drag to move around. The
-arrow keys go from photo to photo.
+arrow keys go from photo to photo. The details (`I`) also show the camera, the lens and the settings, if they are in the file.
 
 - **Species** can be sorted by name, last seen, most seen, most photos or family, and can show only the birds without a good
   photo, without any photo, or with a heart. The app remembers your choice.
@@ -304,6 +304,8 @@ picabird/
   export_photos.py copying photos to a folder
   scan.py          reading in photo folders
   formats.py       the kinds of photo files, and reading them
+  exif.py          what the camera wrote in a photo file
+  camera.py        the camera, lens and settings of a photo
   images.py        small image and colours of a photo
   looks.py         styles, your own colours and text size
   weights.py       what weighs heavily in a suggestion

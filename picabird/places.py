@@ -1,17 +1,11 @@
 """Where a photo was taken, if the camera or phone stored that in the file. For the map."""
-import io
 import os
 import sqlite3
-import warnings
 from pathlib import Path
 
-from PIL import Image
-from PIL.TiffImagePlugin import ImageFileDirectory_v2
-
-from . import formats
+from . import exif
 from .db import set_setting, setting
 
-GPS = 0x8825
 SETTING = "photo_places"
 # We look for a place once per file, and again if you edited the photo.
 WAITING = "missing = 0 AND trashed IS NULL AND place_sha IS NOT sha"
@@ -59,57 +53,9 @@ def read_one(db: sqlite3.Connection, photo: sqlite3.Row) -> bool:
 def place_of(path: str | Path) -> tuple[float, float] | None:
     """Latitude and longitude. Only reads the data in the file, not the photo itself."""
     try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")  # damaged data is simply a photo without a place
-            if formats.is_raw(path):
-                return _decimal(_raw_tags(path))
-            with Image.open(path, formats=formats.CONTENTS) as image:
-                return _decimal(image.getexif().get_ifd(GPS))
+        return _decimal(*exif.read(path, exif.GPS))
     except Exception:  # every library has its own errors, and a photo without a place is fine too
         return None
-
-
-def _raw_tags(path) -> dict:
-    with open(path, "rb") as file:
-        start = file.read(12)
-        # Most RAW files are built like a TIFF. Olympus and Panasonic only have their own first letters.
-        if start[:2] in (b"II", b"MM") and start[6:10] != b"HEAP":
-            main = _tags(file, 0)
-            return _tags(file, 0, main[GPS]) if GPS in main else {}
-        if start[4:12] == b"ftypcrx ":  # Canon CR3: the place is in a small TIFF of its own
-            file.seek(0)
-            at = file.read(1 << 20).find(b"CMT4")
-            return _tags(file, at + 4) if at >= 0 else {}
-    # Otherwise, for example with Fujifilm, it is in the photo inside.
-    with open(path, "rb") as file, formats.rawpy.imread(file) as raw:
-        with Image.open(io.BytesIO(raw.extract_thumb().data), formats=["JPEG"]) as image:
-            return image.getexif().get_ifd(GPS)
-
-
-def _tags(file, base: int, at: int | None = None) -> ImageFileDirectory_v2:
-    """One list of properties from a TIFF that starts at `base`; without `at` the first."""
-    file.seek(base)
-    head = file.read(8)
-    tags = ImageFileDirectory_v2((b"II*\0" if head[:2] == b"II" else b"MM\0*") + head[4:])
-    block = _From(file, base)
-    block.seek(tags.next if at is None else at)
-    tags.load(block)
-    return tags
-
-
-class _From:
-    """A file as if it starts further on."""
-    def __init__(self, file, base: int):
-        self.file, self.base = file, base
-
-    def seek(self, place: int, whence: int = os.SEEK_SET) -> int:
-        return self.file.seek(place + (self.base if whence == os.SEEK_SET else 0), whence) - self.base
-
-    def tell(self) -> int:
-        return self.file.tell() - self.base
-
-    def read(self, count: int = -1) -> bytes:
-        return self.file.read(count)
 
 
 def _decimal(tags) -> tuple[float, float] | None:

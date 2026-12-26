@@ -12,6 +12,12 @@
     {% if own %}<dt>{{ tr("Size") }}</dt><dd>{{ photo.width }} × {{ photo.height }}</dd>{% endif %}
     {% if own and photo.notes %}<dt>{{ tr("Notes") }}</dt><dd>{{ photo.notes }}</dd>{% endif %}
 </dl>
+{% if camera and (camera.names or camera.settings) %}
+<div class="camera">
+    {% for name in camera.names %}<p>{{ name }}</p>{% endfor %}
+    {% if camera.settings %}<ul>{% for value in camera.settings %}<li>{{ value }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% endif %}
 <div class="buttons">
     {% if own %}<a class="button" href="{{ url_for('photos.detail', photo_id=photo.id) }}">{{ tr("Compare and edit") }}</a>{% endif %}
     {% if species %}<a class="button plain" href="{{ url_for('species.detail', species_id=species.id) }}">{{ tr("View this species") }}</a>{% endif %}
