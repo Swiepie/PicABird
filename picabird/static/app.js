@@ -40,6 +40,13 @@ if (filter) {
     if (speciesOrder.value) sortSpecies();
 }
 
+// A list drawn by controls.css is only as wide as what is chosen in it. This makes it as wide as its longest choice, so nothing beside it moves.
+for (const select of CSS.supports("appearance", "base-select") ? document.querySelectorAll("select") : []) {
+    select.style.appearance = "none";
+    select.style.minWidth = `${select.offsetWidth / parseFloat(getComputedStyle(select).fontSize)}em`;
+    select.style.appearance = "";
+}
+
 // Enter in the field chooses the typed bird, not the first button (the top suggestion).
 document.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || !event.target.matches?.('input[name="species"]')) return;
