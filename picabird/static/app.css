@@ -60,6 +60,13 @@ section.surface > :last-child { margin-bottom: 0; }
 /* The series the keys apply to now. */
 .group { scroll-margin-top: 1rem; }
 .group.active { outline: 3px solid var(--second); }
+/* For the movements in Review: see smoothly() in crop.js and fadeOut() in review.js, which also decide where the page scrolls to. */
+.group { isolation: isolate; }
+.group.leaving { position: fixed; z-index: 10; margin: 0; pointer-events: none; }
+#groups { overflow-anchor: none; }
+@media (prefers-reduced-motion: no-preference) {
+    .group { transition: opacity 0.15s; }
+}
 .star { color: var(--second); font-weight: 600; }
 .photos.big.even li:first-child { grid-column: auto; }
 .photos.big.even li img { height: auto; max-height: 70vh; aspect-ratio: auto; object-fit: contain; }
