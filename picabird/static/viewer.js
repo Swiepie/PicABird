@@ -132,6 +132,83 @@ function setupDecide(url, items, show, current) {
     };
 }
 
+/** Shows one photo after another without a photo ever appearing at the size of the previous one: `place(image)` only
+ *  gets images that are loaded and decoded, first the small one if the large one takes a while. `place(null)` when even
+ *  that takes long, `fail()` when the photo does not load. */
+function photoShower(place, fail) {
+    const kept = new Map(); // address → { image, loaded }, only for this photo and its neighbours
+    let turn = 0;
+    let placed = null;
+    const get = (url) => {
+        if (!kept.has(url)) {
+            // "sync": the browser may not show an empty frame first while it is still decoding.
+            const image = make("img", { draggable: false, decoding: "sync", alt: "" });
+            const loaded = new Promise((resolve, reject) => {
+                image.addEventListener("load", resolve, { once: true });
+                image.addEventListener("error", reject, { once: true });
+            });
+            loaded.catch(() => kept.get(url)?.image === image && kept.delete(url)); // next time try again
+            kept.set(url, { image, loaded });
+            image.src = url;
+        }
+        return kept.get(url);
+    };
+    const decoded = async ({ image, loaded }) => {
+        await loaded;
+        await image.decode().catch(() => {}); // it did load, so it can be shown
+    };
+    const put = (image) => {
+        placed = image;
+        place(image);
+    };
+    return {
+        /** `near`: the photos you will probably see next, as { small, large }. They load after this one. */
+        show({ small, large }, near = []) {
+            const mine = ++turn;
+            const wanted = new Set([small, large, ...near.flatMap((item) => [item.small, item.large])]);
+            for (const [url, { image }] of kept) {
+                if (wanted.has(url)) continue;
+                kept.delete(url);
+                // Do not keep loading what you have already passed.
+                if (image !== placed && !image.complete) image.removeAttribute("src");
+            }
+            for (const item of near) if (item.small) get(item.small);
+            const big = get(large);
+            if (placed === big.image) put(placed);
+            let shown = placed === big.image; // something of this photo is there
+            let done = false;
+            const current = () => mine === turn && !done;
+            if (small && !shown) {
+                const little = get(small);
+                // A large photo that is ready only needs a moment; then the small one would just be a flash.
+                const wait = big.image.complete ? 80 : 0;
+                Promise.all([decoded(little), new Promise((resolve) => setTimeout(resolve, wait))]).then(() => {
+                    if (!current()) return;
+                    shown = true;
+                    put(little.image);
+                }, () => {});
+            }
+            // The previous photo may not stay below the name of this one.
+            setTimeout(() => current() && !shown && put(null), 200);
+            decoded(big).then(() => {
+                if (!current()) return;
+                done = true;
+                if (placed !== big.image) put(big.image);
+            }, () => {
+                if (!current()) return;
+                done = true;
+                fail();
+            }).then(() => {
+                if (mine === turn) for (const item of near) decoded(get(item.large)).catch(() => {});
+            });
+        },
+        /** Nothing that is still loading may appear any more. */
+        stop() {
+            turn++;
+        },
+    };
+}
+
 /** items: { small, large, caption, page, pageLabel, heart, hearted, good }; good is "1", "0" or nothing. Also used by frontend/ts/components/photo.ts. */
 function openViewer(items, start, onClose, decideUrl) {
     let index = start;
@@ -143,11 +220,21 @@ function openViewer(items, start, onClose, decideUrl) {
         return element;
     };
 
-    const image = make("img");
+    // The image in it changes, so the mouse and the size belong to `photo`.
+    let image = make("img");
+    const photo = make("div", { className: "photo" }, image);
     const failed = make("p", { hidden: true }, tr("This photo could not be loaded."));
-    const stage = make("div", { className: "stage" }, image, failed);
-    image.addEventListener("error", () => {
-        image.hidden = true;
+    const stage = make("div", { className: "stage" }, photo, failed);
+    let fresh = true; // of the photo you chose there is nothing yet
+    const shower = photoShower((ready) => {
+        image = ready ?? make("img");
+        if (ready) image.alt = items[index].caption;
+        if (fresh) zoom = 1;
+        fresh = !ready;
+        photo.replaceChildren(image);
+        layout();
+    }, () => {
+        photo.hidden = true;
         failed.hidden = false;
     });
     const name = make("strong");
@@ -176,13 +263,11 @@ function openViewer(items, start, onClose, decideUrl) {
         stage.dataset.revealLabel = items[index].revealLabel ?? "";
         failed.hidden = true;
         failed.textContent = tr("This photo could not be loaded.");
-        image.hidden = false;
-        zoom = 1;
-        // The small image first, so you are not looking at nothing while the large one loads.
-        image.src = small ?? large;
-        image.src = large;
-        image.alt = caption;
-        layout();
+        photo.hidden = false;
+        fresh = true;
+        // The next ones are then ready.
+        const near = (decide ? [1, 2] : [1, -1]).map((by) => items[(index + by + items.length) % items.length]);
+        shower.show({ small, large }, near);
         const [first, ...rest] = named(caption, bird).split(" · ");
         name.textContent = first;
         about.textContent = [...rest, items.length > 1 ? tr("{number} of {total}", { number: index + 1, total: items.length }) : ""].filter(Boolean).join(" · ");
@@ -195,11 +280,10 @@ function openViewer(items, start, onClose, decideUrl) {
         showStrip();
         void showInfo();
         decide?.mark();
-        // The next one is then ready.
-        if (decide) ahead = items.slice(index + 1, index + 3).map((item) => make("img", { src: item.large }));
     };
     const showEnd = () => {
-        image.hidden = true;
+        shower.stop();
+        photo.hidden = true;
         failed.hidden = false;
         failed.textContent = decide.summary();
         stage.dataset.reveal = "";
@@ -211,7 +295,6 @@ function openViewer(items, start, onClose, decideUrl) {
     /** Previous or next. At the end you first go back to the last photo. */
     const step = (by) => show(ended ? index : (index + by + items.length) % items.length);
     const decide = decideUrl && setupDecide(decideUrl, items, show, () => (ended ? null : index));
-    let ahead = []; // finish first, only then clean up
 
     /** The photos before and after, with this one in the middle. */
     const showStrip = () => {
@@ -345,22 +428,21 @@ function openViewer(items, start, onClose, decideUrl) {
     const fit = () => fitted() / image.naturalWidth;
     const layout = () => {
         stage.classList.toggle("zoomed", zoom > 1);
-        if (image.naturalWidth) image.style.width = `${fitted() * zoom}px`;
+        if (image.naturalWidth) photo.style.width = `${fitted() * zoom}px`;
     };
     /** The width that just fits. Scrollbars do not count, otherwise the photo jumps. */
     const fitted = () => Math.min(stage.offsetWidth, (stage.offsetHeight * image.naturalWidth) / image.naturalHeight);
-    image.addEventListener("load", layout);
     const resized = new ResizeObserver(layout);
     resized.observe(stage);
     const zoomTo = (wanted, { clientX, clientY }) => {
-        if (image.hidden || !image.naturalWidth) return;
-        const box = image.getBoundingClientRect();
+        if (photo.hidden || !image.naturalWidth) return;
+        const box = photo.getBoundingClientRect();
         const inside = (value) => Math.min(1, Math.max(0, value));
         const x = inside((clientX - box.left) / box.width);
         const y = inside((clientY - box.top) / box.height);
         zoom = Math.min(Math.max(1, wanted), Math.max(5, 2 / fit()));
         layout();
-        const now = image.getBoundingClientRect();
+        const now = photo.getBoundingClientRect();
         stage.scrollBy(now.left + x * now.width - clientX, now.top + y * now.height - clientY);
     };
     // Zoomed in you move freely in every direction; a Mac keeps ordinary scrolling on one axis.
@@ -376,14 +458,13 @@ function openViewer(items, start, onClose, decideUrl) {
     };
     let grip = null;
     let dragged = false;
-    image.draggable = false;
-    image.addEventListener("pointerdown", (event) => {
+    photo.addEventListener("pointerdown", (event) => {
         dragged = false;
         if (zoom === 1 || event.pointerType !== "mouse" || event.button !== 0) return;
         grip = { x: event.clientX, y: event.clientY };
-        image.setPointerCapture(event.pointerId);
+        photo.setPointerCapture(event.pointerId);
     });
-    image.addEventListener("pointermove", ({ clientX, clientY }) => {
+    photo.addEventListener("pointermove", ({ clientX, clientY }) => {
         if (!grip) return;
         // A click where the mouse trembles a little stays a click.
         if (!dragged && Math.hypot(clientX - grip.x, clientY - grip.y) < 4) return;
@@ -392,12 +473,12 @@ function openViewer(items, start, onClose, decideUrl) {
         pan(grip.x - clientX, grip.y - clientY);
         grip = { x: clientX, y: clientY };
     });
-    image.addEventListener("lostpointercapture", () => {
+    photo.addEventListener("lostpointercapture", () => {
         grip = null;
         stage.classList.remove("dragging");
     });
     // A click switches between fitting and actual size, and at least double.
-    image.addEventListener("click", (event) => dragged || zoomTo(zoom > 1 ? 1 : Math.max(2, 1 / fit()), event));
+    photo.addEventListener("click", (event) => dragged || zoomTo(zoom > 1 ? 1 : Math.max(2, 1 / fit()), event));
     // Pinching on a trackpad: Windows sends that as scrolling with Ctrl, a Mac as a gesture.
     stage.addEventListener("wheel", (event) => {
         if (!event.ctrlKey && zoom === 1) return;
@@ -468,6 +549,7 @@ function openViewer(items, start, onClose, decideUrl) {
     });
     dialog.addEventListener("close", async () => {
         dialog.remove();
+        shower.stop();
         resized.disconnect();
         clearTimeout(sleep);
         document.removeEventListener("heart", remember);

@@ -21,7 +21,8 @@ html:has(.viewer[open]) { overflow: hidden; scrollbar-gutter: auto; }
 .viewer .actions { display: flex; gap: 0.5rem; justify-content: end; }
 
 .viewer .stage { grid-area: stage; display: grid; margin: 0 4rem; overflow: hidden; }
-.viewer .stage img { max-width: none; height: auto; margin: auto; border-radius: var(--radius-l); cursor: zoom-in; }
+.viewer .stage .photo { margin: auto; }
+.viewer .stage img { display: block; width: 100%; max-width: none; height: auto; border-radius: var(--radius-l); cursor: zoom-in; }
 .viewer .stage.zoomed { overflow: auto; overscroll-behavior: none; }
 .viewer .stage.zoomed img { border-radius: 0; cursor: grab; }
 .viewer .stage.dragging img { cursor: grabbing; }
