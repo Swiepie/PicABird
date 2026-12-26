@@ -42,7 +42,8 @@ def build(db: sqlite3.Connection, data: Path):
 
     content = {
         "version": VERSION,
-        "species": rows("SELECT key, name, family, notes, source FROM species"),
+        "species": rows("SELECT s.key, s.name, s.family, s.notes, s.source, p.sha AS main_photo, s.main_online "
+                        "FROM species s LEFT JOIN photos p ON p.id = s.main_photo AND p.trashed IS NULL"),
         "sightings": rows("SELECT g.id, g.ext_id, s.key AS species, g.day, g.time, g.count, g.place, g.lat, g.lng, "
                           "g.notes, g.link FROM sightings g JOIN species s ON s.id = g.species_id"),
         "online": rows("SELECT id, sighting_id, link, hash, look, heart, removed FROM online_photos"),
@@ -97,6 +98,7 @@ def load(db: sqlite3.Connection, data: Path, stream) -> int:
             sightings = _load_sightings(db, content["sightings"], species)
             _load_online(db, content["online"], sightings)
             _load_photos(db, content["photos"], species, sightings)
+            _load_main(db, content["species"])
             _load_colours(db, content.get("colours", []))
             db.commit()
             _load_files(db, data, archive)
@@ -182,6 +184,16 @@ def _load_photos(db, rows, species, sightings) -> None:
                    "online_id=excluded.online_id, status=excluded.status, good=excluded.good, "
                    "heart=excluded.heart, "
                    "notes=CASE excluded.notes WHEN '' THEN notes ELSE excluded.notes END", row)
+
+
+def _load_main(db, rows) -> None:
+    """The main photos you chose; where the zip has none, the one from here stays."""
+    for row in rows:
+        photo = db.execute("SELECT id FROM photos WHERE sha = ?", [row.get("main_photo")]).fetchone()
+        online = db.execute("SELECT id FROM online_photos WHERE id = ?", [row.get("main_online")]).fetchone()
+        if photo or online:
+            db.execute("UPDATE species SET main_photo = ?, main_online = ? WHERE key = ?",
+                       [photo and photo["id"], online and online["id"], row["key"]])
 
 
 def _load_colours(db, rows) -> None:

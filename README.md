@@ -108,6 +108,8 @@ arrow keys go from photo to photo. The details (`I`) also show the camera, the l
   photo, without any photo, or with a heart. The app remembers your choice.
 - **Hearts** are your favourites: click the heart in the corner of a photo. You see them together in **Hearts**.
 - **Good photos** come first for each bird: click the star in the large photo.
+- **Main photo** is the one you see in **Species**. Open a bird, point at a good photo and click **Main photo**, or do it in the
+  large photo. Until you choose one, it is your newest good photo.
 - **Select** lets you move several photos to another bird, compare, export or delete them at once. You can also draw a box over
   the photos with the mouse. Shift chooses a range, and Ctrl+A (Cmd+A on a Mac) everything.
 - The slider sets how many photos are in a row. Pinching on a trackpad, or Ctrl with the mouse wheel, does the same.

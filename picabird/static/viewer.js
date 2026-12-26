@@ -9,7 +9,7 @@ function openThumb(thumb) {
     const gallery = thumb.closest("[data-gallery]") ?? document.body;
     const all = [...gallery.querySelectorAll("[data-large]")].filter((item) => !item.closest("[hidden]"));
     const decideUrl = gallery.dataset.decideUrl;
-    const items = all.map((item) => ({ ...item.dataset, box: decideUrl ? null : boxOf(item), photo: item.closest("li")?.querySelector(".select")?.value, small: item.querySelector("img")?.src, ...heartOf(item) }));
+    const items = all.map((item) => ({ ...item.dataset, box: decideUrl ? null : boxOf(item), photo: item.closest("li")?.querySelector(".select")?.value, small: item.querySelector("img")?.src, ...heartOf(item), ...mainOf(item) }));
     openViewer(items, all.indexOf(thumb), (index) => all[index].focus(), decideUrl);
 }
 
@@ -20,6 +20,12 @@ document.querySelector("[data-one-by-one]")?.addEventListener("click", () => ope
 function heartOf(thumb) {
     const button = thumb.parentElement.querySelector(":scope > .heart");
     return button ? { heart: button.dataset.heart, hearted: button.getAttribute("aria-pressed") === "true" } : {};
+}
+
+/** The button for the main photo, on the page of a species. */
+function mainOf(thumb) {
+    const button = thumb.parentElement.querySelector(":scope > [data-main]");
+    return button ? { main: button.dataset.main, isMain: button.getAttribute("aria-pressed") === "true" } : {};
 }
 
 /** The tick of a photo, on a page where you choose photos. */
@@ -209,7 +215,7 @@ function photoShower(place, fail) {
     };
 }
 
-/** items: { small, large, caption, page, pageLabel, heart, hearted, good }; good is "1", "0" or nothing. Also used by frontend/ts/components/photo.ts. */
+/** items: { small, large, caption, page, pageLabel, heart, hearted, good, main, isMain }; good is "1", "0" or nothing. Also used by frontend/ts/components/photo.ts. */
 function openViewer(items, start, onClose, decideUrl) {
     let index = start;
     let ended = false; // every photo of the trip has a choice
@@ -247,6 +253,7 @@ function openViewer(items, start, onClose, decideUrl) {
         const { good } = items[index];
         star.hidden = good === undefined;
         star.setAttribute("aria-pressed", String(good === "1"));
+        showMainPhoto();
     };
     const show = (next) => {
         ended = next < 0 && Boolean(decide);
@@ -350,6 +357,20 @@ function openViewer(items, start, onClose, decideUrl) {
         showGood();
     };
     document.addEventListener("good", rememberGood);
+
+    // On the page of a species. A photo that is not a good one yet first needs a star.
+    const mainPhoto = make("button", { type: "button", className: "wide", title: tr("The photo you see in Species") }, tr("Main photo"));
+    const showMainPhoto = () => {
+        const { main, isMain, good } = items[index];
+        mainPhoto.hidden = !main || good === "0";
+        mainPhoto.setAttribute("aria-pressed", String(Boolean(isMain)));
+    };
+    mainPhoto.addEventListener("click", () => void setMain(items[index].main));
+    const rememberMain = ({ detail }) => {
+        for (const item of items) item.isMain = Boolean(item.main) && item.main === detail.key;
+        showMainPhoto();
+    };
+    document.addEventListener("main", rememberMain);
 
     // Where you choose photos, you can do so here too.
     const pick = make("button", { type: "button", className: "wide", title: tr("Space bar") }, tr("Select"));
@@ -504,7 +525,7 @@ function openViewer(items, start, onClose, decideUrl) {
     const top = make("header", {},
         button("back", tr("Back"), "left", () => dialog.close()),
         previous, make("div", { className: "title" }, name, about),
-        make("div", { className: "actions" }, pick, star, heart, info, full, another, link), next);
+        make("div", { className: "actions" }, pick, mainPhoto, star, heart, info, full, another, link), next);
     const frame = make("div", { className: "frame" }, top, stage, strip, panel);
     if (decide) {
         strip.after(decide.bar);
@@ -557,6 +578,7 @@ function openViewer(items, start, onClose, decideUrl) {
         clearTimeout(sleep);
         document.removeEventListener("heart", remember);
         document.removeEventListener("good", rememberGood);
+        document.removeEventListener("main", rememberMain);
         document.removeEventListener("fullscreenchange", left);
         if (moved) return birdChosen(moved);
         // The page of a species shows the good photos separately.

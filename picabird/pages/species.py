@@ -5,6 +5,7 @@ from datetime import date
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from .. import exports, history
+from ..db import COVER
 from ..language import tr
 from ..web import assign, find_species, one, plural, save_and_tidy, split_place, store_upload
 
@@ -26,10 +27,8 @@ def index():
         "EXISTS (SELECT 1 FROM kept p WHERE p.species_id = s.id AND p.good) AS good, "
         "EXISTS (SELECT 1 FROM kept p WHERE p.species_id = s.id AND p.heart) "
         f"OR EXISTS (SELECT 1 {online} AND o.heart) AS heart, "
-        "(SELECT p.id FROM kept p WHERE p.species_id = s.id ORDER BY p.missing, p.good DESC, p.taken DESC LIMIT 1) "
-        "AS cover, "
-        f"(SELECT COUNT(*) {online}) AS online, (SELECT MAX(o.id) {online} AND o.hash IS NOT NULL) "
-        "AS online_cover FROM species s ORDER BY photos + online = 0, s.name COLLATE NOCASE").fetchall()
+        f"{COVER} AS cover, (SELECT COUNT(*) {online}) AS online "
+        "FROM species s ORDER BY photos + online = 0, s.name COLLATE NOCASE").fetchall()
     return render_template("species.html", species=rows)
 
 
@@ -61,7 +60,8 @@ def detail(species_id):
     only_online = g.db.execute(
         "SELECT o.id, o.link, o.hash, o.heart, s.day FROM only_online o JOIN sightings s ON s.id = o.sighting_id "
         "WHERE s.species_id = ? ORDER BY s.day DESC", [species_id]).fetchall()
-    return render_template("one_species.html", species=species, good=[p for p in photos if p["good"]],
+    main = g.db.execute(f"SELECT {COVER} FROM species s WHERE s.id = ?", [species_id]).fetchone()[0]
+    return render_template("one_species.html", species=species, main=main, good=[p for p in photos if p["good"]],
                            other=[p for p in photos if not p["good"]], sightings=sightings,
                            only_online=only_online, areas=_top_areas(sightings), today=date.today().isoformat())
 

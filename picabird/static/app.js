@@ -477,6 +477,29 @@ document.addEventListener("keydown", (event) => {
     toggleHeart(button);
 });
 
+// The main photo of a species, on its page and in the large view: always exactly one.
+function showMain(key) {
+    for (const button of document.querySelectorAll("[data-main]")) button.setAttribute("aria-pressed", String(button.dataset.main === key));
+    document.dispatchEvent(new CustomEvent("main", { detail: { key } }));
+}
+
+async function setMain(key) {
+    const before = document.querySelector('[data-main][aria-pressed="true"]')?.dataset.main;
+    showMain(key);
+    try {
+        const response = await fetch(document.body.dataset.mainUrl + key, { method: "POST" });
+        if (!response.ok) throw new Error(response.status);
+    } catch {
+        showMain(before);
+        toast([["error", tr("The main photo could not be saved.")]]);
+    }
+}
+
+document.addEventListener("click", (event) => {
+    const button = event.target.closest?.("[data-main]");
+    if (button) setMain(button.dataset.main);
+});
+
 // With the arrow keys from photo to photo; Enter opens them.
 document.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || busyTyping(event)) return;

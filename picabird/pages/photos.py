@@ -183,6 +183,22 @@ def good(photo_id):
     return jsonify(on=on)
 
 
+@bp.post("/main/<any(p, o):kind><int:number>")
+def main(kind, number):
+    """The main photo of its species: the one you see in Species. Only a good photo or an online one."""
+    if kind == "p":
+        found = g.db.execute("SELECT species_id FROM kept WHERE id = ? AND good", [number]).fetchone()
+    else:
+        found = g.db.execute("SELECT g.species_id FROM only_online o JOIN sightings g ON g.id = o.sighting_id "
+                             "WHERE o.id = ? AND o.hash IS NOT NULL", [number]).fetchone()
+    if not found or found["species_id"] is None:
+        abort(400)
+    g.db.execute("UPDATE species SET main_photo = ?, main_online = ? WHERE id = ?",
+                 [number if kind == "p" else None, number if kind == "o" else None, found["species_id"]])
+    g.db.commit()
+    return "", 204
+
+
 @bp.get("/photo/<any(p, o):kind><int:number>/details")
 def info(kind, number):
     """The panel next to the large photo: what we know about the photo."""
