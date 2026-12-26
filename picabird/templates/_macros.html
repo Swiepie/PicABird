@@ -5,6 +5,11 @@
 <button type="button" class="heart" data-heart="{{ key }}" aria-pressed="{{ 'true' if on else 'false' }}" aria-label="{{ tr("Heart") }}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5 4.2 12.7a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z"/></svg></button>
 {% endmacro %}
 
+{# On the page of a species: makes this the main photo. `off` for a photo that is not a good one (yet). #}
+{% macro main_button(key, main, off=false) %}
+<button type="button" class="main-photo" data-main="{{ key }}" aria-pressed="{{ 'true' if key == main and not off else 'false' }}" title="{{ tr("The photo you see in Species") }}"{% if off %} hidden{% endif %}>{{ tr("Main photo") }}</button>
+{% endmacro %}
+
 {# A photo that opens large on a click. #}
 {% macro thumb(photo, caption, sharp=false) %}
 <button type="button" class="thumb" data-large="{{ url_for('photos.image', photo_id=photo.id, large=1) }}" data-caption="{{ caption }}" data-page="{{ url_for('photos.detail', photo_id=photo.id) }}"{% if photo.species_id %} data-good="{{ photo.good }}"{% endif %} aria-label="{{ tr("Enlarge photo: {name}", name=caption) }}">
@@ -21,10 +26,11 @@
 {{ heart("o" ~ o.id, o.heart) }}
 {% endmacro %}
 
-{% macro gallery(photos, name="", select=false) %}
+{% macro gallery(photos, name="", select=false, main=none) %}
 <ul class="photos" data-gallery>
     {% for photo in photos %}
     <li>{% if select %}<input type="checkbox" class="select" name="photo" value="{{ photo.id }}" form="together" autocomplete="off" aria-label="{{ tr("Select") }}">{% endif %}{{ thumb(photo, (name ~ " · " if name else "") ~ moment(photo)) }}
+        {% if main %}{{ main_button("p" ~ photo.id, main, not photo.good) }}{% endif %}
         <span class="muted">{{ moment(photo) }}{% if photo.missing %} · {{ tr("file not found") }}{% endif %}</span></li>
     {% endfor %}
 </ul>

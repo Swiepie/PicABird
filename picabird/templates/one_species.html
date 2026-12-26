@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import gallery, online_thumb %}
+{% from "_macros.html" import gallery, main_button, online_thumb %}
 {% block title %}{{ species.name }}{% endblock %}
 {% block content %}
 <div class="heading of-species">
@@ -20,13 +20,13 @@
 
 <section data-sorted-by-good>
     <h2>{{ tr("Good photos") }} <span class="muted">{{ good|length }}</span></h2>
-    {% if good %}{{ gallery(good, species.name, select=true) }}
+    {% if good %}{{ gallery(good, species.name, select=true, main=main) }}
     {% else %}<p class="muted">{{ tr("None yet.") }}</p>{% endif %}
 </section>
 {% if other %}
 <section>
     <h2>{{ tr("Other photos") }} <span class="muted">{{ other|length }}</span></h2>
-    {{ gallery(other, species.name, select=true) }}
+    {{ gallery(other, species.name, select=true, main=main) }}
 </section>
 {% endif %}
 {% if only_online %}
@@ -36,6 +36,7 @@
         {% for o in only_online %}
         <li><input type="checkbox" class="select" name="online" value="{{ o.id }}" form="together" autocomplete="off" aria-label="{{ tr("Select") }}">
             {{ online_thumb(o, species.name ~ " · " ~ o.day|day) }}
+            {% if o.hash %}{{ main_button("o" ~ o.id, main) }}{% endif %}
             <span class="muted">{{ o.day|day }}</span>
         </li>
         {% endfor %}

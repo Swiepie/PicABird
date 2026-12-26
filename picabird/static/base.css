@@ -302,6 +302,17 @@ html:has(.per-row) { overflow-anchor: none; }
     .photos .heart[aria-pressed="false"]:not(:focus-visible) { opacity: 0; }
     .photos li:hover .heart, .photos .thumb:focus + .heart { opacity: 1 !important; }
 }
+/* The main photo of a species, in the other corner. The rest offer it when you point at them. */
+.main-photo { position: absolute; z-index: 1; top: 0.5rem; left: 0.5rem; min-height: 1.875rem; padding: 0 0.75rem; font: inherit; font-weight: 500; color: var(--text); background: var(--surface); border: 0; border-radius: 2rem; corner-shape: round; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); cursor: pointer; }
+.main-photo[aria-pressed="true"] { color: var(--on-accent); background: var(--accent); }
+.main-photo[hidden], .selecting .main-photo { display: none; }
+@media (hover: hover) {
+    .main-photo[aria-pressed="false"]:not(:focus-visible) { opacity: 0; }
+    .photos li:hover .main-photo, .photos .thumb:focus ~ .main-photo { opacity: 1 !important; }
+}
+/* On a small photo it would end up over the heart, so there it goes below it. */
+.photos li:has(.main-photo) { container-type: inline-size; }
+@container (max-width: 10rem) { .main-photo { top: 2.625rem; min-height: 1.5rem; padding: 0 0.5rem; font-size: 0.75rem; } }
 /* The border around the photo you are on, with the mouse or the arrow keys. */
 .thumb img { outline: 3px solid transparent; outline-offset: 2px; transition: outline-color 0.15s, opacity 0.15s; }
 .thumb:focus { outline: none; }
