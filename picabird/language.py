@@ -12,11 +12,12 @@ from .db import set_setting, setting
 ENGLISH, DUTCH = "en", "nl"
 LANGUAGES = {ENGLISH: "English", DUTCH: "Nederlands"}
 current = ENGLISH
+TEXTS = Path(__file__).parent / "nl.json"
 
 
 @cache
 def _dutch() -> dict[str, str]:
-    return json.loads((Path(__file__).parent / "nl.json").read_text("utf-8"))
+    return json.loads(TEXTS.read_text("utf-8"))
 
 
 def texts() -> dict[str, str]:
