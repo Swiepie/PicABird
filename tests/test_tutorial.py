@@ -41,3 +41,9 @@ def test_what_it_points_at_exists(env):
         assert f'id="{name}"' in client.get("/data").text
     for link in re.findall(r'a\[href="([^"]+)"\]', STEPS):
         assert f'href="{link}"' in client.get("/tutorial").text
+
+
+def test_every_step_has_a_way_back_and_says_what_to_do():
+    # Only the first step has no way back, and a step without a Next button says what to do.
+    assert "if (number) button(tr(\"Previous\")" in STEPS
+    assert len(re.findall(r"^ +act: ", STEPS, re.M)) == len(re.findall(r"^ +task: ", STEPS, re.M)) == 4

@@ -4,5 +4,13 @@
 .ask.tutorial { position: fixed; z-index: 61; inset: auto; width: min(23rem, calc(100vw - 1.5rem)); max-height: calc(100vh - 1.5rem - var(--bar, 0px)); margin: 0; overflow-y: auto; outline: none; }
 .tutorial .segments { margin-top: 0.75rem; }
 .tutorial .row { align-items: center; }
-.tutorial .row .muted { margin-right: auto; font-size: calc(0.8125rem * var(--small-size)); font-variant-numeric: tabular-nums; }
+.tutorial .top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 0.5rem; font-size: calc(0.8125rem * var(--small-size)); font-variant-numeric: tabular-nums; }
+/* What you have to do yourself, in the colour of the light around it. */
+.tutorial .task { padding: 0.625rem 0.875rem; border-radius: var(--radius-s); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); font-weight: 500; }
+.tutorial .task strong { display: block; color: var(--accent); font-size: calc(0.8125rem * var(--small-size)); }
+.spotlight.act::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 3px var(--accent); animation: tutorial-ring 1.6s ease-out infinite; }
+.spotlight.again, .task.again { animation: tutorial-again 0.5s; }
+@keyframes tutorial-ring { to { inset: -14px; opacity: 0; } }
+@keyframes tutorial-again { 25%, 75% { scale: 1.06; } 50% { scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .spotlight.act::after, .spotlight.again, .task.again { animation: none; } }
 .tutorial .wrong { color: var(--danger); }
