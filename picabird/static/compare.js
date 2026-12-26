@@ -32,16 +32,15 @@ function openCompare(boxes, group, button) {
     };
 
     const makePane = (start) => {
-        const image = make("img", { draggable: false, alt: "" });
         const failed = make("p", { hidden: true }, tr("This photo could not be loaded."));
-        const stage = make("div", { className: "stage" }, image, failed);
+        const stage = make("div", { className: "stage" }, make("img"), failed);
         const about = make("span", { className: "about" });
         const keep = make("button", { type: "button", className: "wide" });
-        const pane = { index: start, x: 0.5, y: 0.5, image, stage };
+        const pane = { index: start, x: 0.5, y: 0.5, image: stage.firstChild, stage };
         const other = () => panes.find((each) => each !== pane);
         /** The photo as it would fit in the frame. */
         pane.fitted = () => {
-            const ratio = image.naturalWidth / image.naturalHeight || 1.5;
+            const ratio = pane.image.naturalWidth / pane.image.naturalHeight || 1.5;
             const width = Math.min(stage.clientWidth, stage.clientHeight * ratio);
             return { width, height: width / ratio };
         };
@@ -54,19 +53,28 @@ function openCompare(boxes, group, button) {
             };
             pane.x = inside(pane.x, width * zoom, stage.clientWidth);
             pane.y = inside(pane.y, height * zoom, stage.clientHeight);
-            Object.assign(image.style, {
+            Object.assign(pane.image.style, {
                 width: `${width * zoom}px`, height: `${height * zoom}px`,
                 left: `${stage.clientWidth / 2 - pane.x * width * zoom}px`, top: `${stage.clientHeight / 2 - pane.y * height * zoom}px`,
             });
             stage.classList.toggle("zoomed", zoom > 1);
         };
+        const shower = photoShower((ready) => {
+            const image = ready ?? make("img");
+            image.hidden = false;
+            pane.image.replaceWith(image);
+            pane.image = image;
+            pane.draw();
+        }, () => {
+            pane.image.hidden = true;
+            failed.hidden = false;
+        });
         pane.show = (index) => {
             pane.index = index;
             const { small, large, about: text, item } = items[index];
-            image.hidden = false;
+            pane.image.hidden = false;
             failed.hidden = true;
-            image.src = small ?? large;
-            image.src = large;
+            shower.show({ small, large }, items.length > 2 ? [items[pane.after(1)]] : []);
             stage.dataset.reveal = item.querySelector(".thumb")?.dataset.reveal ?? "";
             stage.dataset.revealLabel = item.querySelector(".thumb")?.dataset.revealLabel ?? "";
             const marks = [item.querySelector('.heart[aria-pressed="true"]') && tr("heart"), item.querySelector('.thumb[data-good="1"]') && tr("good photo"),
@@ -74,17 +82,19 @@ function openCompare(boxes, group, button) {
             about.textContent = [text, ...marks, items.length > 2 && tr("{number} of {total}", { number: index + 1, total: items.length })].filter(Boolean).join(" · ");
             pane.mark();
         };
+        pane.stop = shower.stop;
         pane.mark = () => {
             keep.textContent = direct ? tr("Keep this one") : group ? tr("Keep") : tr("Select");
             if (!direct) keep.setAttribute("aria-pressed", String(items[pane.index].box.checked));
         };
         /** The next photo that is not in the other frame yet. */
-        pane.step = (by) => {
+        pane.after = (by) => {
             let index = pane.index;
             do index = (index + by + items.length) % items.length;
             while (index === other().index);
-            pane.show(index);
+            return index;
         };
+        pane.step = (by) => pane.show(pane.after(by));
         keep.addEventListener("click", () => {
             const { box } = items[pane.index];
             if (direct) return keepOnly(box);
@@ -92,11 +102,6 @@ function openCompare(boxes, group, button) {
             box.closest(".tidy")?.setAttribute("data-touched", "");
             chosenChanged();
             for (const each of panes) each.mark();
-        });
-        image.addEventListener("load", pane.draw);
-        image.addEventListener("error", () => {
-            image.hidden = true;
-            failed.hidden = false;
         });
 
         // Dragging, with the mouse or with two fingers.
@@ -202,6 +207,7 @@ function openCompare(boxes, group, button) {
     const resized = new ResizeObserver(() => panes.forEach((pane) => pane.draw()));
     dialog.addEventListener("close", () => {
         dialog.remove();
+        for (const pane of panes) pane.stop();
         resized.disconnect();
         button.focus();
     });
