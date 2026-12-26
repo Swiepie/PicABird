@@ -5,7 +5,7 @@
 <div class="heading">
     {% with to = url_for('website.places'), label = tr("Locations"), hide = false %}{% include "_back.html" %}{% endwith %}
     <h1 id="place-name"></h1>
-    <a id="show-on-map" class="button plain" href="{{ url_for('website.map_page') }}">{{ tr("Map") }}</a>
+    <a id="show-on-map" class="button" href="{{ url_for('website.map_page') }}">{{ tr("Map") }}</a>
 </div>
 {% endblock %}
 

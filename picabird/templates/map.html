@@ -6,13 +6,11 @@
 {% endblock %}
 
 {% block heading %}
-<div class="heading">
-    <h1>{{ tr("Map") }}</h1>
-    <label class="check"><input type="checkbox" id="group-points" checked> {{ tr("Group points") }}</label>
-</div>
+<h1 class="visually-hidden">{{ tr("Map") }}</h1>
 {% endblock %}
 
 {% block data %}
+<label class="check"><input type="checkbox" id="group-points" checked> {{ tr("Group points") }}</label>
 <div id="map" class="map"></div>
 {% endblock %}
 
