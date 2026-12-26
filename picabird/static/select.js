@@ -1,11 +1,11 @@
 // Choosing photos: click them, with Shift everything in between, or draw a box with the mouse.
 // In Clean up you choose what you keep; elsewhere what is moved, exported or deleted together.
-// In Review ([data-flip]) everything is chosen already: a normal click shows the photo large, and a box flips the choice.
+// In Review, Clean up and Trips ([data-flip]) the tick chooses, a normal click shows the photo large, and a box flips the choice.
 const selectButton = document.getElementById("select");
 const together = document.getElementById("together");
 const picking = Boolean(document.querySelector(".tidy"));
 const always = together?.dataset.always !== undefined; // in a trip you always choose
-const choosing = () => picking || always || document.body.classList.contains("selecting");
+const choosing = () => always || document.body.classList.contains("selecting");
 const selectBoxes = (root = document) => [...root.querySelectorAll(".select")];
 const chosenBoxes = () => selectBoxes().filter((box) => box.checked);
 
@@ -25,39 +25,44 @@ selectButton?.addEventListener("click", () => setSelecting(!document.body.classL
 if (together) {
     document.addEventListener("chosen", () => {
         const count = chosenBoxes().length;
-        document.getElementById("together-count").textContent = count;
+        const total = document.getElementById("together-count"); // in a trip the count is in [data-flip-count]
+        if (total) total.textContent = count;
         for (const button of together.querySelectorAll("[data-delete], [data-needs]")) button.disabled = count === 0;
         together.querySelector("[data-compare]").disabled = count < 2;
-        const all = together.querySelector("[data-all]");
-        if (all) all.textContent = count && count === selectBoxes().length ? tr("Select none") : tr("Select all");
     });
     chosenChanged();
-    together.querySelector("[data-all]")?.addEventListener("click", () => {
-        const boxes = selectBoxes();
-        const on = !boxes.every((box) => box.checked);
-        for (const box of boxes) box.checked = on;
-        chosenChanged();
-    });
 }
 
 document.addEventListener("chosen", () => {
-    for (const root of document.querySelectorAll("[data-flip]")) {
+    // Clean up tells what is kept instead.
+    for (const root of document.querySelectorAll("[data-flip]:not(.tidy)")) {
         const boxes = selectBoxes(root);
         const count = boxes.filter((box) => box.checked).length;
         root.querySelector("[data-flip-count]").textContent = tr("{count} of {total} selected", { count, total: boxes.length });
         root.querySelector("[data-flip-all]").textContent = count === boxes.length ? tr("Select none") : tr("Select all");
     }
 });
-document.addEventListener("click", (event) => {
-    if (!event.target.closest("[data-flip-all]")) return;
-    const boxes = selectBoxes(event.target.closest("[data-flip]"));
+function flipAll(root) {
+    const boxes = selectBoxes(root);
     const on = !boxes.every((box) => box.checked);
     for (const box of boxes) box.checked = on;
+    root.setAttribute("data-touched", "");
     chosenChanged();
+}
+document.addEventListener("click", (event) => {
+    if (event.target.closest("[data-flip-all]")) flipAll(event.target.closest("[data-flip]"));
+});
+// The key for all or none. In Review it belongs to the active series (review.js), here to the group you point at.
+document.addEventListener("keydown", (event) => {
+    if (event.repeat || busyTyping(event) || pressed(event) !== shortcuts.all || document.querySelector(".group")) return;
+    const roots = document.querySelectorAll("[data-flip]");
+    const root = roots.length === 1 ? roots[0] : document.querySelector("[data-flip]:hover") ?? document.activeElement.closest("[data-flip]");
+    if (root) flipAll(root);
 });
 
 // Back in Review, what you had unticked is still unticked. A series can have lost a photo by then, so the photos count.
-const flipBoxes = () => selectBoxes().filter((box) => box.closest("[data-flip]"));
+// Clean up and Trips remember their own choice, below.
+const flipBoxes = () => (picking || always ? [] : selectBoxes().filter((box) => box.closest("[data-flip]")));
 const photosOf = (box) => box.value.split(":").pop().split(",");
 if (returned && flipBoxes().length) {
     const { path, photos } = JSON.parse(sessionStorage.getItem("unticked")) ?? {};
@@ -93,14 +98,14 @@ if (together) {
     addEventListener("pagehide", () => sessionStorage.setItem(`choice:${spot}`, JSON.stringify({ sent, chosen: chosenBoxes().map(nameOf) })));
 }
 
-// A click on the photo then chooses it, instead of showing it large.
+// While selecting, a click on the photo chooses it instead of showing it large. With [data-flip] only the tick does, or a click with a key.
 let lastBox = null;
 document.addEventListener("click", (event) => {
     const flip = event.target.closest("[data-flip]");
     if (!flip && !choosing()) return;
     const item = event.target.closest(".photos > li");
     const box = item?.querySelector(".select");
-    if (!box || event.target.closest(".heart, a, .enlarge, .links, .drawing")) return;
+    if (!box || event.target.closest(".heart, a, .links, .drawing")) return;
     if (flip && event.target !== box && !(event.shiftKey || event.ctrlKey || event.metaKey)) return;
     item.closest(".tidy")?.setAttribute("data-touched", "");
     if (event.target !== box) {
@@ -110,7 +115,7 @@ document.addEventListener("click", (event) => {
         item.querySelector(".thumb")?.focus({ preventScroll: true });
     }
     if (event.shiftKey && lastBox) {
-        const boxes = selectBoxes(picking || flip ? item.parentElement : document);
+        const boxes = selectBoxes(flip ? item.parentElement : document);
         const [from, to] = [boxes.indexOf(lastBox), boxes.indexOf(box)].sort((a, b) => a - b);
         if (from >= 0) for (const between of boxes.slice(from, to + 1)) between.checked = box.checked;
     }
@@ -140,13 +145,13 @@ const EDGE = 60; // this close to the edge the page scrolls along
 let lasso = null;
 const blank = "html, body, main, .page, section, #content, #page-heading, .tidy, [data-flip], .photos, .photos > li, .photos > li > :not(a, button, input), .thumb, .thumb *";
 
-if (picking || always || selectButton || document.querySelector("[data-flip]")) {
+if (selectButton || document.querySelector("[data-flip]")) {
     document.addEventListener("dragstart", (event) => event.target.closest?.(".photos") && event.preventDefault());
     document.addEventListener("pointerdown", (event) => {
         if (event.pointerType !== "mouse" || event.button !== 0 || !event.target.matches?.(blank)) return;
-        // In Review a box stays within its series.
-        const flip = event.target.closest("[data-flip]");
-        if (event.target.closest(".drawing") || !(flip || picking || always || selectButton)) return;
+        // A box stays within its series. A trip is one list, so there it can also start beside the photos.
+        const flip = event.target.closest("[data-flip]") ?? (always ? document.querySelector("[data-flip]") : null);
+        if (event.target.closest(".drawing") || !(flip || selectButton)) return;
         // The scrollbar belongs to the page, but you do not draw a box with it.
         if (event.clientX >= document.documentElement.clientWidth || selectBoxes().length === 0) return;
         lasso = { flip, x: event.pageX, y: event.pageY, clientX: event.clientX, clientY: event.clientY, frame: null };
@@ -247,8 +252,8 @@ together?.querySelector("[data-delete]")?.addEventListener("click", (event) => {
 
 function askToDelete(button, boxes) {
     const photos = trn(boxes.length, "{count} photo", "{count} photos");
-    document.dispatchEvent(new CustomEvent("fill", { detail: boxes.map((box) => box.parentElement) }));
-    const has = (selector) => boxes.filter((box) => box.parentElement.querySelector(selector)).length;
+    document.dispatchEvent(new CustomEvent("fill", { detail: boxes.map((box) => box.closest("li")) }));
+    const has = (selector) => boxes.filter((box) => box.closest("li").querySelector(selector)).length;
     const hearts = has('.heart[aria-pressed="true"]');
     const good = has('.thumb[data-good="1"]');
     const online = boxes.filter((box) => box.name === "online").length;
@@ -283,13 +288,7 @@ document.addEventListener("good", ({ detail: { key, on } }) => {
     }
 });
 
-// Choosing a small photo and viewing it large are two things here.
-document.addEventListener("click", (event) => {
-    const enlarge = event.target.closest?.(".enlarge");
-    if (enlarge) openThumb(enlarge.parentElement.querySelector(".thumb"));
-});
-
-// Clean up: you click what you keep. What you chose in the other groups stays when the page changes.
+// Clean up: you tick what you keep. What you chose in the other groups stays when the page changes.
 const tidyPage = new URLSearchParams(location.search);
 tidyPage.delete("p");
 const tidyKey = `kept:${location.pathname}?${tidyPage}`;
@@ -315,17 +314,18 @@ function setupPick(group) {
         const kept = boxes.filter((box) => box.checked).length;
         group.querySelector("[data-kept]").textContent = kept ? tr(words, { kept, rest: boxes.length - kept }) : tr("Choose what to keep");
         group.querySelector("[data-rest]").disabled = kept === 0 || kept === boxes.length;
-        group.classList.toggle("some", kept > 0);
     };
     document.addEventListener("chosen", show);
     show();
+    // Measured before? Then the page came with the suggestion.
+    if (group.querySelector("[data-sharpest]:not([hidden])")) return;
     // For nearly identical photos we suggest the sharpest, unless you already chose or there is a good one.
     const measure = async () => {
         const photos = new URLSearchParams(boxes.map((box) => ["photo", box.value]));
         const { photo } = await fetch(group.dataset.sharpestUrl, { method: "POST", body: photos }).then((response) => response.json());
         const best = boxes.find((box) => box.value === String(photo));
         if (!best) return;
-        best.parentElement.querySelector("[data-sharpest]").hidden = false;
+        best.closest("li").querySelector("[data-sharpest]").hidden = false;
         if ("choose" in group.dataset && !("touched" in group.dataset) && !boxes.some((box) => box.checked)) {
             best.checked = true;
             chosenChanged();

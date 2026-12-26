@@ -20,7 +20,7 @@ def index():
     page = min(max(request.args.get("p", 1, type=int), 1), pages)
     return render_template("cleanup.html", groups=groups[(page - 1) * PER_PAGE:page * PER_PAGE], many=many, page=page,
                            pages=pages, total=len(groups), kind=similar.MANY if many else similar.DOUBLE,
-                           aside=_aside_count())
+                           aside=_aside_count(), sharpest=spot.known_sharpest)
 
 
 def _aside_count() -> int:

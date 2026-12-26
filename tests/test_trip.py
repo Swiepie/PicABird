@@ -3,6 +3,7 @@ import errno
 import io
 import json
 import os
+import re
 import threading
 from pathlib import Path
 
@@ -168,7 +169,12 @@ def test_choose_from_similar(trip):
     page = client.get("/trips/1?folder=doubles").get_data(as_text=True)
     assert page.count('name="all"') == 3 and "Compare" in page
     numbers = [number(db, f"S{shot}") for shot in range(3)]
-    assert client.post("/trips/sharpest", data={"photo": numbers}).json["photo"] in numbers
+    assert " checked>" not in page  # not measured yet
+    best = client.post("/trips/sharpest", data={"photo": numbers}).json["photo"]
+    assert best in numbers
+    # From then on the page comes with the suggestion.
+    page = client.get("/trips/1?folder=doubles").get_data(as_text=True)
+    assert re.findall(r'name="photo" value="(\d+)"[^>]* checked>', page) == [str(best)]
     client.post("/trips/1/from-group", data={"all": numbers, "photo": numbers[1]})
     assert {"keep/S1.JPG", "reject/S0.JPG", "reject/S2.JPG"} <= set(tree(root))
     client.post("/undo")
