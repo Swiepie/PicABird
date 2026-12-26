@@ -68,10 +68,6 @@ def use_window():
             print("title bar after another colour:", bar, flush=True)
             if bar != (0x80, 0x30, 0x20):
                 problems.append("title bar does not follow")
-        window.load_url(URL + "data")
-        time.sleep(4)  # a script while changing pages never gets an answer
-        wait_for("choose folder", lambda: window.evaluate_js("!!document.querySelector('[name=pick]')"))
-        wait_for("remembered theme", lambda: window.evaluate_js("document.documentElement.dataset.theme") != old)
         if new == "dark":
             def middle():
                 if sys.platform == "win32":
@@ -82,6 +78,10 @@ def use_window():
                 return x, y, x + 20, y + 20
             if white_moments(window, middle):
                 problems.append("white while changing pages")
+        window.load_url(URL + "data")
+        time.sleep(4)  # a script while changing pages never gets an answer
+        wait_for("choose folder", lambda: window.evaluate_js("!!document.querySelector('[name=pick]')"))
+        wait_for("remembered theme", lambda: window.evaluate_js("document.documentElement.dataset.theme") != old)
         # The file dialogs wait for a person: open one the way the page does, and take a picture.
         window.evaluate_js("document.querySelector('form[action$=download] button').click()")
         time.sleep(5)
