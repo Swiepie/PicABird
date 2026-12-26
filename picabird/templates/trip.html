@@ -52,7 +52,7 @@
     {% if view != "keep" %}<button class="button" name="to" value="keep" data-needs>{{ tr("Keep") }}</button>{% endif %}
     {% if view != "drop" %}<button class="button{{ '' if view == 'keep' else ' plain' }}" name="to" value="drop" data-needs>{{ tr("Reject") }}</button>{% endif %}
     {% if view != "open" %}<button class="button plain" name="to" value="open" data-needs>{{ tr("Put back") }}</button>{% endif %}
-    {% if view == "open" %}<button type="button" class="button plain last" data-one-by-one>{{ tr("One by one") }}</button>{% endif %}
+    {% if view == "open" %}<button type="button" class="button plain last" data-one-by-one>{{ tr("One by one") }}</button>{% else %}<button class="button plain last" formaction="{{ url_for('trip.reset', trip_id=trip.id) }}" title="{{ tr("Puts all photos from “Keep” and “Reject” back in “To choose”") }}">{{ tr("Reset choices") }}</button>{% endif %}
 </form>
 </div>
 {% else %}<p class="muted">{{ tr("No photos here.") }}</p>{% endif %}
