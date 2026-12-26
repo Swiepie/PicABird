@@ -199,6 +199,7 @@ document.addEventListener("click", (event) => {
     const dialog = make("dialog", { className: "ask" }, make("h2", {}, tr("Leave without saving?")),
         make("p", {}, tr("What you typed has not been saved yet.")), make("div", { className: "row" }, stay, leave));
     stay.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("keydown", (event) => closeOnEscape(event, dialog));
     leave.addEventListener("click", () => {
         leaving = true;
         dialog.close();
@@ -278,6 +279,14 @@ function claim(event) {
     const key = pressed(event);
     // Keys such as the arrows and Enter also scroll and press buttons, so those are up to the page itself.
     if (/^(Shift\+)?\S$/.test(key) && Object.values(shortcuts).includes(key)) event.preventDefault();
+}
+
+/** Escape already closes a dialog by itself, but then a Mac beeps. So here the page does it. */
+function closeOnEscape(event, dialog) {
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat && dialog.dispatchEvent(new Event("cancel", { cancelable: true }))) dialog.close();
 }
 
 function keyLabel(key) {

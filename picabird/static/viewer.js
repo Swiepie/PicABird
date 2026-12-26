@@ -538,12 +538,12 @@ function openViewer(items, start, onClose, decideUrl) {
             event.preventDefault(); // otherwise the letter ends up in the field
             askAnother();
         }
-        // Escape closes the photo by itself.
         if (!event.repeat && key === shortcuts.back && key !== "Escape") dialog.close();
         if (event.key === "Escape" && isFull()) {
             event.preventDefault();
-            void toggleFull();
+            if (!event.repeat) void toggleFull();
         }
+        closeOnEscape(event, dialog);
         // The map behind it must not react too.
         event.stopPropagation();
     });

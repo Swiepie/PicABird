@@ -204,6 +204,7 @@ function openCompare(boxes, group, button) {
         if (items.length > 2 && event.key === "ArrowLeft") panes[1].step(-1);
         if (items.length > 2 && event.key === "ArrowRight") panes[1].step(1);
         if (!event.repeat && pressed(event) === shortcuts.back && event.key !== "Escape") dialog.close();
+        closeOnEscape(event, dialog);
         event.stopPropagation();
     });
     const resized = new ResizeObserver(() => panes.forEach((pane) => pane.draw()));

@@ -19,7 +19,7 @@ from tests.helpers import load, photo, read, save, scene
 
 ARROW = 0x200000 | 0x800000  # what a Mac adds to the arrow keys itself
 KEYS = {"right": ("\uf703", 124, ARROW), "left": ("\uf702", 123, ARROW), "escape": ("\x1b", 53, 0),
-        "i": ("i", 34, 0), "h": ("h", 4, 0), "g": ("g", 5, 0), "n": ("n", 45, 0), "y": ("y", 16, 0)}
+        "i": ("i", 34, 0), "h": ("h", 4, 0), "g": ("g", 5, 0), "n": ("n", 45, 0), "s": ("s", 1, 0), "y": ("y", 16, 0)}
 problems = []
 beeps = []
 
@@ -85,6 +85,13 @@ def use_window():
         for name in ("right", "i", "h", "g"):
             count = press(frame, name, held=True)
             check(f"large photo, {name} held down: {count} beeps", count == 0)
+        press(frame, "right")  # the first one is only online, and that has no other bird
+        press(frame, "s")
+        time.sleep(0.5)
+        asking = "!!document.querySelector('dialog.bird')"
+        check("s asks for another bird", window.evaluate_js(asking))
+        count = press(frame, "escape")
+        check(f"another bird, escape: {count} beeps", count == 0 and not window.evaluate_js(asking) and shown())
         count = press(frame, "escape")
         check(f"large photo, escape: {count} beeps", count == 0 and not shown())
 

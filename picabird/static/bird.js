@@ -92,6 +92,7 @@ function askBird(photo, onChosen) {
             event.preventDefault();
             form.requestSubmit(choose);
         }
+        closeOnEscape(event, dialog);
         // The large photo behind it must not react too.
         event.stopPropagation();
     });
