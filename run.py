@@ -14,7 +14,7 @@ if sys.argv[1:2] == ["--bird"]:  # before everything else, because it should be 
 from waitress import create_server
 
 # The rest only in load(): it takes long, and the window must not wait for it.
-from picabird import ahead, desktop, single, update
+from picabird import ahead, bird, desktop, single, update
 from picabird.db import connect, data_dir
 from picabird.opening import Opening
 
@@ -25,15 +25,16 @@ URL = f"http://127.0.0.1:{PORT}/"
 
 def show(url: str, opening: Opening) -> bool:
     """True if there was a window and it has been closed."""
-    if desktop.available() and "PICABIRD_BROWSER" not in os.environ:
-        if sys.platform == "win32":
-            opening.show_bird(data_dir())
-        if desktop.show_window(url, data_dir(), opening.page_loaded):
-            return True
+    if own_window() and desktop.show_window(url, data_dir(), opening.page_loaded):
+        return True
     opening.finish()
     desktop.mode = "browser"
     webbrowser.open(url)
     return False
+
+
+def own_window() -> bool:
+    return desktop.available() and "PICABIRD_BROWSER" not in os.environ
 
 
 def load(shown: threading.Event):
@@ -54,10 +55,12 @@ def main() -> None:
         return
     if not single.make_room(URL, data_dir()):
         return
-    if sys.platform == "win32":
+    flying = None
+    if sys.platform == "win32" and own_window():
+        flying = bird.start(data_dir())  # before anything else
         ahead.start()
     updated = update.possible() and (data_dir() / update.RESULT).exists()
-    opening = Opening(load)
+    opening = Opening(load, flying)
     server = create_server(opening, host="127.0.0.1", port=PORT, threads=8)
     running = threading.Thread(target=server.run, daemon=True)
     running.start()

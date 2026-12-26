@@ -7,7 +7,7 @@ import threading
 import traceback
 from pathlib import Path
 
-from . import bird, single
+from . import single
 from .language import tr
 
 PAGE = Path(__file__).parent / "screen" / "page.html"
@@ -17,13 +17,13 @@ class Opening:
     """What the server runs. `load(shown)` makes the real app, in the background. `shown` is set once its first page is
     there: large tasks wait for that, because they make everything else slow."""
 
-    def __init__(self, load):
+    def __init__(self, load, bird=None):
         self.app = None
         self.problem = ""
         self.done = threading.Event()
         self.shown = threading.Event()
         self.asked = False  # for a page of the real app
-        self.bird = None
+        self.bird = bird  # on Windows, see bird.py
         threading.Thread(target=self._load, args=[load], daemon=True).start()
 
     def _load(self, load) -> None:
@@ -34,19 +34,19 @@ class Opening:
             self.problem = f"{type(error).__name__}: {error}"
         self.done.set()
 
-    def show_bird(self, data: Path) -> None:
-        self.bird = bird.start(data)
-
     def page_loaded(self) -> None:
-        """The window has a page. The bird stays until that is one of the app itself, or says what went wrong."""
+        """The window has a page, with all its photos. Was that one of the app itself?"""
         if self.asked:
             self.finish()
 
     def finish(self) -> None:
         self.shown.set()
-        if self.bird:
-            self.bird.kill()
-            self.bird = None
+        self._send_away()
+
+    def _send_away(self) -> None:
+        flying, self.bird = self.bird, None
+        if flying:
+            flying.kill()
 
     def __call__(self, environ, start_response):
         path = environ["PATH_INFO"]
@@ -66,6 +66,8 @@ class Opening:
                            tr("PicABird could not start: {problem}", problem=self.problem))
         if path == "/opening":  # the opening screen asks this, to know when it is done
             return _answer(start_response, "200 OK", "text/plain", "")
+        if self.asked and path == "/settings/window":  # theme.js, when the page is about to appear
+            self._send_away()
         self.asked = self.asked or page
         return self.app(environ, start_response)
 

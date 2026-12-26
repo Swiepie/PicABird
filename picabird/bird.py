@@ -63,7 +63,7 @@ def _middle(user32, file: Path) -> tuple[int, int, float]:
 
 def _pictures(side: int):
     """(second, pixels) of every picture: it lands, and then sits there for as long as needed."""
-    from PIL import Image
+    from PIL import Image, WebPImagePlugin  # noqa: F401  Without this one Pillow first loads every other kind of picture
     begin, name = 0.0, "landing"
     while True:
         with Image.open(FOLDER / f"{name}.webp") as film:

@@ -10,7 +10,7 @@ import webview
 from PIL import ImageChops, ImageGrab
 from waitress import create_server
 
-from picabird import desktop
+from picabird import bird, desktop
 from picabird.app import create_app
 from picabird.opening import Opening
 
@@ -39,6 +39,15 @@ def look(name):
               for r, g, b in zip(pixels[::3], pixels[1::3], pixels[2::3]))
     print(name, "sky:", sky, flush=True)
     return image, sky
+
+
+def await_bird():
+    """On Windows it is there before the window."""
+    while time.monotonic() - begin < LOADING:
+        if look("first")[1] >= before + 300:
+            print(f"the bird is there after {time.monotonic() - begin:.1f} seconds, window: {desktop.mode}", flush=True)
+            return
+    problems.append("no bird before the window")
 
 
 def load(shown):
@@ -73,11 +82,11 @@ watchdog.daemon = True
 watchdog.start()
 data = Path(tempfile.mkdtemp())
 before, begin = look("before")[1], time.monotonic()
-opening = Opening(load)
+opening = Opening(load, bird.start(data) if sys.platform == "win32" else None)
 server = create_server(opening, host="127.0.0.1", port=0)
 threading.Thread(target=server.run, daemon=True).start()
 if sys.platform == "win32":
-    opening.show_bird(data)
+    await_bird()
 start = webview.start
 webview.start = lambda **options: start(use_window, **options)
 desktop.show_window(f"http://127.0.0.1:{server.effective_port}/", data, opening.page_loaded)
