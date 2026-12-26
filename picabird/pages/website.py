@@ -9,6 +9,8 @@ from ..web import find_species, split_place
 
 bp = Blueprint("website", __name__)
 
+STAND_IN = -10**9  # the numbers from here down are not of real sightings
+
 
 @bp.get("/map")
 def map_page():
@@ -50,10 +52,19 @@ def species():
 
 @bp.get("/website/data")
 def dataset():
-    """Everything in the form of frontend/ts/models/types.ts."""
+    """Everything in the form of frontend/ts/models/types.ts.
+
+    `loose`: for Photos, also the photos with a bird but without a sighting. They get a stand-in sighting without a
+    place, which the other pages must not count.
+    """
+    loose = g.db.execute("SELECT p.*, s.key FROM kept p JOIN species s ON s.id = p.species_id "
+                         "LEFT JOIN sightings g ON g.id = p.sighting_id WHERE g.id IS NULL AND p.missing = 0 "
+                         "ORDER BY p.good DESC, p.taken").fetchall() if "loose" in request.args else []
+    keys = {row["key"] for row in loose}
     species = [{"id": row["key"], "name": row["name"], "family": row["family"] or tr("Unknown"),
                 "hybrid": " x " in row["key"] or "×" in row["key"]}
-               for row in g.db.execute("SELECT * FROM species WHERE id IN (SELECT species_id FROM sightings)")]
+               for row in g.db.execute("SELECT *, id IN (SELECT species_id FROM sightings) AS seen FROM species")
+               if row["seen"] or row["key"] in keys]
     sightings = [{"id": row["ext_id"] or -row["id"], "speciesId": row["key"], "locationId": row["place"] or tr("No location"),
                   "date": row["day"], "time": row["time"], "count": row["count"], "lat": row["lat"], "lng": row["lng"]}
                  for row in g.db.execute("SELECT g.*, s.key FROM sightings g JOIN species s ON s.id = g.species_id")]
@@ -61,16 +72,24 @@ def dataset():
     for name in sorted({row["locationId"] for row in sightings}):
         area, part = split_place(name)
         places.append({"id": name, "area": area, "subarea": part})
-    return jsonify(species=species, locations=places, sightings=sightings, photos=_photos())
+    sightings += [{"id": STAND_IN - row["id"], "speciesId": row["key"], "locationId": "", "date": row["day"] or "",
+                   "time": (row["taken"] or "")[11:16], "count": 0, "lat": None, "lng": None} for row in loose]
+    photos = _photos() + [_own(row, STAND_IN - row["id"]) for row in loose]
+    return jsonify(species=species, locations=places, sightings=sightings, photos=photos)
+
+
+def _own(row, sighting_id: int) -> dict:
+    """A photo on your computer."""
+    return {"id": row["online_id"] or -row["id"], "sightingId": sighting_id,
+            "small": url_for("photos.image", photo_id=row["id"]),
+            "large": url_for("photos.image", photo_id=row["id"], large=1),
+            "page": url_for("photos.detail", photo_id=row["id"]), "good": bool(row["good"]),
+            "heart": bool(row["heart"]), "key": f"p{row['id']}"}
 
 
 def _photos() -> list[dict]:
     """If an online photo is also on your computer, we show the one on your computer."""
-    result = [{"id": row["online_id"] or -row["id"], "sightingId": row["ext_id"] or -row["sighting_id"],
-               "small": url_for("photos.image", photo_id=row["id"]),
-               "large": url_for("photos.image", photo_id=row["id"], large=1),
-               "page": url_for("photos.detail", photo_id=row["id"]), "good": bool(row["good"]),
-               "heart": bool(row["heart"]), "key": f"p{row['id']}"}
+    result = [_own(row, row["ext_id"] or -row["sighting_id"])
               for row in g.db.execute(
                   "SELECT p.*, g.ext_id FROM kept p JOIN sightings g ON g.id = p.sighting_id "
                   "WHERE p.species_id IS NOT NULL AND p.missing = 0 ORDER BY p.good DESC, p.taken")]

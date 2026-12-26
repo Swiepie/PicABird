@@ -1,22 +1,87 @@
-"""Reads in photo folders, and recognises photos that were moved or edited."""
+"""Reads in photo folders, and recognises photos that were moved or edited.
+
+A camera often saves a RAW file next to the JPG. That is one photo, so the RAW file is not added separately.
+"""
 import hashlib
 import os
 import sqlite3
+import unicodedata
 from pathlib import Path
 
+from . import formats, legacy
 from .images import analyse, distance
 
 SAME_PICTURE = 60         # of the 256 bits; generous, because editing changes the photo
 
 
-def find_jpgs(folder: Path, skip: Path):
+# The folders the app itself puts photos in.
+OWN = {name for new in ("birds", "skipped", "set aside") for name in (new, legacy.OLD[new])}
+
+
+def in_own_folder(path: Path) -> bool:
+    return path.parent.name.lower() in OWN
+
+
+def find_photos(folder: Path, skip: Path):
     for root, dirs, files in os.walk(folder):
         # Not in the bin of a disk either.
         dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d.upper() != "$RECYCLE.BIN"
+                         and not d.lower().endswith(formats.PACKAGES)
                          and Path(root, d).resolve() != skip)
         for name in sorted(files):
-            if name.lower().endswith((".jpg", ".jpeg")) and not name.startswith("."):
-                yield Path(root, name)
+            path = Path(root, name)
+            if name.startswith(".") or not name.lower().endswith(formats.READABLE):
+                continue
+            if not name.lower().endswith(formats.BY_HAND) or in_own_folder(path):
+                yield path
+
+
+def _without_kind(path) -> str:
+    """The same for a JPG and its RAW file."""
+    return unicodedata.normalize("NFC", os.path.splitext(str(path))[0]).lower()
+
+
+# The file of a photo is there, or you deleted the photo.
+KNOWN = "(missing = 0 OR trashed IS NOT NULL)"
+
+
+def _pictures(db: sqlite3.Connection, work: list[Path]) -> set[str]:
+    """Where the photos are and were that a RAW file can belong to."""
+    found = {_without_kind(path) for path in work if not formats.is_raw(path)}
+    for row in db.execute(f"SELECT path, orig_path, trashed FROM photos WHERE {KNOWN}"):
+        found.update(_without_kind(path) for path in row if path and not formats.is_raw(path))
+    return found
+
+
+def _belongs(db: sqlite3.Connection, path: Path, pictures: set[str]) -> bool:
+    """Does this RAW file belong to a photo we already have?"""
+    if db.execute("SELECT 1 FROM photos WHERE path = ?", [str(path)]).fetchone():
+        return False  # a photo of its own
+    beside = _without_kind(path) in pictures
+    if beside and not in_own_folder(path):
+        return True
+    stat = path.stat()
+    seen = db.execute(f"SELECT photo_id, photo_id IN (SELECT id FROM photos WHERE {KNOWN}) AS there FROM raw_files "
+                      "WHERE path = ? AND mtime = ? AND size = ?", [str(path), stat.st_mtime, stat.st_size]).fetchone()
+    if seen and (seen["there"] or beside and seen["photo_id"] is None):
+        return True
+    # In our own folders a RAW file can be another photo of the same bird and day.
+    if not beside or db.execute("SELECT 1 FROM photos WHERE sha = ?", [file_sha(path)]).fetchone():
+        return False
+    _remember_raw(db, path, stat, None)
+    return True
+
+
+def _remember_raw(db: sqlite3.Connection, path: Path, stat: os.stat_result, photo_id: int | None) -> None:
+    db.execute("INSERT OR REPLACE INTO raw_files VALUES (?, ?, ?, ?)", [str(path), stat.st_mtime, stat.st_size, photo_id])
+
+
+def _same_moment(db: sqlite3.Connection, info: dict) -> int | None:
+    """The photo that this RAW file is the original of, also if it has another name or place by now."""
+    rows = db.execute(f"SELECT id, hash, path, trashed FROM photos WHERE taken = ? AND {KNOWN}", [info["taken"]]).fetchall()
+    near = [(distance(row["hash"], info["hash"]), row["id"]) for row in rows
+            if not formats.is_raw(row["trashed"] or row["path"])]
+    return min(near)[1] if near and min(near)[0] <= SAME_PICTURE else None
 
 
 def file_sha(path: Path) -> str:
@@ -57,6 +122,11 @@ def add_file(db: sqlite3.Connection, data: Path, path: Path, chosen: bool = Fals
         return same["id"], False
 
     info = analyse(path, data / "thumbs" / f"{sha}.jpg")
+    twin = _same_moment(db, info) if formats.is_raw(path) and not chosen and not at_path else None
+    if twin:
+        _remember_raw(db, path, stat, twin)
+        (data / "thumbs" / f"{sha}.jpg").unlink(missing_ok=True)
+        return twin, False
     columns = list(info)
     if at_path and at_path["taken"] == info["taken"] and distance(at_path["hash"], info["hash"]) <= SAME_PICTURE:
         # The same photo, edited in the meantime: the bird stays.
@@ -79,13 +149,19 @@ def scan(db: sqlite3.Connection, data: Path, folders: list[str], progress) -> di
     for folder in folders:
         if os.path.isdir(folder):
             scanned.append(folder)
-            work += find_jpgs(Path(folder), skip)
+            work += find_photos(Path(folder), skip)
         else:
             # For example an unplugged disk: the photos simply stay known.
             result["offline"].append(folder)
+    work.sort(key=formats.is_raw)  # the RAW files last, because then we know which photo they belong to
+    pictures = None
     for index, path in enumerate(work, 1):
         progress(index, len(work))
         try:
+            if formats.is_raw(path):
+                pictures = _pictures(db, work) if pictures is None else pictures
+                if _belongs(db, path, pictures):
+                    continue
             result["new"] += add_file(db, data, path)[1]
             result["total"] += 1
         except Exception as error:  # one broken photo must not hold up the rest

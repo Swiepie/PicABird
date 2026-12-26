@@ -10,7 +10,7 @@
             <label class="tick"><input type="checkbox" class="select" name="photo" value="{{ p.id }}" checked autocomplete="off" aria-label="{{ tr("Photo {number}", number=loop.index) }}"></label>
             {{ thumb(p, moment(p), sharp=true) }}
             <div class="links">
-                <a href="{{ url_for('photos.detail', photo_id=p.id) }}">{{ tr("Compare") }}</a>
+                <button type="button" class="link" data-bird>{{ tr("Another bird") }}</button>
                 {% if recognising %}<button type="button" class="link" data-draw="{{ url_for('add.look', photo_id=p.id) }}" data-area="{{ p.area or '' }}">{{ tr("Draw a box") }}</button>{% endif %}
                 {% if p.good %}<span class="star">★ {{ tr("Best") }}</span>{% endif %}
             </div>

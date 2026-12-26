@@ -25,7 +25,7 @@ export function applyFilters(dataset: Dataset, filters: Filters): Sighting[] {
             (!filters.species || group.key === filters.species) &&
             (!filters.family || group.family === filters.family) &&
             (!filters.from || sighting.date >= filters.from) &&
-            (!filters.to || sighting.date <= filters.to) &&
+            (!filters.to || (sighting.date !== "" && sighting.date <= filters.to)) &&
             (!filters.area || areas.get(sighting.locationId) === filters.area) &&
             (!filters.location || sighting.locationId === filters.location)
         );

@@ -4,6 +4,7 @@
 {% block title %}{{ tr("Which bird is it?") }}{% endblock %}
 {% block content %}
 <div class="heading">
+    {% with to = url_for('add.index'), label = tr("Add photos") %}{% include "_back.html" %}{% endwith %}
     <h1>{{ tr("Which bird is it?") }}</h1>
     <a href="{{ url_for('add.index') }}">{{ tr("Add other photos") }}</a>
 </div>
@@ -13,5 +14,4 @@
 {% include "_series.html" %}
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='crop.js') }}"></script>
-<script src="{{ url_for('static', filename='review.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='review.js') }}"></script>{% endblock %}

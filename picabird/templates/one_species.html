@@ -2,21 +2,20 @@
 {% from "_macros.html" import gallery, online_thumb %}
 {% block title %}{{ species.name }}{% endblock %}
 {% block content %}
-<div class="heading">
+<div class="heading of-species">
     {% with to = url_for('species.index'), label = tr("Species") %}{% include "_back.html" %}{% endwith %}
 <h1>{{ species.name }} <span class="muted small">{% if species.key != species.name %}<i>{{ species.key }}</i>{% endif %}{% if species.family %} · {{ species.family }}{% endif %}</span></h1>
-<form method="post" action="{{ url_for('species.add_photos', species_id=species.id) }}" enctype="multipart/form-data"><label class="button plain">{{ tr("Add photos") }}<input type="file" name="photos" accept=".jpg,.jpeg,image/jpeg" multiple class="visually-hidden" onchange="this.parentElement.classList.add('busy'); this.form.submit()"></label></form>
+<form method="post" action="{{ url_for('species.add_photos', species_id=species.id) }}" enctype="multipart/form-data"><label class="button plain">{{ tr("Add photos") }}<input type="file" name="photos" accept="{{ photo_kinds }}" multiple class="visually-hidden" onchange="this.parentElement.classList.add('busy'); this.form.submit()"></label></form>
 {% if good or other or only_online %}{% include "_select.html" %}{% endif %}
 <form method="post" action="{{ url_for('data.export_photos') }}"><input type="hidden" name="species_id" value="{{ species.id }}"><button class="button" name="what" value="all"{% if not (good or other or only_online) %} disabled{% endif %}>{{ tr("Export") }}</button></form>
 </div>
 {% if species.notes %}<p class="notes">{{ species.notes }}</p>{% endif %}
 {% if sightings %}
-{% set only = {"species": species.key}|tojson|forceescape %}
 {% set first, last = sightings[-1].day|day, sightings[0].day|day %}
 <p class="facts"><strong>{{ sightings|length }}</strong> {{ trn(sightings|length, "sighting", "sightings") }}, {% if first == last %}{{ tr("on {day}", day=first) }}{% else %}{{ tr("from {first} to {last}", first=first, last=last) }}{% endif %}{% if areas[0] %}, {{ tr("in") if areas[1] == sightings|length else tr("mostly in") }}{% endif %}
     {% for area in areas[0] %}<a class="button plain" href="{{ url_for('website.place', g=area) }}">{{ area }}</a>{% endfor %}
-    <a class="button plain" href="{{ url_for('website.map_page') }}" data-filter="{{ only }}">{{ tr("Map") }}</a>
-    <a class="button plain" href="{{ url_for('website.photos') }}" data-filter="{{ only }}">{{ tr("Filter photos") }}</a></p>
+    <a class="button plain" href="{{ url_for('website.map_page', s=species.key) }}">{{ tr("Map") }}</a>
+    <a class="button plain" href="{{ url_for('website.photos', s=species.key) }}">{{ tr("Filter photos") }}</a></p>
 {% endif %}
 
 <section data-sorted-by-good>
@@ -61,7 +60,7 @@
     {% endif %}
     <details>
         <summary>{{ tr("Add sighting") }}</summary>
-        <form method="post" action="{{ url_for('species.add_sighting', species_id=species.id) }}" class="row">
+        <form method="post" action="{{ url_for('species.add_sighting', species_id=species.id) }}" class="row" data-guard>
             <label>{{ tr("Date") }} <input type="date" name="day" value="{{ today }}" required></label>
             <label>{{ tr("Time") }} <input type="time" name="time"></label>
             <label>{{ tr("Count") }} <input type="number" name="count" value="1" min="1" class="short"></label>
@@ -72,7 +71,7 @@
     </details>
     <details>
         <summary>{{ tr("Edit name and notes") }}</summary>
-        <form method="post" action="{{ url_for('species.edit', species_id=species.id) }}" class="stack">
+        <form method="post" action="{{ url_for('species.edit', species_id=species.id) }}" class="stack" data-guard>
             <label>{{ tr("Name") }} <input name="name" value="{{ species.name }}" required></label>
             <label>{{ tr("Family") }} <input name="family" value="{{ species.family }}"></label>
             <label>{{ tr("Notes") }} <textarea name="notes" rows="4">{{ species.notes }}</textarea></label>

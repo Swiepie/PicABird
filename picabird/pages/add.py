@@ -6,7 +6,7 @@ from flask import Blueprint, flash, g, jsonify, redirect, render_template, reque
 
 from .. import match, recognise
 from ..language import tr
-from ..web import assign, chosen_species, one, save_and_tidy, store_upload, will_change
+from ..web import assign, chosen_species, link_to, one, save_and_tidy, store_upload, will_change
 
 bp = Blueprint("add", __name__, url_prefix="/add")
 
@@ -25,7 +25,7 @@ def upload():
     try:
         photo_id = store_upload(file.filename, file.read())
     except Exception:
-        return jsonify(error=tr("{name} is not a readable JPG.", name=file.filename)), 400
+        return jsonify(error=tr("{name} is not a photo that the app can read.", name=file.filename)), 400
     if "together" in request.form and recognise.available():
         photo = one("photos", photo_id)
         if not photo["embedding"]:
@@ -101,4 +101,5 @@ def save(photo_id):
     save_and_tidy([photo_id])
     path = Path(one("photos", photo_id)["path"])
     flash(tr("Saved as {name} in the folder {folder}.", name=path.name, folder=path.parent))
-    return redirect(url_for("species.detail", species_id=species["id"]))
+    link_to(species)
+    return redirect(url_for("add.index"))

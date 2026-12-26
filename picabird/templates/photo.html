@@ -36,13 +36,14 @@
 {% endif %}
 {% set this = {"large": url_for('photos.image', photo_id=photo.id, large=1), "caption": tr("Good photo") if photo.good else tr("This photo"), "page": url_for('photos.detail', photo_id=photo.id)} %}
 {% set first = (items or series or [none])[0] %}
-<div class="compare{% if not items %} single{% endif %}" data-gallery>
+{% set next_to = items or (photo.status == "new" and series) %}
+<div class="compare{% if not next_to %} single{% endif %}" data-gallery>
     <figure data-drawable>
         {{ large(this) }}
         <figcaption>{{ this.caption }}{% if recognising %} <button type="button" class="link" data-draw="{{ url_for('add.look', photo_id=photo.id) }}" data-area="{{ photo.area or '' }}">{{ tr("Draw a box") }}</button>{% endif %}</figcaption>
     </figure>
     {% if first %}
-    <figure id="beside"{% if not items %} hidden{% endif %}>
+    <figure id="beside"{% if not next_to %} hidden{% endif %}>
         {{ large(first) }}
         <figcaption><span class="about">{{ first.caption }}</span> <a href="{{ first.page }}"{% if first.page.startswith("https:") %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ tr("Go to this photo") }}</a></figcaption>
     </figure>
@@ -69,15 +70,14 @@
 </div>
 {% if not species and other and not items %}<p class="muted">{{ tr("You have no photos of {bird} to compare with yet.", bird=other.name) }}</p>{% endif %}
 {% if items|length > 1 or (items and series) %}{{ strip(tr("Photos of {bird}", bird=other.name), items, true) }}{% endif %}
-{% if series %}{{ strip(tr("From the same series"), series, false) }}{% endif %}
+{% if series %}{{ strip(tr("From the same series"), series, next_to and not items) }}{% endif %}
 <div class="details">
 <section>
-    <form method="post" class="stack">
-        <label>{{ tr("Notes") }} <textarea name="notes" rows="2">{{ photo.notes }}</textarea></label>
-        <button class="button" name="action" value="notes">{{ tr("Save") }}</button>
-    </form>
+    <div class="stack" data-autosave>
+        <label>{{ tr("Notes") }} <textarea name="notes" rows="2" autocomplete="off">{{ photo.notes }}</textarea></label>
+        <span class="muted" role="status"></span>
+    </div>
     <p class="muted path">{{ photo.path or tr("File not found yet") }}{% if photo.path and photo.missing %} {{ tr("(no longer found)") }}{% endif %} · {{ photo.width }} × {{ photo.height }}{% if photo.orig_path %}<br>{{ tr("Originally at {path}", path=photo.orig_path) }}{% endif %}</p>
 </section>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='crop.js') }}"></script>{% endblock %}

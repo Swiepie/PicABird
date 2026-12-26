@@ -11,6 +11,7 @@ ACTIONS = {
     "choose3": ("Choose the third suggestion", "3"),
     "choose4": ("Choose the fourth suggestion", "4"),
     "other": ("Type another bird", "a"),
+    "species": ("Another bird for one photo", "s"),
     "skip": ("No bird", "o"),
     "next": ("Next series", "ArrowRight"),
     "previous": ("Previous series", "ArrowLeft"),
@@ -37,7 +38,7 @@ def clean(data) -> dict[str, str]:
     """A key does only one thing: with duplicates or nonsense the usual keys apply."""
     data = data if isinstance(data, dict) else {}
     chosen = {name: data.get(name, usual) for name, usual in defaults().items()}
-    for name in ("heart", "good", "info", "full", "keep", "drop", "all"):  # added later; that letter may already have been taken
+    for name in ("heart", "good", "info", "full", "keep", "drop", "all", "species"):  # added later; that letter may already have been taken
         if name not in data and chosen[name] in data.values():
             chosen[name] = f"Shift+{chosen[name]}"
     valid = all(isinstance(key, str) and COMBINATION.fullmatch(key) for key in chosen.values())

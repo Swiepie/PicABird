@@ -24,6 +24,7 @@ def test_from_upload_to_the_right_folder(env):
     assert "Merel" in client.post(url + "/recognise").text
     page = client.post(url, data={"species": "Merel", "good": "on"}, follow_redirects=True).text
     assert "Photo added to Merel" in page and "Saved as Merel 2025-03-02.jpg" in page
+    assert 'id="drop"' in page and "View this species" in page  # ready for the next photo
     assert [p.name for p in (photos / "birds").iterdir()] == ["Merel 2025-03-02.jpg"]
     row = db.execute("SELECT * FROM photos").fetchone()
     assert (row["good"], row["width"], row["height"]) == (1, 1800, 1200)  # the whole photo
@@ -33,7 +34,7 @@ def test_from_upload_to_the_right_folder(env):
 def test_wrong_uploads(env):
     client, *_ = env
     assert client.post("/add", data={}).status_code == 400
-    assert "not a readable JPG" in client.post("/add", data={"photo": (io.BytesIO(b"x"), "a.jpg")}).json["error"]
+    assert "not a photo that the app can read" in client.post("/add", data={"photo": (io.BytesIO(b"x"), "a.jpg")}).json["error"]
 
 
 def test_box_at_review_counts_for_the_whole_series(env, monkeypatch):

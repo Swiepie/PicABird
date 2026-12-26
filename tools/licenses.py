@@ -13,7 +13,7 @@ WANTED = re.compile(r"(licen[cs]e|copying|notice|thirdpartynotices)", re.IGNOREC
 
 def packages() -> list[str]:
     """What the app needs on this computer, and what that needs in turn."""
-    todo = [line for name in ("requirements.txt", "requirements-recognition.txt")
+    todo = [line for name in ("requirements.txt", "requirements-formats.txt", "requirements-recognition.txt")
             for line in (ROOT / name).read_text("utf-8").splitlines() if line and not line.startswith("#")]
     found = {}
     while todo:

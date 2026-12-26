@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 from flask import Flask, abort, g, request
 from markupsafe import Markup
 
-from . import desktop, keys, language, looks, trash, web
+from . import desktop, formats, keys, language, looks, trash, web
 from .db import connect, data_dir, prepare
 from .jobs import Job
 from .language import tr, trn
@@ -29,7 +29,7 @@ def create_app(folder: Path | None = None, download: bool = False) -> Flask:
     app.config.update(DATA=folder, MAX_CONTENT_LENGTH=8 * 1024 ** 3, JOB=job,
                       DOWNLOADER=Downloader(folder, job, allowed=download), TRIPS=Reader(folder))
     app.add_template_filter(web.short_date, "day")
-    app.jinja_env.globals.update(tr=tr, trn=trn)
+    app.jinja_env.globals.update(tr=tr, trn=trn, photo_kinds=",".join(formats.READABLE))
     for page in (species, website, review, add, cleanup, photos, data, settings, trip):
         app.register_blueprint(page.bp)
 

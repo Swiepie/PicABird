@@ -38,9 +38,6 @@ if (together) {
         for (const box of boxes) box.checked = on;
         chosenChanged();
     });
-    // In Photos the list changes when you filter.
-    const list = document.getElementById("photos");
-    if (list) new MutationObserver(chosenChanged).observe(list, { childList: true });
 }
 
 document.addEventListener("chosen", () => {
@@ -74,6 +71,27 @@ addEventListener("pagehide", () => {
     const photos = boxes.filter((box) => !box.checked).flatMap(photosOf);
     if (boxes.length) sessionStorage.setItem("unticked", JSON.stringify({ path: location.pathname, photos }));
 });
+
+// The choice is still there when you come back, or when something was wrong with it, such as the name of the bird.
+let sent = false;
+if (together) {
+    const nameOf = (box) => `${box.name}${box.value}`;
+    const kept = JSON.parse(sessionStorage.getItem(`choice:${spot}`));
+    const wrong = document.querySelector("#toast .error");
+    const again = new Set(returned && kept && (!kept.sent || wrong) ? kept.chosen : []);
+    const choose = () => {
+        for (const box of again.size ? selectBoxes() : []) if (again.delete(nameOf(box))) box.checked = true;
+        chosenChanged();
+    };
+    if (again.size) setSelecting(true);
+    choose();
+    // In Photos the list comes later, and it changes when you filter.
+    const list = document.getElementById("photos");
+    if (list) new MutationObserver(choose).observe(list, { childList: true });
+    document.addEventListener("chosen", () => (sent = false));
+    together.addEventListener("submit", () => (sent = true));
+    addEventListener("pagehide", () => sessionStorage.setItem(`choice:${spot}`, JSON.stringify({ sent, chosen: chosenBoxes().map(nameOf) })));
+}
 
 // A click on the photo then chooses it, instead of showing it large.
 let lastBox = null;
@@ -181,6 +199,7 @@ function drawLasso() {
         const inside = item.left < right && item.right > left && item.top < bottom && item.bottom > top;
         // What was already chosen stays chosen; what falls outside the box again does not.
         const on = lasso.flip ? item.before !== inside : item.before || inside;
+        if (on !== item.box.checked) item.box.closest(".tidy")?.setAttribute("data-touched", "");
         changed ||= on !== item.box.checked;
         item.box.checked = on;
     }
@@ -256,7 +275,23 @@ document.addEventListener("click", (event) => {
     if (enlarge) openThumb(enlarge.parentElement.querySelector(".thumb"));
 });
 
-// Clean up: you click what you keep.
+// Clean up: you click what you keep. What you chose in the other groups stays when the page changes.
+const tidyPage = new URLSearchParams(location.search);
+tidyPage.delete("p");
+const tidyKey = `kept:${location.pathname}?${tidyPage}`;
+if (picking) {
+    const kept = JSON.parse(sessionStorage.getItem(tidyKey)) ?? {};
+    for (const group of document.querySelectorAll(".tidy")) {
+        const boxes = selectBoxes(group);
+        if (!boxes.every((box) => box.value in kept)) continue;
+        for (const box of boxes) box.checked = kept[box.value];
+        group.setAttribute("data-touched", "");
+    }
+    addEventListener("pagehide", () => {
+        for (const box of document.querySelectorAll(".tidy[data-touched] .select")) kept[box.value] = box.checked;
+        sessionStorage.setItem(tidyKey, JSON.stringify(kept));
+    });
+}
 for (const group of document.querySelectorAll(".tidy")) setupPick(group);
 
 function setupPick(group) {

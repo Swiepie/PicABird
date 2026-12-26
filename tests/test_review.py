@@ -42,9 +42,31 @@ def test_wrong_choice_changes_nothing(env):
     client, db, *_ = env
     ids = burst(env)
     answer = client.post("/review", data={"photo": ids, "all": ids, "species": "Does not exist"}, headers=JSON).json
-    assert not answer["done"] and answer["messages"][0][0] == "error"
+    assert not answer["done"] and answer["messages"][0][0] == "unknown"
     assert not client.post("/review", data={"all": ids, "skip": ""}, headers=JSON).json["done"]
     assert history.undo(db) is None
+
+
+def test_a_bird_that_is_not_in_the_list_yet(env):
+    client, db, *_ = env
+    ids = burst(env)
+    choice = {"photo": ids, "all": ids, "species": "Kanoet"}
+    assert client.post("/review", data=choice, headers=JSON).json["messages"][0][1][1] == "Kanoet"
+    assert client.post("/review", data={**choice, "add_species": "1"}, headers=JSON).json["done"]
+    added = db.execute("SELECT * FROM species WHERE name = 'Kanoet'").fetchone()
+    assert added["key"] == "Calidris canutus" and row(db, ids[0])["species_id"] == added["id"]
+    assert client.post("/undo", headers=JSON).json["photos"] == ids
+    assert not db.execute("SELECT 1 FROM species WHERE name = 'Kanoet'").fetchone()
+    # On a page that loads again, the notice has the button.
+    page = client.post(f"/photo/{ids[0]}", data={"species": "Wit<vogel"}, follow_redirects=True).text
+    assert 'data-new-species="Wit&lt;vogel"' in page
+
+
+def test_notes_save_without_a_notice(env):
+    client, db, *_ = env
+    ids = burst(env)
+    assert client.post(f"/photo/{ids[0]}", data={"action": "notes", "notes": " sings "}).status_code == 204
+    assert row(db, ids[0])["notes"] == "sings" and 'id="toast"' not in client.get("/").text
 
 
 def test_undo_restores_each_photo_in_order(env):
@@ -134,7 +156,8 @@ def test_several_photos_of_one_bird(env):
     assert page.count('class="group"') == 1 and "Merel" in page and "Buizerd" in page   # each its own day
     answer = client.post("/review", data={"photo": ids, "all": ids, "uploaded": "1", "good": "on",
                                             "species": "Merel"}, headers=JSON).json
-    assert answer["next"].startswith("/species/") and {row(db, i)["good"] for i in ids} == {1}
+    assert [kind for kind, _ in answer["messages"]] == ["undo", "link"]  # you stay in Add
+    assert answer["messages"][1][1][1].startswith("/species/") and {row(db, i)["good"] for i in ids} == {1}
 
 
 def test_page_with_the_wanted_photo(env):

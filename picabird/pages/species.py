@@ -107,7 +107,7 @@ def add_photos(species_id):
         try:
             photo_id = store_upload(upload.filename, upload.read())
         except Exception:
-            flash(tr("{name} is not a readable JPG.", name=upload.filename), "error")
+            flash(tr("{name} is not a photo that the app can read.", name=upload.filename), "error")
             continue
         history.remember(g.db, [photo_id], tr("{what} added.", what=upload.filename))
         assign(one("photos", photo_id), species_id)

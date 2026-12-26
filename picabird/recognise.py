@@ -10,8 +10,9 @@ import sqlite3
 from functools import cache
 from pathlib import Path
 
-from PIL import Image, ImageOps
+from PIL import Image
 
+from . import formats
 from .images import to_srgb
 from .names import dutch, spellings
 
@@ -57,17 +58,14 @@ def _square(image: Image.Image, part: float) -> Image.Image:
 
 def embed(source) -> bytes:
     """Look twice: at almost the whole photo, and at the middle, because the bird is often small."""
-    with Image.open(source, formats=["JPEG"]) as image:
-        image.draft(None, (1200, 1200))
-        image = to_srgb(ImageOps.exif_transpose(image))
+    image = to_srgb(formats.read(source, 1200).image)
     return _pack(_square(image, part) for part in (0.9, 0.5))
 
 
 def embed_area(source, area: tuple[float, float, float, float]) -> bytes:
     """Only looks at the part pointed out: left, top, width and height as a fraction of the photo."""
-    with Image.open(source, formats=["JPEG"]) as image:
-        image = ImageOps.exif_transpose(image)
-        return _pack([to_srgb(image.crop(square_around(image.size, area)))])
+    image = formats.read(source).image
+    return _pack([to_srgb(image.crop(square_around(image.size, area)))])
 
 
 def square_around(size: tuple[int, int], area: tuple[float, float, float, float]) -> tuple[int, int, int, int]:
@@ -135,6 +133,14 @@ def label(number: int, in_dutch: bool) -> tuple[str, str]:
 def english(scientific: str) -> list[str]:
     """The English name of a species, if the model knows it."""
     return [name for name, key in _species() if key == scientific]
+
+
+def scientific(name: str) -> str | None:
+    """The scientific name for an English or scientific name, if the model knows it."""
+    if not available():
+        return None
+    wanted = name.casefold()
+    return next((key for each, key in _species() if key and wanted in (each.casefold(), key.casefold())), None)
 
 
 def pending(db: sqlite3.Connection) -> list[sqlite3.Row]:

@@ -1,11 +1,24 @@
 """Photos: comparing, changing the bird, choosing the best, and the images themselves."""
 import json
-import os
 
-from flask import Blueprint, Response, abort, flash, g, jsonify, redirect, render_template, request, send_file, url_for
+from flask import (
+    Blueprint,
+    Response,
+    abort,
+    flash,
+    g,
+    get_flashed_messages,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    session,
+    url_for,
+)
 
 from .. import history, match, recognise
-from ..images import resized, sharpness
+from ..images import for_screen, resized, sharpness
 from ..language import tr
 from ..online import folder, image_url
 from ..web import (
@@ -58,7 +71,8 @@ def detail(photo_id):
     species = one("species", photo["species_id"]) if photo["species_id"] else None
     suggestions = [] if species else match.suggest(g.db, [photo, *match.series(g.db, photo)])
     # Without a bird you compare with one suggestion at a time, never with a mix.
-    options = [s.species_id for s in suggestions if s.species_id]
+    # From Review you only compare within the series.
+    options = [s.species_id for s in suggestions if s.species_id and photo["status"] != "new"]
     chosen = request.args.get("bird", type=int)
     other = species or (one("species", chosen if chosen in options else options[0]) if options else None)
     return render_template(
@@ -77,8 +91,10 @@ def edit(photo_id):
         will_change([photo_id], tr("No longer a good photo.") if photo["good"] else tr("Added to the good photos."))
         g.db.execute("UPDATE photos SET good = 1 - good WHERE id = ?", [photo_id])
     elif action == "notes":
+        # Saved while you type, so you stay on the page.
         g.db.execute("UPDATE photos SET notes = ? WHERE id = ?", [request.form.get("notes", "").strip(), photo_id])
-        flash(tr("Saved."))
+        g.db.commit()
+        return "", 204
     elif action == "reset":
         will_change([photo_id], tr("The photo is back in Review."))
         _reset(photo_id)
@@ -94,6 +110,35 @@ def edit(photo_id):
                 return redirect(url_for("review.index", photo=request.form.get("review", photo_id, type=int)))
     save_and_tidy([photo_id])
     return redirect(url_for("photos.detail", photo_id=photo_id))
+
+
+@bp.get("/photo/<int:photo_id>/bird")
+def which_bird(photo_id):
+    """For that small window: the suggestions for one photo, and the box drawn before."""
+    photo = one("photos", photo_id)
+    suggestions = match.suggest(g.db, [photo], limit=8, new=3)
+    return jsonify(area=json.loads(photo["area"]) if photo["area"] else None, seen=bool(photo["embedding"]),
+                   look=url_for("add.look", photo_id=photo_id) if recognise.available() else None,
+                   html=render_template("_suggestions.html", suggestions=suggestions))
+
+
+@bp.post("/photo/<int:photo_id>/bird")
+def change_bird(photo_id):
+    """Another bird for one photo, from the small window on every page."""
+    photo = one("photos", photo_id)
+    species = chosen_species()
+    if not species:
+        # For a bird you do not have yet, the text comes with the typed name: then the window offers to add it.
+        *_, (category, said) = get_flashed_messages(with_categories=True)
+        return jsonify(problem=said[0], unknown=said[1]) if category == "unknown" else jsonify(problem=said)
+    # Undo always takes back the last choice, so only that one is offered.
+    session["_flashes"] = [flashed for flashed in session.get("_flashes", []) if flashed[0] != "undo"]
+    will_change([photo_id], tr("Photo added to {bird}.", bird=species["name"]))
+    assign(photo, species["id"])
+    if "good" in request.form:
+        g.db.execute("UPDATE photos SET good = 1 WHERE id = ?", [photo_id])
+    save_and_tidy([photo_id])
+    return jsonify(name=species["name"])
 
 
 def _reset(photo_id: int) -> None:
@@ -222,8 +267,12 @@ def image(photo_id):
             return send_file(resized(photo["path"], 1400), mimetype="image/jpeg", max_age=3600)
         except OSError:
             pass  # file gone: then the small image
-    if "large" in request.args and photo["path"] and os.path.isfile(photo["path"]):
-        return send_file(photo["path"], mimetype="image/jpeg", max_age=60)
+    if "large" in request.args and photo["path"]:
+        try:
+            content, mimetype = for_screen(photo["path"])
+            return send_file(content, mimetype=mimetype, max_age=60)
+        except OSError:
+            pass
     thumb = data_folder() / "thumbs" / f"{photo['sha']}.jpg"
     if thumb.is_file():
         return send_file(thumb, max_age=60)

@@ -12,20 +12,34 @@ const STORAGE_KEY = "filters";
 
 export type HiddenFilter = "species" | "family" | "location";
 
-export function readFilters(): Filters {
+/** From app.js: are you back on a page where you were before? */
+declare const returned: unknown;
+
+function readFilters(key: string): Filters {
     try {
-        return { ...NO_FILTERS, ...JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "{}") };
+        return { ...NO_FILTERS, ...JSON.parse(sessionStorage.getItem(key) ?? "{}") };
     } catch {
         return { ...NO_FILTERS };
     }
 }
 
-export function writeFilters(filters: Filters): void {
+function writeFilters(key: string, filters: Filters): void {
     try {
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(filters));
+        sessionStorage.setItem(key, JSON.stringify(filters));
     } catch {
         // Without storage the filters only work on this page.
     }
+}
+
+/**
+ * Photos and Map of one species (?s=) or one place (?g= or ?l=) start with that filled in. Null on every other page.
+ * A species page shows all its sightings; a location page follows the filters you already had.
+ */
+export function pageFilters(search: string, usual: Filters): Filters | null {
+    const params = new URLSearchParams(search);
+    const [species, area, location] = ["s", "g", "l"].map((name) => params.get(name) ?? "");
+    if (species) return { ...NO_FILTERS, species };
+    return area || location ? { ...usual, area, location } : null;
 }
 
 const byName = (a: string, b: string): number => a.localeCompare(b, "en");
@@ -61,6 +75,9 @@ export function activeCount(filters: Filters): number {
  */
 export function setupFilters(dataset: Dataset, onChange: (filters: Filters) => void, hidden: HiddenFilter[] = []): Filters {
     const form = element<HTMLFormElement>("filters");
+    // Such a choice belongs to that page: elsewhere your own filters stay as they were.
+    const own = hidden.includes("location") ? null : pageFilters(window.location.search, readFilters(STORAGE_KEY));
+    const key = own ? `${STORAGE_KEY}:${window.location.search}` : STORAGE_KEY;
     const reset = element("filter-reset");
     const toggle = element("filter-toggle");
     // On a phone the filters are behind a button, which says how many are on.
@@ -72,7 +89,7 @@ export function setupFilters(dataset: Dataset, onChange: (filters: Filters) => v
 
     const groups = [...indexSpecies(dataset).groups.values()].sort((a, b) => byName(a.name, b.name));
     const families = [...new Set(groups.map((group) => group.family))].sort(byName);
-    const years = [...new Set(dataset.sightings.map((w) => w.date.slice(0, 4)))].sort().reverse();
+    const years = [...new Set(dataset.sightings.map((w) => w.date.slice(0, 4)))].filter(Boolean).sort().reverse();
 
     const effective = (filters: Filters): Filters => {
         const result = { ...filters };
@@ -84,7 +101,7 @@ export function setupFilters(dataset: Dataset, onChange: (filters: Filters) => v
     };
     const update = () => {
         const filters = read();
-        writeFilters(filters);
+        writeFilters(key, filters);
         year.value = wholeYear(filters.from, filters.to);
         showActive(effective(filters));
         onChange(effective(filters));
@@ -127,7 +144,7 @@ export function setupFilters(dataset: Dataset, onChange: (filters: Filters) => v
         year.value = wholeYear(filters.from, filters.to);
     };
 
-    fill(readFilters());
+    fill(own && !(returned && sessionStorage.getItem(key)) ? own : readFilters(key));
     for (const name of hidden) element(`field-${name}`).hidden = true;
 
     form.addEventListener("submit", (event) => event.preventDefault());

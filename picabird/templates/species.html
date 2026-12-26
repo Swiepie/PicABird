@@ -27,7 +27,7 @@
 </ul>
 <details>
     <summary>{{ tr("Add bird") }}</summary>
-    <form method="post" action="{{ url_for('species.add') }}" class="row">
+    <form method="post" action="{{ url_for('species.add') }}" class="row" data-guard>
         <label>{{ tr("Name") }} <input name="name" required></label>
         <label>{{ tr("Scientific name") }} <input name="key"></label>
         <label>{{ tr("Family") }} <input name="family"></label>

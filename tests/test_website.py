@@ -36,8 +36,26 @@ def test_every_page_opens(env):
     client, db, *_ = env
     load(client)
     for page in ("/map", "/species/table", "/locations", "/location?g=Bos", "/photos", "/overview"):
-        assert 'data-url="/website/data"' in client.get(page).text
+        assert 'data-url="/website/data' in client.get(page).text
     merel = db.execute("SELECT id FROM species WHERE name='Merel'").fetchone()[0]
     assert client.get("/species/find?s=Turdus+merula").location == f"/species/{merel}"
     page = client.get(f"/species/{merel}").text
     assert "1</strong> sighting, on 2/3/2025, in" in page and "/location?g=Testbos" in page
+
+
+def test_photo_without_a_sighting_is_only_on_the_photos_page(env):
+    client, db, photos, data = env
+    load(client)
+    save(scene(1), photos / "a.jpg", "2025-03-02T09:16:00")
+    save(scene(2), photos / "b.jpg")
+    read(db, data, photos)
+    client.post("/species", data={"name": "Koolmees"})
+    for name, bird in (("a.jpg", "Buizerd"), ("b.jpg", "Koolmees")):       # not seen that day, and never seen
+        client.post("/review", data={"photo": photo(db, name)["id"], "species": bird})
+    usual, content = client.get("/website/data").json, client.get("/website/data?loose=1").json
+    assert len(usual["photos"]) == 1 and len(content["photos"]) == 3
+    assert len(content["species"]) == len(usual["species"]) + 1 and content["locations"] == usual["locations"]
+    extra = content["sightings"][len(usual["sightings"]):]
+    assert [(s["date"], s["time"], s["locationId"]) for s in extra] == [("", "", ""), ("2025-03-02", "09:16", "")]
+    assert {s["id"] for s in extra} < {p["sightingId"] for p in content["photos"]}
+    assert "loose=1" in client.get("/photos").text and "loose=1" not in client.get("/overview").text

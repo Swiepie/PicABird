@@ -1,10 +1,8 @@
-import { setupBackLink } from "../components/back";
 import { element, formatDate, formatNumber, h, locationLink, speciesLink } from "../components/dom";
-import { readFilters, writeFilters } from "../components/filters";
 import { showGallery } from "../components/gallery";
 import { startPage } from "../components/page";
 import { setupPhotoOrder } from "../components/photo-order";
-import { trn } from "../language";
+import { tr, trn } from "../language";
 import type { Dataset, Sighting } from "../models/types";
 import { allPhotos } from "../stats/photos";
 
@@ -40,28 +38,19 @@ const render = (dataset: Dataset, selection: Sighting[]): void => {
         trn(photos.length, "{count} photo", "{count} photos", { count: formatNumber(photos.length) });
     element("no-photos").hidden = dataset.photos.length > 0;
     showGallery(
-        photos.map(({ photo, date, species, area }) => ({
-            photo,
-            caption: `${species.name} · ${formatDate(date)} · ${area}`,
-            below: [
-                speciesLink(species.key, species.name),
-                ` · ${formatDate(date)}`,
-                h("div", { class: "muted" }, locationLink({ g: area }, area)),
-            ],
-        })),
+        photos.map(({ photo, date, species, area }) => {
+            const day = date ? formatDate(date) : tr("no date");
+            return {
+                photo,
+                caption: [species.name, day, area].filter(Boolean).join(" · "),
+                below: [
+                    speciesLink(species.key, species.name),
+                    ` · ${day}`,
+                    h("div", { class: "muted" }, area ? locationLink({ g: area }, area) : tr("No location")),
+                ],
+            };
+        }),
     );
 };
-
-// If you came from a location page (?g= or ?l=), you can go back there.
-const params = new URLSearchParams(location.search);
-if (params.has("g") || params.has("l")) {
-    const back = element<HTMLAnchorElement>("back");
-    const base = document.body.dataset.locationUrl ?? "/location/";
-    back.href = `${base}?${params}`;
-    back.hidden = false;
-    // The place filled in by the button does not stick on the other pages.
-    back.addEventListener("click", () => writeFilters({ ...readFilters(), area: "", location: "" }));
-    setupBackLink();
-}
 
 startPage({ render });
