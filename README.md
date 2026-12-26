@@ -157,7 +157,8 @@ JPG and a RAW file, you see the JPG; right-click to show the RAW file in Finder 
 
 ### Albums
 
-Done choosing? **Finish trip** turns the photos you kept into an album. No file moves: the album shows the folder `keep` of that
+When every photo of a trip has a choice, the app asks whether you are done. Not yet? Then you see **All photos** of the trip, and
+**Finish trip** at the top is there whenever you are. Finishing turns the photos you kept into an album. No file moves: the album shows the folder `keep` of that
 trip. Photos you did not choose are not in it, and **Reopen trip** takes you back to choosing.
 
 In an album you can do the same as with your other photos: see them large with their details, give a heart, select, compare,
