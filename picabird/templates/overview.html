@@ -5,6 +5,8 @@
 <h1>{{ tr("Overview") }}</h1>
 {% endblock %}
 
+{% block skeleton %}<div class="stats">{% for _ in range(4) %}<div></div>{% endfor %}</div><div class="tall"></div>{% endblock %}
+
 {% block data %}
 <dl id="totals" class="stats"></dl>
 <section class="surface">
@@ -26,6 +28,4 @@
 </section>
 {% endblock %}
 
-{% block scripts %}
-<script type="module" src="{{ url_for('static', filename='gen/overview.js') }}"></script>
-{% endblock %}
+{% block module %}<script type="module" blocking="render" src="{{ url_for('static', filename='gen/overview.js') }}"></script>{% endblock %}

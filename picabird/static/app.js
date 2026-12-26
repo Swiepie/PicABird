@@ -500,3 +500,11 @@ function neighbour(photo, key) {
     }
     return best;
 }
+
+// The page you chose lights up in the menu at once, also when it takes a moment to appear.
+document.querySelector(".sidebar").addEventListener("click", (event) => {
+    const chosen = event.target.closest("nav a");
+    if (!chosen || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    document.querySelector('.sidebar [aria-current="page"]')?.removeAttribute("aria-current");
+    chosen.setAttribute("aria-current", "page");
+});

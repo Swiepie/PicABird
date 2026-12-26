@@ -18,6 +18,9 @@
     {% if language != "en" %}<script src="{{ url_for('settings.texts') }}"></script>{% endif %}
     <script src="{{ url_for('static', filename='language.js') }}"></script>
     <script src="{{ url_for('static', filename='theme.js') }}"></script>
+    {# You keep seeing the previous page until this one is complete. #}
+    <link rel="expect" href="#page-end" blocking="render">
+    {% block module %}{% endblock %}
 </head>
 <body data-keys="{{ keys|tojson|forceescape }}" data-heart-url="{{ url_for('photos.heart', kind='p', number=0)[:-2] }}" data-good-url="{{ url_for('photos.good', photo_id=0)[:-1] }}" data-info-url="{{ url_for('photos.info', kind='p', number=0)[:-10] }}" data-news-url="{{ url_for('data.news') if news }}" data-undo-url="{{ url_for('review.undo') }}" data-species-url="{{ url_for('website.species') }}" data-location-url="{{ url_for('website.place') }}" data-languages="{{ languages.items()|list|tojson|forceescape }}"{% if tutorial %} data-tutorial{% endif %}{% if wide %} class="wide-page"{% endif %}>
     {% set here = {'website.table': 'species.index', 'website.place': 'website.places', 'tutorial.index': 'review.index'}.get(request.endpoint, request.endpoint) %}
@@ -71,5 +74,6 @@
     <script src="{{ url_for('static', filename='reveal.js') }}"></script>
     <script src="{{ url_for('static', filename='tutorial.js') }}"></script>
     {% block scripts %}{% endblock %}
+    <i id="page-end" hidden></i>
 </body>
 </html>

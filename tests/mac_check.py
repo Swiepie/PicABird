@@ -16,6 +16,7 @@ from webview.platforms.cocoa import BrowserView
 from picabird import desktop
 from picabird.app import create_app
 from picabird.db import connect
+from tests.switching import white_moments
 
 PAGES = ["", "species/1", "species/table", "locations", "photos", "hearts", "overview", "review", "add",
          "data", "settings"]
@@ -102,6 +103,15 @@ def use_window():
         window.evaluate_js("document.querySelector('[data-theme-choice=dark]').click()")
         time.sleep(1)
         look(native.window, "mac-dark.png")
+
+        def middle():
+            scale = ImageGrab.grab().width / NSScreen.screens()[0].frame().size.width
+            frame = native.window.frame()
+            x = (frame.origin.x + frame.size.width * 2 / 3) * scale
+            y = (NSScreen.screens()[0].frame().size.height - frame.origin.y - frame.size.height / 3) * scale
+            return tuple(round(value) for value in (x, y, x + 20, y + 20))
+        place = middle()
+        check("nothing white while changing pages", not white_moments(window, lambda: place))
     except Exception as error:
         problems.append(repr(error))
     print("problems:", problems, flush=True)

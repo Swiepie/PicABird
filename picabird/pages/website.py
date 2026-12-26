@@ -2,9 +2,18 @@
 
 The browser filters and counts; the code for that is in frontend/. The data from the database comes from here.
 """
-from flask import Blueprint, g, jsonify, redirect, render_template, request, url_for
+import json
+import threading
+import time
+from contextlib import closing
+from pathlib import Path
+
+from flask import Blueprint, Response, current_app, g, redirect, render_template, request, url_for
+from markupsafe import Markup
 
 from .. import places as photo_places
+from .. import language
+from ..db import connect
 from ..language import tr
 from ..web import find_species, split_place
 
@@ -15,36 +24,93 @@ NEAR = 0.001  # degrees
 # What _own() needs. Never p.*, because the recognition of all photos together is large.
 OWN = "p.id, p.online_id, p.sighting_id, p.good, p.heart, p.day, p.taken, p.lat, p.lng"
 
+QUICK = 0.3  # seconds; within that you do not notice that the page waits for its data
+LARGE = 4_000_000  # letters; with more, drawing the page itself takes long too
+
+
+class Kept:
+    """The last answers of dataset(), until something changes in the database."""
+
+    def __init__(self, folder: Path):
+        self.folder = folder
+        self.lock = threading.Lock()
+        self.watch = None
+        self.version = None
+        self.answers: dict[tuple, str] = {}
+        self.took: dict[tuple, float] = {}
+
+    def _refresh(self) -> None:
+        # This number changes with every change by another connection. So this one must stay open and never write.
+        self.watch = self.watch or connect(self.folder, check_same_thread=False)
+        version = self.watch.execute("PRAGMA data_version").fetchone()[0]
+        if version != self.version:
+            self.version, self.answers = version, {}
+
+    def get(self, *question) -> str:
+        """The answer as JSON."""
+        with self.lock:
+            self._refresh()
+            if question not in self.answers:
+                start = time.monotonic()
+                self.answers[question] = json.dumps(_dataset(*question[1:]), ensure_ascii=False, separators=(",", ":"))
+                self.took[question] = time.monotonic() - start
+            return self.answers[question]
+
+    def quickly(self, *question) -> str | None:
+        """The answer, or None if you would notice the wait: then the page shows its outline first."""
+        with self.lock:
+            self._refresh()
+            ready = question in self.answers or self.took.get(question, QUICK) < QUICK
+        answer = self.get(*question) if ready else None
+        return answer if answer and len(answer) < LARGE else None
+
+
+def prepare(app) -> None:
+    """Fetches the data when the app opens, so the first page with it does not have to wait either."""
+    def work():
+        with app.test_request_context(), closing(connect(app.config["DATA"])) as g.db:
+            for loose, places in ((True, False), (False, True), (False, False)):
+                app.config["DATASET"].get(language.current, loose, places)
+    threading.Thread(target=work, daemon=True).start()
+
+
+def _page(template: str, loose: bool = False, places: bool = False) -> str:
+    """With the data already in it if that is quick, so the page is complete the first time you see it."""
+    data = current_app.config["DATASET"].quickly(language.current, loose, places)
+    url = url_for("website.dataset", loose=1 if loose else None, places=1 if places else None)
+    # In a script element only "<" can do harm.
+    return render_template(template, data_url=url, data=data and Markup(data.replace("<", "\\u003c")))
+
 
 @bp.get("/map")
 def map_page():
-    return render_template("map.html")
+    return _page("map.html", places=True)
 
 
 @bp.get("/species/table")
 def table():
-    return render_template("table.html")
+    return _page("table.html")
 
 
 @bp.get("/locations")
 def places():
-    return render_template("locations.html")
+    return _page("locations.html")
 
 
 @bp.get("/location")
 def place():
     """One area (?g=) or sub-area (?l=)."""
-    return render_template("location.html")
+    return _page("location.html")
 
 
 @bp.get("/photos")
 def photos():
-    return render_template("photos.html")
+    return _page("photos.html", loose=True)
 
 
 @bp.get("/overview")
 def overview():
-    return render_template("overview.html")
+    return _page("overview.html")
 
 
 @bp.get("/species/find")
@@ -56,17 +122,22 @@ def species():
 
 @bp.get("/website/data")
 def dataset():
+    return Response(current_app.config["DATASET"].get(language.current, "loose" in request.args, "places" in request.args),
+                    mimetype="application/json")
+
+
+def _dataset(with_loose: bool, with_places: bool) -> dict:
     """Everything in the form of frontend/ts/models/types.ts.
 
     `loose`: for Photos, also the photos with a bird but without a sighting. They get a stand-in sighting without a
     place, which the other pages must not count.
     `places`: for the map, where the place stored in a photo stands in for a missing one.
     """
-    on_map = "places" in request.args and photo_places.enabled(g.db)
+    on_map = with_places and photo_places.enabled(g.db)
     loose = g.db.execute(f"SELECT {OWN}, s.key FROM kept p JOIN species s ON s.id = p.species_id "
                          "LEFT JOIN sightings g ON g.id = p.sighting_id WHERE g.id IS NULL AND p.missing = 0 "
                          f"{'AND p.lat IS NOT NULL ' if on_map else ''}"
-                         "ORDER BY p.good DESC, p.taken").fetchall() if on_map or "loose" in request.args else []
+                         "ORDER BY p.good DESC, p.taken").fetchall() if on_map or with_loose else []
     keys = {row["key"] for row in loose}
     species = [{"id": row["key"], "name": row["name"], "family": row["family"] or tr("Unknown"),
                 "hybrid": " x " in row["key"] or "×" in row["key"]}
@@ -97,7 +168,7 @@ def dataset():
             stand_ins.append(stand_in)
         photos.append(_own(row, stand_in["id"]))
     sightings += stand_ins
-    return jsonify(species=species, locations=places, sightings=sightings, photos=photos)
+    return {"species": species, "locations": places, "sightings": sightings, "photos": photos}
 
 
 def _fill_places(sightings: list[dict]) -> None:

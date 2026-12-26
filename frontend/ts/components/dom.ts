@@ -25,9 +25,20 @@ export const formatNumber = (value: number): string => value.toLocaleString(loca
 export const sightings = (count: number): string => 
     trn(count, "{count} sighting", "{count} sightings", { count: formatNumber(count) });
 
+/** Writing a date is slow, and with thousands of photos the same days come back often. */
+const dates = new Map<string, string>();
+let writer: Intl.DateTimeFormat | undefined;
+
 /** "2025-03-02" becomes "2 Mar 2025". */
 export function formatDate(iso: string): string {
-    return new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
+    let text = dates.get(iso);
+    if (!text) {
+        writer ??= new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", year: "numeric" });
+        const day = new Date(iso);
+        text = Number.isNaN(day.getTime()) ? iso : writer.format(day);
+        dates.set(iso, text);
+    }
+    return text;
 }
 
 export function formatMonth(month: string): string {

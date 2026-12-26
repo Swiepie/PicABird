@@ -10,6 +10,8 @@ import { heartButton, type Picture, thumbnail } from "./photo";
 
 /** Enough to fill the window, so you never see the page empty first. */
 const FIRST = 60;
+/** These are always in view, so their images do not wait until the page is drawn. */
+const AT_ONCE = 12;
 
 export interface GalleryItem extends Picture {
     /** Shown below the thumbnail; only made when the photo is nearly in view. */
@@ -69,6 +71,7 @@ export function showGallery(items: GalleryItem[]): void {
         return place;
     });
     fill(places.slice(0, FIRST));
+    for (const image of places.slice(0, AT_ONCE).flatMap((place) => [...place.querySelectorAll("img")])) image.loading = "eager";
     list.replaceChildren(...places);
     near = new IntersectionObserver(
         (seen) => fillNearby(list, seen.filter((entry) => entry.isIntersecting).map((entry) => entry.target)),

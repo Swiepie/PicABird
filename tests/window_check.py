@@ -12,6 +12,7 @@ from waitress import create_server
 
 from picabird import desktop
 from picabird.app import create_app
+from tests.switching import white_moments
 
 problems = []
 
@@ -26,7 +27,7 @@ def stuck():
     finish()
 
 
-watchdog = threading.Timer(100, stuck)
+watchdog = threading.Timer(160, stuck)
 watchdog.daemon = True
 watchdog.start()
 
@@ -71,6 +72,16 @@ def use_window():
         time.sleep(4)  # a script while changing pages never gets an answer
         wait_for("choose folder", lambda: window.evaluate_js("!!document.querySelector('[name=pick]')"))
         wait_for("remembered theme", lambda: window.evaluate_js("document.documentElement.dataset.theme") != old)
+        if new == "dark":
+            def middle():
+                if sys.platform == "win32":
+                    form = window.native
+                    x, y = form.Left + form.Width * 2 // 3, form.Top + form.Height * 2 // 3
+                else:
+                    x, y = window.x + window.width * 2 // 3, window.y + window.height * 2 // 3
+                return x, y, x + 20, y + 20
+            if white_moments(window, middle):
+                problems.append("white while changing pages")
         # The file dialogs wait for a person: open one the way the page does, and take a picture.
         window.evaluate_js("document.querySelector('form[action$=download] button').click()")
         time.sleep(5)

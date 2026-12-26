@@ -143,7 +143,8 @@ def show_window():
 
 @bp.post("/window")
 def colour_window():
-    """The Windows title bar gets the colour of the sidebar."""
+    """The Windows title bar gets the colour of the sidebar, and the window behind the page that of the page."""
+    desktop.colour_background(request.form.get("background", ""))
     desktop.colour_title_bar(request.form.get("colour", ""), bool(request.form.get("dark")))
     return "", 204
 

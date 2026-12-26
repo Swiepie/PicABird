@@ -16,6 +16,4 @@
 <div id="species-table" class="table-wrap"></div>
 {% endblock %}
 
-{% block scripts %}
-<script type="module" src="{{ url_for('static', filename='gen/table.js') }}"></script>
-{% endblock %}
+{% block module %}<script type="module" blocking="render" src="{{ url_for('static', filename='gen/table.js') }}"></script>{% endblock %}

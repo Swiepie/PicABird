@@ -57,6 +57,14 @@
 
 * { box-sizing: border-box; }
 
+/* From one page to the next: the old one stays until the new one is there, and then fades into it. */
+@view-transition { navigation: auto; }
+::view-transition { pointer-events: none; }
+::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.12s; }
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}
+
 /* A scrollbar that appears must not push the page aside. */
 /* No bouncing past the end of the page. Not in WebKit: there this rule on html blocks
    all scrolling with a trackpad. The window on the Mac turns the bouncing off itself (desktop.py). */
