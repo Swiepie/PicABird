@@ -113,7 +113,7 @@ def use_window():
         press("right")
         check(f"trip, after a click on a button: {focus()}", focus() == "thumb")
 
-        go("photos")
+        go("trips/1")  # in Photos there is only one, so nothing to browse
         click(".thumb")
         user32.ShowWindow(desktop._handle(), 6)  # to the taskbar
         time.sleep(1)
