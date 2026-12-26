@@ -108,7 +108,7 @@ def use_window():
         time.sleep(2)
         check("trip, escape closes the large photo", not shown())
 
-        go("trips/1")
+        go("trips/1?folder=open")  # the address it already has does not load again
         click("[data-flip-all]")
         press("right")
         check(f"trip, after a click on a button: {focus()}", focus() == "thumb")
