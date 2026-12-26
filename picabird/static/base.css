@@ -233,10 +233,10 @@ body:has(.bar-bottom:not([hidden])) #toast { bottom: 6.5rem; }
 
 /* A button gives way a little while you press it. The invisible edge keeps a click at the very side on the button. */
 @media (prefers-reduced-motion: no-preference) {
-    :is(.button, .link, .back, .heart, .enlarge, .preset, .swatch, .choice, .viewer button):not(:disabled) { transition: scale 0.15s, opacity 0.15s; }
-    :is(.button, .link, .back, .heart, .enlarge, .preset, .swatch, .choice, .viewer button):not(:disabled):active { scale: 0.95; transition-duration: 0.05s; }
+    :is(.button, .link, .back, .heart, .preset, .swatch, .choice, .viewer button):not(:disabled) { transition: scale 0.15s, opacity 0.15s; }
+    :is(.button, .link, .back, .heart, .preset, .swatch, .choice, .viewer button):not(:disabled):active { scale: 0.95; transition-duration: 0.05s; }
     .choice:not(:disabled):active { scale: 0.98; }
-    :is(.button, .link, .back, .heart, .enlarge, .preset, .swatch, .choice, .viewer button):not(:disabled):active::before { content: ""; position: absolute; inset: -0.375rem; }
+    :is(.button, .link, .back, .heart, .preset, .swatch, .choice, .viewer button):not(:disabled):active::before { content: ""; position: absolute; inset: -0.375rem; }
 }
 
 /* Forms */

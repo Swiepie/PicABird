@@ -459,7 +459,7 @@ document.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || busyTyping(event)) return;
     const photo = document.activeElement.closest(".thumb, .card");
     if (event.key === "Enter" && photo?.dataset.large) {
-        // Also while selecting, where a click and the space bar tick.
+        // Also while selecting, where a click ticks.
         event.preventDefault();
         openThumb(photo);
         return;

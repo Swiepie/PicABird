@@ -11,7 +11,7 @@ document.addEventListener("click", (event) => {
 function openCompare(boxes, group, button) {
     const title = group?.querySelector("h2").firstChild.textContent.trim(); // already at the top
     const items = boxes.map((box) => {
-        const item = box.parentElement;
+        const item = box.closest("li");
         const thumb = item.querySelector(".thumb");
         const small = item.querySelector("img")?.src;
         const large = thumb?.dataset.large ?? (box.name === "online" ? `/online/${box.value}?large=1` : `/image/${box.value}?large=1`);

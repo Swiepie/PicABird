@@ -9,7 +9,7 @@ function openThumb(thumb) {
     const gallery = thumb.closest("[data-gallery]") ?? document.body;
     const all = [...gallery.querySelectorAll("[data-large]")].filter((item) => !item.closest("[hidden]"));
     const decideUrl = gallery.dataset.decideUrl;
-    const items = all.map((item) => ({ ...item.dataset, box: decideUrl ? null : boxOf(item), photo: item.parentElement.querySelector(".select")?.value, small: item.querySelector("img")?.src, ...heartOf(item) }));
+    const items = all.map((item) => ({ ...item.dataset, box: decideUrl ? null : boxOf(item), photo: item.closest("li")?.querySelector(".select")?.value, small: item.querySelector("img")?.src, ...heartOf(item) }));
     openViewer(items, all.indexOf(thumb), (index) => all[index].focus(), decideUrl);
 }
 

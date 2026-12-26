@@ -38,7 +38,7 @@ main { max-width: none; padding: 1.25rem 1.25rem 2rem; }
 .segments :is([aria-current="page"], [aria-pressed="true"])::before { background: var(--chosen); box-shadow: none; }
 
 .photos { --gap: 0.375rem; row-gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
-.photos .thumb img, .thumb[aria-pressed="true"] img, :is(.selecting, .tidy, main:has([data-always])) li:has(.select:checked) img { outline-offset: -3px; }
+.photos .thumb img, .thumb[aria-pressed="true"] img, :is(.selecting, main:has([data-always])) li:has(.select:checked) img { outline-offset: -3px; }
 .card { padding: 0 0 0.5rem; border: 1px solid transparent; border-radius: 0; }
 .card strong, .card > span:not(.no-photo) { margin: 0 0.625rem; }
 .card > span:not(.no-photo) { display: block; }

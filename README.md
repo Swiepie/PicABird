@@ -126,9 +126,10 @@ also forgets the places it read. The photos themselves never change.
 
 ![The Clean up page: nearly identical photos together, with the sharpest one ticked](docs/clean-up.webp)
 
-**Clean up** shows nearly identical photos together, or all photos of a bird on one day. Click what you want to keep; the rest
+**Clean up** shows nearly identical photos together, or all photos of a bird on one day. Tick what you want to keep; the rest
 goes to the folder `set aside`, and you can always bring it back. The sharpest is only a suggestion. Good photos and photos with
 a heart are already ticked. **Compare** puts two photos side by side, and they zoom and move together.
+Ticking works as in **Review**, also in **Trips**: a click on the photo itself shows it large.
 
 **Delete** moves photos to the bin of your computer, with their RAW files, after one confirmation. The app itself never erases a photo: if a disk has
 no bin, like many network drives, the file stays and the app says so. If you put a photo back from the bin, the app finds it

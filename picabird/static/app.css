@@ -83,28 +83,24 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 0.375em; font: inherit
     .select { transition: background-color 0.12s, border-color 0.12s; }
     .select::before { transition: opacity 0.12s, scale 0.12s; }
 }
-:is(.selecting, .tidy) .select, main:has([data-always]) .select { display: block; }
-:is(.selecting, .tidy, main:has([data-always])) .photos:has(.select) .thumb { cursor: pointer; }
-:is(.selecting, .tidy, main:has([data-always])) li:has(.select:checked) :is(img, .no-photo) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.selecting .select { display: block; }
+.selecting .photos:has(.select) .thumb { cursor: pointer; }
+:is(.selecting, main:has([data-always])) li:has(.select:checked) :is(img, .no-photo) { outline: 3px solid var(--accent); outline-offset: 2px; }
 .lasso { position: absolute; z-index: 6; pointer-events: none; background: color-mix(in srgb, var(--accent) 18%, transparent); border: 1px solid var(--accent); border-radius: 2px; }
 .lassoing { user-select: none; -webkit-user-select: none; }
 
-/* Clean up: what you do not keep becomes lighter. */
+/* Trips */
 .trip { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.75rem; }
 .trip > div { flex: 1; min-width: 0; }
 .trip > div > * { display: block; }
 .trip form { margin: 0; }
 .segments .muted { font-weight: 400; }
+/* Clean up: what you do not keep becomes lighter, as in Review. */
 .tidy { margin-bottom: 1.25rem; }
 .tidy > .heading { margin-bottom: 0.875rem; }
 .tidy > .heading h2 { margin: 0 auto 0 0; }
 .tidy [data-kept] { min-width: 11rem; text-align: right; }
-.tidy:has(.select:checked) li:not(:has(.select:checked)) img { opacity: 0.45; }
-.enlarge { position: absolute; z-index: 1; top: 2.75rem; right: 0.5rem; display: grid; place-items: center; width: 1.875rem; height: 1.875rem; padding: 0; color: var(--text); background: var(--surface); border: 0; border-radius: 50%; corner-shape: round; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); cursor: zoom-in; }
-@media (hover: hover) {
-    .enlarge:not(:focus-visible) { opacity: 0; }
-    li:hover .enlarge, .thumb:focus ~ .enlarge { opacity: 1; }
-}
+.tidy:has(.select:checked) li:not(:has(.select:checked)) img { opacity: 0.35; }
 
 /* Adding and pointing out */
 .drop { display: grid; place-items: center; align-content: center; gap: 0.75rem; min-height: 26rem; padding: 2rem; text-align: center; background: var(--surface); border: 2px dashed var(--line); border-radius: calc(var(--radius-l) * 1.4); }
