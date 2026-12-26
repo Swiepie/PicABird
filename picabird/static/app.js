@@ -1,10 +1,44 @@
-// Searching species while you type.
+// Searching species while you type, and choosing which ones you see and in what order.
 const filter = document.getElementById("species-filter");
+const speciesShow = document.getElementById("species-show");
+const speciesOrder = document.getElementById("species-order");
+const speciesCards = [...document.querySelectorAll("[data-name]")]; // by name, the ones without a photo last
+const SPECIES_ORDERS = {
+    seen: (a, b) => b.seen.localeCompare(a.seen),
+    sightings: (a, b) => b.sightings - a.sightings,
+    photos: (a, b) => b.photos - a.photos,
+    // Without a family last.
+    family: (a, b) => !a.family - !b.family || a.family.localeCompare(b.family, document.documentElement.lang),
+};
 function searchSpecies() {
     const text = filter.value.trim().toLowerCase();
-    for (const item of document.querySelectorAll("[data-name]")) item.hidden = !item.dataset.name.includes(text);
+    const only = speciesShow.value;
+    for (const item of speciesCards) {
+        item.hidden = !item.dataset.name.includes(text) || (only !== "" && !item.dataset.is.split(" ").includes(only));
+    }
+    const shown = speciesCards.filter((item) => !item.hidden).length;
+    const total = speciesCards.length;
+    document.getElementById("species-count").textContent =
+        shown === total ? total : tr("{number} of {total}", { number: shown, total });
+    document.getElementById("no-species").hidden = shown > 0 || total === 0;
 }
-filter?.addEventListener("input", searchSpecies);
+function sortSpecies() {
+    const order = SPECIES_ORDERS[speciesOrder.value];
+    const cards = order ? speciesCards.toSorted((a, b) => order(a.dataset, b.dataset)) : speciesCards;
+    document.querySelector(".cards").append(...cards);
+}
+if (filter) {
+    filter.addEventListener("input", searchSpecies);
+    for (const [select, key, apply] of [[speciesShow, "species-show", searchSpecies], [speciesOrder, "species-order", sortSpecies]]) {
+        select.value = localStorage.getItem(key) ?? "";
+        if (select.selectedIndex < 0) select.value = "";
+        select.addEventListener("change", () => {
+            localStorage.setItem(key, select.value);
+            apply();
+        });
+    }
+    if (speciesOrder.value) sortSpecies();
+}
 
 // Enter in the field chooses the typed bird, not the first button (the top suggestion).
 document.addEventListener("keydown", (event) => {

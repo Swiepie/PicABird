@@ -209,3 +209,6 @@ h3 { margin: 1.25rem 0 0.75rem; font-size: 0.9375rem; font-weight: 600; }
 
 /* Credits and licences */
 .licence { margin: 1rem 0 0; font: inherit; font-size: calc(0.8125rem * var(--small-size)); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Species: which ones, and in what order */
+.species-choice { margin-bottom: 1.25rem; }
