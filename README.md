@@ -99,6 +99,8 @@ Drop in a photo and draw a box around the bird. Recognition only looks at that p
 Click a photo to see it large, and click again for actual size. Zoom by pinching on a trackpad, and drag to move around. The
 arrow keys go from photo to photo.
 
+- **Species** can be sorted by name, last seen, most seen, most photos or family, and can show only the birds without a good
+  photo, without any photo, or with a heart. The app remembers your choice.
 - **Hearts** are your favourites: click the heart in the corner of a photo. You see them together in **Hearts**.
 - **Good photos** come first for each bird: click the star in the large photo.
 - **Select** lets you move several photos to another bird, compare, export or delete them at once. You can also draw a box over
