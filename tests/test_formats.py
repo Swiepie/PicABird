@@ -89,7 +89,7 @@ def test_from_scan_to_export(env, tmp_path):
             answer = client.get(f"/image/{number}{size}")
             assert answer.mimetype == "image/jpeg" and Image.open(io.BytesIO(answer.data)).format == "JPEG"
     client.post("/photos/together", data={"photo": ids, "species": "Merel"})
-    assert files(photos) == ["Photos Library.photoslibrary/x.heic", "Screenshot.png", "birds/Merel 2025-03-02.dng",
+    assert files(photos) == ["Photos Library.photoslibrary/x.heic", "Screenshot.png", "birds/Merel 2025-03-02 (2).dng",
                              "birds/Merel 2025-03-02.heic"]
     assert read(db, data, photos)["new"] == 0
     target = tmp_path / "out"
@@ -112,16 +112,16 @@ def test_raw_file_of_a_photo_is_not_a_second_photo(env):
     save_raw(scene(6), photos / "P3.dng", "2025-03-02T10:00:00")  # another photo at the same moment
     assert read(db, data, photos)["new"] == 3
     assert sorted(Path(row["path"]).name for row in db.execute("SELECT path FROM photos")) == ["P1.JPG", "P2.JPG", "P3.dng"]
-    # The JPG goes to "birds", and one goes to the bin: the RAW files stay, and still are no photos of their own.
+    # The JPG goes to "birds", with its RAW file, and one was deleted by an earlier version: still no photos of their own.
     client.post("/photos/together", data={"photo": photo(db, "P1.JPG")["id"], "species": "Merel"})
     db.execute("UPDATE photos SET trashed = path, path = '', missing = 1 WHERE path LIKE '%P2.JPG'")
     db.commit()
     (photos / "sub" / "P2.JPG").unlink()
-    assert (photos / "P1.dng").exists() and read(db, data, photos)["new"] == 0
+    assert (photos / "birds" / "Merel 2025-03-02.dng").exists() and read(db, data, photos)["new"] == 0
     # If the photo itself is gone, the RAW file is all there is.
     (photos / "birds" / "Merel 2025-03-02.jpg").unlink()
     read(db, data, photos)
-    assert read(db, data, photos)["new"] == 1 and photo(db, "P1.dng")
+    assert read(db, data, photos)["new"] == 1 and photo(db, "Merel 2025-03-02.dng")
 
 
 def test_raw_file_with_the_name_of_another_photo_in_birds(env, tmp_path):
@@ -131,7 +131,10 @@ def test_raw_file_with_the_name_of_another_photo_in_birds(env, tmp_path):
     save_raw(scene(7), photos / "P2.dng", "2025-03-02T11:00:00")
     read(db, data, photos)
     client.post("/photos/together", data={"photo": [row["id"] for row in db.execute("SELECT id FROM photos")], "species": "Merel"})
-    assert files(photos) == ["birds/Merel 2025-03-02.dng", "birds/Merel 2025-03-02.jpg"]
+    assert files(photos) == ["birds/Merel 2025-03-02 (2).dng", "birds/Merel 2025-03-02.jpg"]
+    # Before, both could have the same name. That may still be so.
+    (photos / "birds" / "Merel 2025-03-02 (2).dng").rename(photos / "birds" / "Merel 2025-03-02.dng")
+    read(db, data, photos)
     # On another computer both come back with their bird.
     other = tmp_path / "other"
     prepare(other)

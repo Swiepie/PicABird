@@ -1,5 +1,5 @@
 """Puts linked photos in the folder "birds", with the name of the bird. Skipped photos go to
-"skipped", and what you do not keep in Clean up goes to "set aside".
+"skipped", and what you do not keep in Clean up goes to "set aside". The RAW file of a photo goes along, see companions.py.
 
 An existing file is never overwritten, and the old place is remembered. To another
 disk, a file is first copied and checked, and only then deleted.
@@ -14,15 +14,17 @@ import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import legacy
+from . import companions, legacy
+from .companions import Folders
 from .db import setting
-from .formats import suffix_for
+from .formats import is_raw, suffix_for
 from .language import tr, trn
 from .scan import file_sha
 
 FOLDER = "birds"
 OTHER = {"skipped": "skipped", "aside": "set aside"}  # there the photos keep their own name
 SORTED = ("auto", "confirmed", *OTHER)
+Move = tuple[Path, Path, str, str]  # from, and the folder, name and extension it gets
 RESERVED = re.compile(r"(con|prn|aux|nul|com\d|lpt\d)$", re.IGNORECASE)
 
 lock = threading.Lock()  # whoever moves or throws away files does so alone
@@ -91,31 +93,98 @@ def claim(folder: Path, stem: str, suffix: str) -> Path:
             number += 1
 
 
-def _rename(db: sqlite3.Connection, photo: sqlite3.Row, folder: Path, stem: str, suffix: str) -> Path:
-    source = Path(photo["path"])
+def _claim_all(moves: list[Move], folders: Folders | None) -> list[Path]:
+    """The same free number for a photo and everything that goes along, so they still belong together by name.
+
+    `folders`: then no other photo has that name either, also not one of another kind.
+    """
+    number = 0
+    while True:
+        number += 1
+        extra = "" if number == 1 else f" ({number})"
+        if folders and any(folders.files(folder, stem + extra) for _, folder, stem, _ in moves):
+            continue
+        done = []
+        try:
+            for _, folder, stem, suffix in moves:
+                target = folder / f"{stem}{extra}{suffix}"
+                target.open("x").close()
+                done.append(target)
+            return done
+        except OSError as error:
+            for target in done:
+                target.unlink(missing_ok=True)
+            if not isinstance(error, FileExistsError):
+                raise
+
+
+def _rename(db: sqlite3.Connection, photo: sqlite3.Row, move: Move, raws: list[Move], folders: Folders,
+            alone: bool = False) -> list[str]:
+    """Moves the photo and what belongs to it. Returns what did not go along; the photo itself raises an OSError.
+
+    `alone`: under a name that no other photo in that folder has.
+    """
+    source = move[0]
     stat = source.stat()
     if (stat.st_mtime, stat.st_size) != (photo["mtime"], photo["size"]):
         raise OSError(tr("changed in the meantime, read your photos in again first"))
-    folder.mkdir(parents=True, exist_ok=True)
-    target = claim(folder, stem, suffix)
+    moves = {each[0]: each for each in (move, *raws)}
+    for path, host, suffix in companions.sidecars(list(moves), folders):
+        _, folder, stem, kind = moves[host]
+        entry = (path, folder, stem, suffix if suffix == path.suffix else kind + path.suffix)
+        # Two of the same kind from different folders: the second one stays.
+        if (folder, stem, entry[3].lower()) not in [(*each[1:3], each[3].lower()) for each in moves.values()]:
+            moves[path] = entry
+    for _, folder, _, _ in moves.values():
+        folder.mkdir(parents=True, exist_ok=True)
+    target, *others = _claim_all(list(moves.values()), folders if alone else None)
     try:
         _move(source, target, photo["sha"])
     except OSError:
-        target.unlink(missing_ok=True)  # our own file; the photo is still in the old place
+        for path in (target, *others):
+            path.unlink(missing_ok=True)  # our own files; the photo is still in the old place
         raise
+    folders.moved(source, target)
     stat = target.stat()
     db.execute("UPDATE photos SET path = ?, mtime = ?, size = ? WHERE id = ?",
                [str(target), stat.st_mtime, stat.st_size, photo["id"]])
     db.commit()
-    return target
+    problems = []
+    for path, goal in zip(list(moves)[1:], others):
+        try:
+            _bring(db, photo["id"], path, goal)
+            folders.moved(path, goal)
+        except OSError as error:
+            goal.unlink(missing_ok=True)
+            problems.append(f"{path.name} ({error.strerror or error})")
+    return problems
 
 
-def _move(source: Path, target: Path, sha: str) -> None:
+def _bring(db: sqlite3.Connection, photo_id: int, source: Path, target: Path) -> None:
+    if not is_raw(source):
+        return _move(source, target)
+    known = db.execute("SELECT orig_path FROM raw_files WHERE path = ?", [str(source)]).fetchone()
+    original = known["orig_path"] if known and known["orig_path"] else str(source)
+    # Remember first, only then move.
+    companions.remember(db, target, source.stat(), photo_id, None if original == str(target) else original)
+    db.commit()
+    try:
+        _move(source, target)
+    except OSError:
+        db.execute("DELETE FROM raw_files WHERE path = ?", [str(target)])
+        db.commit()
+        raise
+    db.execute("DELETE FROM raw_files WHERE path = ?", [str(source)])
+    db.commit()
+
+
+def _move(source: Path, target: Path, sha: str | None = None) -> None:
     try:
         os.replace(source, target)
     except OSError as error:
         if error.errno != errno.EXDEV:
             raise
+        sha = sha or file_sha(source)
         shutil.copy2(source, target)
         if file_sha(target) != sha:
             raise OSError(tr("the copy is not right")) from error
@@ -150,11 +219,32 @@ def _roots(db: sqlite3.Connection) -> list[Path]:
     return [Path(row["path"]) for row in db.execute("SELECT path FROM folders ORDER BY rowid")]
 
 
-def _put_back(db: sqlite3.Connection, photo: sqlite3.Row) -> None:
-    original = Path(photo["orig_path"])
-    _rename(db, photo, original.parent, original.stem, original.suffix)
+def _to(path: Path, original: Path) -> Move:
+    return path, original.parent, original.stem, original.suffix
+
+
+def _put_back(db: sqlite3.Connection, photo: sqlite3.Row, folders: Folders) -> list[str]:
+    came = {Path(row["path"]): Path(row["orig_path"]) for row in db.execute(
+        "SELECT path, orig_path FROM raw_files WHERE photo_id = ? AND orig_path IS NOT NULL", [photo["id"]])}
+    found = companions.raws(db, photo, folders)
+    raws = [_to(path, came[path]) for path in found.sure + found.likely if path in came]
+    problems = _rename(db, photo, _to(Path(photo["path"]), Path(photo["orig_path"])), raws, folders)
     db.execute("UPDATE photos SET orig_path = NULL WHERE id = ?", [photo["id"]])
     db.commit()
+    return problems
+
+
+def _sort(db: sqlite3.Connection, photo: sqlite3.Row, data: Path, roots: list[Path], wanted: tuple[Path, str, str],
+          folders: Folders) -> list[str]:
+    folder, stem, suffix = wanted
+    raws, name = [], OTHER.get(photo["status"], FOLDER)
+    if photo["status"] != "aside" or not companions.needed(db, photo, folders, set()):
+        found = companions.raws(db, photo, folders)
+        # A RAW file in another photo folder stays there: that can be another disk.
+        raws = [(path, folder, stem, path.suffix if photo["status"] in OTHER else suffix_for(path.name))
+                for path in found.sure + found.likely if target_folder(path, data, roots, name) == folder]
+    return _rename(db, photo, (Path(photo["path"]), folder, stem, suffix), raws, folders,
+                   alone=photo["status"] not in OTHER)
 
 
 def waiting(db: sqlite3.Connection, data: Path) -> int:
@@ -169,7 +259,7 @@ def tidy(db: sqlite3.Connection, data: Path, ids: list[int] | None = None, progr
     if not enabled(db):
         return result
     with lock:
-        roots = _roots(db)
+        roots, folders = _roots(db), Folders()
         rows = _rows(db, ids)
         for index, photo in enumerate(rows, 1):
             if progress:
@@ -183,9 +273,9 @@ def tidy(db: sqlite3.Connection, data: Path, ids: list[int] | None = None, progr
                         # Remember first, only then move.
                         db.execute("UPDATE photos SET orig_path = path WHERE id = ?", [photo["id"]])
                         db.commit()
-                    _rename(db, photo, *wanted)
+                    result.problems += _sort(db, photo, data, roots, wanted, folders)
                 elif photo["orig_path"] and photo["orig_path"] != photo["path"]:
-                    _put_back(db, photo)
+                    result.problems += _put_back(db, photo, folders)
                 else:
                     continue
                 result.moved += 1
@@ -198,12 +288,13 @@ def undo(db: sqlite3.Connection, progress=None) -> Result:
     """Puts every moved photo back under its old name."""
     result = Result()
     with lock:
+        folders = Folders()
         rows = [r for r in _rows(db, None) if r["orig_path"] and r["orig_path"] != r["path"]]
         for index, photo in enumerate(rows, 1):
             if progress:
                 progress(index, len(rows))
             try:
-                _put_back(db, photo)
+                result.problems += _put_back(db, photo, folders)
                 result.moved += 1
             except OSError as error:
                 result.problems.append(f"{Path(photo['path']).name} ({error.strerror or error})")
