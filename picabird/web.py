@@ -4,10 +4,10 @@ import sqlite3
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from flask import abort, current_app, flash, g, redirect, request, url_for
+from flask import Response, abort, current_app, flash, g, jsonify, redirect, request, url_for
 from werkzeug.utils import secure_filename
 
-from . import formats, history, legacy, match, organise, places, recognise, scan
+from . import desktop, formats, history, legacy, match, organise, places, recognise, scan
 from .jobs import Job
 from .language import tr, trn
 from .names import in_dutch, scientific_name
@@ -132,6 +132,17 @@ def checked_numbers(name: str) -> list[int]:
 
 def checked_photos() -> list[sqlite3.Row]:
     return [one("photos", i) for i in checked_numbers("photo")]
+
+
+def show_file(path: Path) -> Response:
+    """Shows a file in Finder or Explorer. The answer is for reveal.js."""
+    if not path.is_file():
+        return jsonify(problem=tr("This file is no longer there."))
+    try:
+        desktop.reveal(path)
+    except (OSError, desktop.subprocess.SubprocessError) as error:
+        return jsonify(problem=tr("The folder did not open: {error}.", error=error))
+    return jsonify(problem="")
 
 
 def assign(photo: sqlite3.Row, species_id: int) -> None:

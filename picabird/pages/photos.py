@@ -1,5 +1,6 @@
 """Photos: comparing, changing the bird, choosing the best, and the images themselves."""
 import json
+from pathlib import Path
 
 from flask import (
     Blueprint,
@@ -32,6 +33,7 @@ from ..web import (
     one,
     plural,
     save_and_tidy,
+    show_file,
     will_change,
 )
 
@@ -293,6 +295,22 @@ def image(photo_id):
     if thumb.is_file():
         return send_file(thumb, max_age=60)
     return Response(NOT_FOUND.format(tr("File not found")), mimetype="image/svg+xml")
+
+
+@bp.post("/image/<int:photo_id>/show")
+def reveal(photo_id):
+    """In Finder or Explorer."""
+    return show_file(Path(one("photos", photo_id)["path"]))
+
+
+@bp.post("/online/<int:online_id>/show")
+def reveal_online(online_id):
+    """The copy the app downloaded, if there is one."""
+    one("online_photos", online_id)
+    path = folder(data_folder()) / f"{online_id}.jpg"
+    if not path.is_file():
+        return jsonify(problem=tr("This photo is only online, not on your computer."))
+    return show_file(path)
 
 
 @bp.get("/online/<int:online_id>")

@@ -21,7 +21,7 @@ from flask import (
 from .. import desktop, formats, history, similar, spot, trips
 from ..images import for_screen, resized
 from ..language import tr
-from ..web import checked_numbers, data_folder, go_back, one, plural
+from ..web import checked_numbers, data_folder, go_back, one, plural, show_file
 
 bp = Blueprint("trip", __name__, url_prefix="/trips")
 
@@ -243,11 +243,4 @@ def reveal(number):
     photo, path = _photo(number)
     root = Path(one("trips", photo["trip_id"])["path"])
     raw = trips.contents(root).raws.get((photo["place"], photo["name"]))
-    path = trips.full(root, *raw[0]) if raw else path
-    if not path.is_file():
-        return jsonify(problem=tr("This file is no longer there."))
-    try:
-        desktop.reveal(path)
-    except (OSError, desktop.subprocess.SubprocessError) as error:
-        return jsonify(problem=tr("The folder did not open: {error}.", error=error))
-    return jsonify(problem="")
+    return show_file(trips.full(root, *raw[0]) if raw else path)
