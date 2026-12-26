@@ -100,6 +100,8 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 0.375em; font: inherit
 .trip > div > * { display: block; }
 .trip form { margin: 0; }
 .segments .muted { font-weight: 400; }
+/* All photos of a trip: what you rejected is lighter. */
+.rejected img { opacity: 0.35; }
 /* Clean up: what you do not keep becomes lighter, as in Review. */
 .tidy { margin-bottom: 1.25rem; }
 .tidy > .heading { margin-bottom: 0.875rem; }

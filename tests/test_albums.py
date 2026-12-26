@@ -165,3 +165,16 @@ def test_database_from_before_albums(trip):  # noqa: F811
                      "ALTER TABLE trip_photos DROP COLUMN heart; PRAGMA user_version = 12;")
     prepare(data)
     assert client.get("/trips/1").text.count('class="thumb"') == 5 and client.get("/albums").status_code == 200
+
+
+def test_all_photos_of_a_trip(trip):  # noqa: F811
+    """What finish.js needs to ask whether you are done, and the page with every photo."""
+    client, db, root, _ = trip
+    client.post("/trips/1", data={"photo": number(db, "P1"), "to": "keep"})
+    client.post("/trips/1", data={"photo": number(db, "P3"), "to": "drop"})
+    page = client.get("/trips/1?folder=all").text
+    assert page.count('class="thumb"') == 5 and page.count('class="rejected"') == 1 and " · Keep" in page
+    assert 'data-left="3" data-kept="1" data-rejected="1"' in page and 'data-all-url="/trips/1?folder=all"' in page
+    # Changing your mind works here too.
+    client.post("/trips/1", data={"photo": [number(db, "P1"), number(db, "P3")], "to": "keep"})
+    assert {"keep/P1.ORF", "keep/P3.ORF"} <= set(tree(root))

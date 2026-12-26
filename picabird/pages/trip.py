@@ -125,11 +125,11 @@ def detail(trip_id):
     now = trips.refresh(g.db, data_folder(), trip)
     _reader().start(trip)
     view = request.args.get("folder", "open")
-    if view not in NAMES and view != "doubles":
+    if view not in NAMES and view not in ("doubles", "all"):
         abort(404)
     rows = g.db.execute("SELECT * FROM trip_photos WHERE trip_id = ?", [trip_id]).fetchall()
     counts = {place: sum(row["place"] == place for row in rows) for place in NAMES}
-    shown = sorted((row for row in rows if row["place"] == view), key=lambda row: _natural(row["name"]))
+    shown = sorted((row for row in rows if view in (row["place"], "all")), key=lambda row: _natural(row["name"]))
     groups, pages, page = [], 1, 1
     if view == "doubles":
         dated = [row for row in rows if row["place"] == "open" and row["hash"]]
