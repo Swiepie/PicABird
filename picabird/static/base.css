@@ -140,6 +140,10 @@ body {
 [data-window="mac"] .sidebar { z-index: 30; }
 [data-window="mac"] main { padding-top: calc(var(--bar) + 1rem); }
 
+/* On Windows the strip is above the page (titlebar.py), so here it only takes less space. */
+[data-window="windows"] .sidebar { padding-top: 0.5rem; }
+[data-window="windows"] main { padding-top: 1rem; }
+
 /* Contents */
 .page { display: flex; flex-direction: column; min-width: 0; }
 main { flex: 1; width: 100%; max-width: 82rem; margin: 0 auto; padding: 2rem 2.25rem 3rem; }

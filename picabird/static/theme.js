@@ -54,20 +54,40 @@ for (const type of ["pageswap", "pagereveal"]) {
         }
     };
 
-    // Windows draws the title bar itself, and behind the page is the window; we only pass on the colours.
+    // On Windows the title bar is not part of the page, and behind the page is the window.
+    // We pass on the colours, and how far the sidebar goes. Under a question everything is darker.
     let told = "";
+    let busy = false;
     const colourWindow = () => {
-        if (!document.documentElement.dataset.window) return;
+        const menu = document.querySelector(".sidebar");
+        if (!document.documentElement.dataset.window || !menu) return;
         const style = getComputedStyle(document.documentElement);
-        const [colour, background] = ["--sidebar", "--background"].map((name) => style.getPropertyValue(name).trim());
-        const text = `${colour} ${background} ${current()}`;
-        if (text === told) return;
-        told = text;
-        fetch("/settings/window", { method: "POST", body: new URLSearchParams({ colour, background, dark: current() === "dark" ? "1" : "" }) })
-            .then((response) => { if (!response.ok) told = ""; }, () => { told = ""; });
+        const shade = document.querySelector(".ask:modal") ? 0.65 : 1;
+        const [sidebar, background] = ["--sidebar", "--background"].map((name) =>
+            style.getPropertyValue(name).trim().replace(/[0-9a-f]{2}/gi, (part) => Math.round(parseInt(part, 16) * shade).toString(16).padStart(2, "0")));
+        const width = document.querySelector(".viewer:modal") ? 0 : Math.round(menu.getBoundingClientRect().width * devicePixelRatio);
+        const text = new URLSearchParams({ sidebar, background, width, dark: current() === "dark" ? "1" : "" });
+        if (busy || String(text) === told) return;
+        told = String(text);
+        // One at a time, so the last one also arrives last.
+        busy = true;
+        fetch("/settings/window", { method: "POST", body: text })
+            .then((response) => response.ok, () => false)
+            .then((good) => {
+                busy = false;
+                if (good) colourWindow();
+                else told = "";
+            });
     };
     // Another colour in Settings.
     document.addEventListener("looks", colourWindow);
+    if (document.documentElement.dataset.window === "windows") {
+        window.addEventListener("resize", colourWindow);
+        // A large photo or a question opens or closes.
+        document.addEventListener("DOMContentLoaded", () => {
+            new MutationObserver(() => requestAnimationFrame(colourWindow)).observe(document.body, { childList: true });
+        });
+    }
 
     // If the window fills the whole screen, the buttons of the Mac are gone and the strip is not needed.
     if (document.documentElement.dataset.window === "mac") {
