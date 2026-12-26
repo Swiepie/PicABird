@@ -8,6 +8,7 @@ from PIL import Image
 
 from picabird import formats, places
 from picabird.db import prepare
+from picabird.exif import GPS
 
 ANTWERP = (51.2194, 4.4025)
 
@@ -22,7 +23,7 @@ def gps(lat, lng, **more):
 def save(image, path, tags, taken="2025:03:02 09:16:00", kind="JPEG"):
     exif = Image.Exif()
     exif.get_ifd(0x8769)[0x9003] = taken
-    exif.get_ifd(places.GPS).update(tags)
+    exif.get_ifd(GPS).update(tags)
     image.save(path, kind, exif=exif)
 
 
@@ -47,7 +48,7 @@ def tiff(tags, base=0, magic=b"II*\0", inside=None):
         return out + b"\0\0\0\0" + extra
     head = magic + struct.pack("<I", 8)
     if inside:
-        return head + table(8, {places.GPS: 26}) + table(26, tags)
+        return head + table(8, {GPS: 26}) + table(26, tags)
     return head + table(8, tags)
 
 
@@ -58,7 +59,7 @@ def test_ordinary_photos(tmp_path):
     if ".avif" in formats.PHONE:  # stored like in a HEIC
         exif = Image.Exif()
         exif[0x0110] = "Phone"
-        exif.get_ifd(places.GPS).update(gps(*ANTWERP))
+        exif.get_ifd(GPS).update(gps(*ANTWERP))
         scene(1, (300, 200)).save(tmp_path / "a.avif", exif=exif)
         assert near(places.place_of(tmp_path / "a.avif"), ANTWERP)
 
