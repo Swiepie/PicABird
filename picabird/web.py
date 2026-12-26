@@ -4,13 +4,13 @@ import sqlite3
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from flask import abort, current_app, flash, g, redirect, request
+from flask import abort, current_app, flash, g, redirect, request, url_for
 from werkzeug.utils import secure_filename
 
 from . import history, legacy, match, organise, recognise, scan
 from .jobs import Job
 from .language import tr, trn
-from .names import in_dutch
+from .names import in_dutch, scientific_name
 from .online import Downloader
 
 
@@ -66,14 +66,26 @@ def chosen_species() -> sqlite3.Row | None:
         flash(tr("Choose a bird first."), "error")
         return None
     found = find_species(text)
+    if not found and "add_species" in request.form:
+        return _add_species(text, recognise.scientific(text) or scientific_name(text) or text)
     if not found:
-        flash(tr("“{name}” is not in your database yet. Add the species in Species first.", name=text), "error")
+        # The notice gets a button that sends the same choice again, with add_species.
+        flash([tr("“{name}” is not in your database yet.", name=text), text], "unknown")
     return found
+
+
+def link_to(species: sqlite3.Row) -> None:
+    """A notice that takes you to the bird, for who wants to see it."""
+    flash([tr("View this species"), url_for("species.detail", species_id=species["id"])], "link")
 
 
 def _add_recognised(number: int) -> sqlite3.Row:
     """A bird that the model knows but you did not have yet."""
-    name, scientific = recognise.label(number, in_dutch(g.db))
+    return _add_species(*recognise.label(number, in_dutch(g.db)))
+
+
+def _add_species(name: str, scientific: str) -> sqlite3.Row:
+    """If you have it under another name, you get that one."""
     known = g.db.execute("SELECT id, name, key FROM species WHERE key = ?", [scientific]).fetchone()
     if known:
         return known

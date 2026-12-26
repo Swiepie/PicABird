@@ -3,6 +3,7 @@
 {% block title %}{{ tr("Where is the bird?") }}{% endblock %}
 {% block content %}
 <div class="heading">
+    {% with to = url_for('add.index'), label = tr("Add photos") %}{% include "_back.html" %}{% endwith %}
     <h1>{{ tr("Where is the bird?") }} <span class="muted small">{{ photo.taken|day }}{% if photo.taken %} {{ photo.taken[11:16] }}{% endif %}</span></h1>
     <a href="{{ url_for('add.index') }}">{{ tr("Add another photo") }}</a>
 </div>

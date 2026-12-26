@@ -476,8 +476,10 @@ function openViewer(items, start, onClose, decideUrl) {
         if (moved) return birdChosen(moved);
         // The page of a species shows the good photos separately.
         if (await decide?.close()) return;
-        if (sorted && document.querySelector("[data-sorted-by-good]")) location.reload();
-        else onClose?.(index);
+        if (sorted && document.querySelector("[data-sorted-by-good]")) {
+            sessionStorage.setItem("back", "1");
+            location.reload();
+        } else onClose?.(index);
     });
     // If the map is full screen, the photo must be inside it.
     (document.fullscreenElement ?? document.body).append(dialog);

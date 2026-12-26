@@ -54,6 +54,15 @@ function askBird(photo, onChosen) {
     };
     fetch(url).then((response) => (response.ok ? response.json() : Promise.reject())).then(setupBox).catch(() => result.replaceChildren());
 
+    // For a bird that is not in the list yet: the same choice again, but now it is added.
+    const add = make("button", { type: "button", className: "link" }, tr("Add as a new species"));
+    add.addEventListener("click", () => {
+        const extra = make("input", { type: "hidden", name: "add_species", value: "1" });
+        form.append(extra);
+        form.requestSubmit(choose);
+        extra.remove();
+    });
+
     let saving = false;
     cancel.addEventListener("click", () => dialog.close());
     form.addEventListener("submit", async (event) => {
@@ -68,7 +77,7 @@ function askBird(photo, onChosen) {
             .catch(() => ({ problem: tr("Saving failed. Restart the app.") }));
         saving = false;
         if (answer.problem) {
-            problem.textContent = answer.problem;
+            problem.replaceChildren(answer.problem, ...(answer.unknown ? [" ", add] : []));
             problem.hidden = false;
             input.select();
             return;

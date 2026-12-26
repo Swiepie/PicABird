@@ -3,7 +3,7 @@ from flask import Blueprint, flash, g, get_flashed_messages, jsonify, redirect, 
 
 from .. import history, match, recognise, trash, trips
 from ..language import tr
-from ..web import assign, checked_photos, chosen_species, go_back, job, one, plural, save_and_tidy, will_change
+from ..web import assign, checked_photos, chosen_species, go_back, job, link_to, one, plural, save_and_tidy, will_change
 
 bp = Blueprint("review", __name__)
 
@@ -89,11 +89,13 @@ def save():
             if "uploaded" in request.form:
                 g.db.execute("UPDATE photos SET good = ? WHERE id = ?", [int("good" in request.form), photo["id"]])
         save_and_tidy([photo["id"] for photo in photos])
+        if "uploaded" in request.form:
+            link_to(species)
     if not _wants_json():
         return redirect(url_for("review.index", p=request.form.get("p", 1, type=int)))
     done = bool(photos) and (species is not None or "skip" in request.form)
     return jsonify(done=done, html=_rest() if done else "", messages=get_flashed_messages(with_categories=True),
-                   waiting=_waiting(), next=url_for("species.detail", species_id=species["id"]) if species else None)
+                   waiting=_waiting())
 
 
 def _rest() -> str:
@@ -148,7 +150,7 @@ def undo():
         return _undo_trip(*trip)
     result = history.undo(g.db)
     if result and not result[1]:
-        result, url = None, None
+        result, url, ids = None, None, []
         text = tr("Take your photos out of the {bin} yourself. The app finds them at the next scan.", bin=tr(trash.NAME))
         if not _wants_json():
             flash(text)
@@ -159,11 +161,11 @@ def undo():
         first = one("photos", ids[0])
         url = url_for("review.index", photo=ids[0]) if first["status"] == "new" else None
     else:
-        text, url = tr("There is nothing to undo."), None
+        text, url, ids = tr("There is nothing to undo."), None, []
         if not _wants_json():
             flash(text)
     if _wants_json():
-        return jsonify(done=bool(result), text=text, url=url)
+        return jsonify(done=bool(result), text=text, url=url, photos=ids)
     return redirect(url) if url else go_back(url_for("review.index"))
 
 

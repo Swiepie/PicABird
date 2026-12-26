@@ -1,6 +1,4 @@
-import { setupBackLink } from "../components/back";
 import { element, formatDate, formatNumber, h, locationLink, speciesLink } from "../components/dom";
-import { readFilters, writeFilters } from "../components/filters";
 import { showGallery } from "../components/gallery";
 import { startPage } from "../components/page";
 import { setupPhotoOrder } from "../components/photo-order";
@@ -54,17 +52,5 @@ const render = (dataset: Dataset, selection: Sighting[]): void => {
         }),
     );
 };
-
-// If you came from a location page (?g= or ?l=), you can go back there.
-const params = new URLSearchParams(location.search);
-if (params.has("g") || params.has("l")) {
-    const back = element<HTMLAnchorElement>("back");
-    const base = document.body.dataset.locationUrl ?? "/location/";
-    back.href = `${base}?${params}`;
-    back.hidden = false;
-    // The place filled in by the button does not stick on the other pages.
-    back.addEventListener("click", () => writeFilters({ ...readFilters(), area: "", location: "" }));
-    setupBackLink();
-}
 
 startPage({ render });

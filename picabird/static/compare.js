@@ -174,6 +174,7 @@ function openCompare(boxes, group, button) {
         field("kind", group?.querySelector('[name="kind"]').value ?? "");
         document.body.append(form);
         sessionStorage.setItem("back", "1");
+        sent = true;
         form.submit();
     };
 

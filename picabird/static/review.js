@@ -51,8 +51,9 @@ groups.addEventListener("submit", async (event) => {
         groups.querySelectorAll("[data-draw]:not([data-ready])").forEach(prepare);
         showKeys(groups);
         if (groups.children.length === 0) {
-            // After adding you see the photos with their species; in Review the next series follow.
-            location.href = (groups.dataset.next.startsWith("/add") && answer.next) || groups.dataset.next;
+            // In Review the next series follow; in Add you can add more photos.
+            sessionStorage.setItem("messages", JSON.stringify(answer.messages));
+            location.href = groups.dataset.next;
             return;
         }
         setActive(groups.children[Math.min(index, groups.children.length - 1)], true);

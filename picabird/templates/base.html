@@ -54,7 +54,8 @@
     {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}
     <div id="toast" role="status">
         {% for category, text in messages %}
-        <div class="{{ 'error' if category == 'error' }}">{{ text }}
+        {# "link" and "unknown" come as a pair: the text, and the address or the bird. #}
+        <div class="{{ 'error' if category in ('error', 'unknown') }}">{% if category == "link" %}<a href="{{ text[1] }}">{{ text[0] }}</a>{% elif category == "unknown" %}{{ text[0] }} <button type="button" class="link" data-new-species="{{ text[1] }}">{{ tr("Add as a new species") }}</button>{% else %}{{ text }}{% endif %}
             {% if category == "undo" %}<form method="post" action="{{ url_for('review.undo') }}" data-undo><button class="link">{{ tr("Undo") }}</button></form>{% endif %}</div>
         {% endfor %}
     </div>

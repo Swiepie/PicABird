@@ -65,7 +65,7 @@ def main() -> None:
                 score[f"{view}: first of these {len(names)}"] += known[0] == number
                 score[f"{view}: in the first three of these {len(names)}"] += number in known[:3]
                 if view == "both" and known[0] != number:
-                    wrong.append(f"{name} -> {recognise.label(known[0])[1]} ({chances[known[0]]:.2f})")
+                    wrong.append(f"{name} -> {recognise.label(known[0], in_dutch=False)[1]} ({chances[known[0]]:.2f})")
                 if view == "both" and chances[known[0]] >= 0.6:
                     score["sure (0.6 or more)"] += 1
                     score["sure and correct"] += known[0] == number

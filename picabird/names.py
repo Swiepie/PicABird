@@ -31,6 +31,11 @@ def dutch(scientific: str) -> str | None:
     return next((_dutch()[name] for name in spellings(scientific) if name in _dutch()), None)
 
 
+def scientific_name(dutch_name: str) -> str | None:
+    wanted = dutch_name.casefold()
+    return next((scientific for scientific, name in _dutch().items() if name.casefold() == wanted), None)
+
+
 def in_dutch(db: sqlite3.Connection) -> bool:
     """Is your own list in Dutch? Then new birds get a Dutch name too."""
     same = [row["name"] == dutch(row["key"]) for row in db.execute("SELECT key, name FROM species") if dutch(row["key"])]

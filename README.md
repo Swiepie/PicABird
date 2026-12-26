@@ -70,6 +70,7 @@ the app is not sure, use **Draw a box** to draw a box around the bird: recogniti
 - **Another bird** under a photo changes the bird of only that photo. The rest of the series stays. This works on every page: hold
   the mouse on a photo and press `S`, or use the button in the large photo. You see the suggestions for that photo and
   can draw a box around the bird there too. Then you carry on where you were.
+- **A bird that is not in your list yet?** Type its name; the notice then has a button that adds it as a new species.
 - **Undo** goes back up to a hundred choices.
 
 ### Add
@@ -140,7 +141,7 @@ You can change all of these in **Settings**.
 | `F` | Large photo in full screen |
 | `↑` `↓` | Good or bad, in a trip |
 | `Ctrl+Z`, or `Cmd+Z` on a Mac | Undo |
-| `Esc` | Back, like the arrow at the top; first it closes what is open |
+| `Esc` | Back to the page you came from, like the arrow at the top; first it closes what is open |
 
 ### Settings
 

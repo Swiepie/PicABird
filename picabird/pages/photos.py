@@ -92,8 +92,10 @@ def edit(photo_id):
         will_change([photo_id], tr("No longer a good photo.") if photo["good"] else tr("Added to the good photos."))
         g.db.execute("UPDATE photos SET good = 1 - good WHERE id = ?", [photo_id])
     elif action == "notes":
+        # Saved while you type, so you stay on the page.
         g.db.execute("UPDATE photos SET notes = ? WHERE id = ?", [request.form.get("notes", "").strip(), photo_id])
-        flash(tr("Saved."))
+        g.db.commit()
+        return "", 204
     elif action == "reset":
         will_change([photo_id], tr("The photo is back in Review."))
         _reset(photo_id)
@@ -127,7 +129,9 @@ def change_bird(photo_id):
     photo = one("photos", photo_id)
     species = chosen_species()
     if not species:
-        return jsonify(problem=" ".join(get_flashed_messages()))
+        # For a bird you do not have yet, the text comes with the typed name: then the window offers to add it.
+        *_, (category, said) = get_flashed_messages(with_categories=True)
+        return jsonify(problem=said[0], unknown=said[1]) if category == "unknown" else jsonify(problem=said)
     # Undo always takes back the last choice, so only that one is offered.
     session["_flashes"] = [flashed for flashed in session.get("_flashes", []) if flashed[0] != "undo"]
     will_change([photo_id], tr("Photo added to {bird}.", bird=species["name"]))
