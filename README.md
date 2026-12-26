@@ -312,6 +312,8 @@ run.py             starts the app
 picabird/
   app.py           puts the app together
   desktop.py       the window
+  opening.py       the opening screen, while the rest loads (screen/)
+  bird.py          the bird on Windows, before there is a window
   icon/            the icon for the Dock and taskbar
   pages/           the pages: species, review, add, photo, clean up, trips, data, website, settings, tutorial
   web.py           helpers for the pages

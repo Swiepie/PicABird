@@ -1,14 +1,13 @@
-"""The database: one SQLite file in the data folder."""
+"""The database: one SQLite file in the data folder.
+
+The window needs this before the rest of the app is there, so what only old databases need is imported at that spot.
+"""
 import json
 import os
 import sqlite3
 from pathlib import Path
 
-from PIL import Image
-
-from . import legacy, recognise
-from .images import look
-from .names import dutch
+from . import legacy
 
 VERSION = 13
 
@@ -237,6 +236,8 @@ def _new_trip_numbers(db: sqlite3.Connection, folder: Path) -> None:
 
 def _dutch_names(db: sqlite3.Connection) -> None:
     """Species that recognition used to add with an English name to a Dutch list."""
+    from . import recognise
+    from .names import dutch
     if not recognise.available():
         return
     for row in db.execute("SELECT id, key, name FROM species WHERE source = 'hand'").fetchall():
@@ -255,6 +256,9 @@ def _add_column(db: sqlite3.Connection, column: str, table: str = "photos") -> b
 
 def _renew_colours(db: sqlite3.Connection, folder: Path) -> None:
     """Version 2 compares colours differently: recalculate them from the small images."""
+    from PIL import Image
+
+    from .images import look
     thumbs = [("photos", row["id"], folder / "thumbs" / f"{row['sha']}.jpg")
               for row in db.execute("SELECT id, sha FROM photos")]
     thumbs += [("online_photos", row["id"], folder / "online" / f"{row['id']}.jpg")

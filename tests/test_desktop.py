@@ -6,7 +6,7 @@ def test_reason_in_browser(env, monkeypatch):
     client, _, _, data = env
     assert "own window" not in client.get("/").get_data(as_text=True)
 
-    def fail(url, folder):
+    def fail(url, folder, loaded):
         raise RuntimeError("Install https://example.org/webview2 first.")
     monkeypatch.setattr(desktop, "problem", "")
     monkeypatch.setattr(desktop, "open_window", fail)
