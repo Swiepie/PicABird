@@ -130,7 +130,7 @@ also forgets the places it read. The photos themselves never change.
 goes to the folder `set aside`, and you can always bring it back. The sharpest is only a suggestion. Good photos and photos with
 a heart are already ticked. **Compare** puts two photos side by side, and they zoom and move together.
 
-**Delete** moves photos to the bin of your computer, after one confirmation. The app itself never erases a photo: if a disk has
+**Delete** moves photos to the bin of your computer, with their RAW files, after one confirmation. The app itself never erases a photo: if a disk has
 no bin, like many network drives, the file stays and the app says so. If you put a photo back from the bin, the app finds it
 again with its bird. Deleted photos are not downloaded again; you can reverse that in **Data**, step 3. Nothing changes on the
 sightings website itself.
@@ -199,8 +199,18 @@ Your data is in the folder `PicABird-data` in your user folder. A new version us
 | `skipped` | Photos without a bird | Stays the same |
 | `set aside` | What you do not keep in **Clean up** | Stays the same |
 
-A photo keeps its own kind of file, such as `.heic`. If a photo has a JPG and a RAW file, only the JPG moves, also to the bin:
-the RAW file stays where it is. Existing files are never overwritten.
+A photo keeps its own kind of file, such as `.heic`. Existing files are never overwritten.
+
+**The RAW file goes along**, with the same new name, for every brand: a JPG or HEIC with an ORF, ARW, CR3, NEF and so on. It also
+goes to the bin when you delete the photo, and comes back when you put the photo back. So do the small files in which other
+programs keep your editing (XMP, AAE, DOP, PP3).
+
+- The name alone is not enough: the app also compares when the photo was taken, and if needed the picture itself.
+- When in doubt, the RAW file stays where it is, for example if two photos have that name. If you delete a photo, the app says
+  which RAW file stayed.
+- If you delete a photo but keep an edited version of it, the RAW file stays too.
+- RAW files that stayed behind with an earlier version go along the next time you move or delete their photo.
+
 **Back to Review** puts a photo back under its old name. In **Data** you can turn the moving off and put everything back.
 
 ### Exporting photos
@@ -236,9 +246,9 @@ So when the model is in doubt, a bird you saw that day goes first. These are the
 **Settings**. If the model sees a species that is not in your database yet, you can add it right away. It does not know hybrids
 or birds from outside Europe; you choose those yourself.
 
-On 687 recent photos of 89 common species from Belgium and the Netherlands, the right bird came first in 96% of cases and was
-among the first three in 99%, when the model only had to choose from those 89. Among all 700 species it came first in 89%, and
-in 87% without finding the bird first. Measure it yourself with `python -m tools.measure`.
+On 704 recent photos of 89 common species from Belgium and the Netherlands, the right bird came first in 93% of cases and was
+among the first three in 98%, when the model only had to choose from those 89. Among all 700 species it came first in 87%, and
+in 85% without finding the bird first. Measure it yourself with `python -m tools.measure`.
 
 ## Credits and licences
 

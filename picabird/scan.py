@@ -73,7 +73,10 @@ def _belongs(db: sqlite3.Connection, path: Path, pictures: set[str]) -> bool:
 
 
 def _remember_raw(db: sqlite3.Connection, path: Path, stat: os.stat_result, photo_id: int | None) -> None:
-    db.execute("INSERT OR REPLACE INTO raw_files VALUES (?, ?, ?, ?)", [str(path), stat.st_mtime, stat.st_size, photo_id])
+    # If we knew it already, for example before you edited it, we keep knowing which photo it belongs to.
+    db.execute("INSERT INTO raw_files (path, mtime, size, photo_id) VALUES (?, ?, ?, ?) ON CONFLICT (path) DO UPDATE SET "
+               "mtime = excluded.mtime, size = excluded.size, photo_id = COALESCE(excluded.photo_id, photo_id)",
+               [str(path), stat.st_mtime, stat.st_size, photo_id])
 
 
 def _same_moment(db: sqlite3.Connection, info: dict) -> int | None:

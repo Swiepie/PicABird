@@ -242,7 +242,8 @@ function askToDelete(button, boxes) {
     const special = [hearts && tr("{count} with a heart", { count: hearts }), good && trn(good, "{count} good photo", "{count} good photos")].filter(Boolean).join(tr(" and "));
     const name = together.dataset.trash;
     const lines = [special && tr("This includes {what}.", { what: special }), online && trn(online, "{count} only found online: it stays on the website itself.",
-        "{count} only found online: they stay on the website itself.")].filter(Boolean);
+        "{count} only found online: they stay on the website itself."),
+        online < boxes.length && tr("A RAW file of the same photo goes along.")].filter(Boolean);
     const confirm = make("button", { type: "button", className: "button danger" }, tr("Move to the {bin}", { bin: name }));
     const cancel = make("button", { type: "button", className: "button plain" }, tr("Cancel"));
     const dialog = make("dialog", { className: "ask" }, make("h2", {}, tr("Move {photos} to the {bin}?", { photos, bin: name })),

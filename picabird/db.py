@@ -84,7 +84,8 @@ CREATE TABLE IF NOT EXISTS history (
 CREATE TABLE IF NOT EXISTS raw_files (  -- RAW files that belong to a photo, so we look at them only once
     path TEXT PRIMARY KEY,
     mtime REAL NOT NULL, size INTEGER NOT NULL,
-    photo_id INTEGER REFERENCES photos(id) ON DELETE CASCADE  -- empty if the photo is right next to it
+    photo_id INTEGER REFERENCES photos(id) ON DELETE CASCADE, -- empty if the photo is right next to it
+    orig_path TEXT                     -- where the RAW file was before the app moved it along with its photo
 );
 CREATE TABLE IF NOT EXISTS folders (path TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -176,6 +177,7 @@ def prepare(folder: Path) -> None:
     if version < 11:
         for column in ("lat REAL", "lng REAL", "place_sha TEXT"):
             _add_column(db, column)
+    _add_column(db, "orig_path TEXT", "raw_files")
     db.executescript(VIEWS)
     db.execute(f"PRAGMA user_version = {VERSION}")
     db.commit()

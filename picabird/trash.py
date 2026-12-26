@@ -1,6 +1,6 @@
 """Photos to the computer's bin. If that fails, the file stays where it is.
 
-This app itself never deletes a photo.
+This app itself never deletes a photo. The RAW file of a photo goes along if we are sure that it belongs to it.
 """
 import os
 import shutil
@@ -9,7 +9,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import organise
+from . import companions, organise
 from .language import tr
 from .online import FOLDER
 from .scan import file_sha
@@ -22,6 +22,8 @@ WAIT = 10  # seconds, if the app is just moving files
 class Result:
     done: int = 0
     problems: list[str] = field(default_factory=list)
+    along: int = 0                                          # RAW files that went to the bin too
+    left: list[Path] = field(default_factory=list)          # RAW files that may belong to another photo
 
 
 def _to_trash(path: Path) -> None:
@@ -107,11 +109,19 @@ def _check(photo: sqlite3.Row) -> Path:
     return path
 
 
-def _own(db: sqlite3.Connection, data: Path, photo_id: int) -> None:
+def _own(db: sqlite3.Connection, data: Path, photo_id: int, going: set[int], result: Result) -> None:
+    """`going`: all photos you delete together with this one."""
     photo = db.execute("SELECT * FROM photos WHERE id = ? AND trashed IS NULL", [photo_id]).fetchone()
     if not photo:
         return
     path = _check(photo)
+    folders = companions.Folders()
+    raws = companions.raws(db, photo, folders)
+    sure, doubt = raws.sure, raws.likely + raws.doubt
+    if sure and companions.needed(db, photo, folders, going):
+        sure, doubt = [], sure + doubt
+    sidecars = [entry[0] for entry in companions.sidecars([path, *sure], folders)]
+    result.left += doubt
     # Remember first, only then remove: if the app stops halfway, the photo does not come back as new.
     db.execute("UPDATE photos SET trashed = path, path = '', missing = 1 WHERE id = ?", [photo_id])
     # The photo on the site must not replace it.
@@ -126,9 +136,19 @@ def _own(db: sqlite3.Connection, data: Path, photo_id: int) -> None:
             db.commit()
         raise
     (data / "thumbs" / f"{photo['sha']}.jpg").unlink(missing_ok=True)
+    for extra in sure + sidecars:
+        try:
+            if extra in sure:
+                known = db.execute("SELECT orig_path FROM raw_files WHERE path = ?", [str(extra)]).fetchone()
+                companions.remember(db, extra, extra.stat(), photo_id, known["orig_path"] if known else None)
+                db.commit()
+            throw_away(extra)
+            result.along += extra in sure
+        except OSError as error:
+            result.problems.append(f"{extra.name} ({error.strerror or error})")
 
 
-def _online(db: sqlite3.Connection, data: Path, online_id: int) -> None:
+def _online(db: sqlite3.Connection, data: Path, online_id: int, going: set[int], result: Result) -> None:
     """Only the copy on this computer. Nothing changes on the site itself."""
     if not db.execute("SELECT 1 FROM online_photos WHERE id = ?", [online_id]).fetchone():
         return
@@ -148,13 +168,15 @@ def remove(db: sqlite3.Connection, data: Path, photos: list[int], online: list[i
         for action, numbers in ((_own, photos), (_online, online)):
             for number in numbers:
                 try:
-                    action(db, data, number)
+                    action(db, data, number, set(numbers), result)
                     result.done += 1
                 except OSError as error:
                     name = Path(_path(db, number) if action is _own else tr("online photo {number}", number=number)).name
                     result.problems.append(f"{name} ({error.strerror or error})")
     finally:
         organise.lock.release()
+    # If two photos share a RAW file, it went along with the last one.
+    result.left = [path for path in dict.fromkeys(result.left) if path.is_file()]
     return result
 
 
