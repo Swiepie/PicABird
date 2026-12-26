@@ -72,7 +72,14 @@ for (const choice of document.querySelectorAll("[data-beside]")) {
 const spot = `place:${location.pathname}${location.search}`;
 const returned = sessionStorage.getItem("back") || performance.getEntriesByType("navigation")[0]?.type === "back_forward";
 sessionStorage.removeItem("back");
-addEventListener("pagehide", () => sessionStorage.setItem(spot, scrollY));
+/** Photos in a long list. Their place on the page can differ a little next time (gallery.ts), so the photo itself counts. */
+const listed = () => [...document.querySelectorAll("#photos > li:has(> .select)")];
+const photoOf = (item) => `${item.querySelector(".select").name}${item.querySelector(".select").value}`;
+addEventListener("pagehide", () => {
+    sessionStorage.setItem(spot, scrollY);
+    const first = scrollY > 0 && listed().find((item) => item.getBoundingClientRect().bottom > 0);
+    sessionStorage.setItem(`photo:${spot}`, JSON.stringify(first ? [photoOf(first), first.getBoundingClientRect().top] : []));
+});
 addEventListener("pageshow", () => sessionStorage.removeItem("back"));
 if (filter) {
     // Before scrolling, because it decides how long the page is.
@@ -82,7 +89,13 @@ if (filter) {
 }
 if (returned && Number(sessionStorage.getItem(spot)) && !document.querySelector("[data-wanted]")) {
     const wanted = Number(sessionStorage.getItem(spot));
+    const [photo, top] = JSON.parse(sessionStorage.getItem(`photo:${spot}`)) ?? [];
     const watch = new ResizeObserver(() => {
+        const same = photo && listed().find((item) => photoOf(item) === photo);
+        if (same) {
+            scrollBy(0, same.getBoundingClientRect().top - top);
+            return watch.disconnect();
+        }
         if (document.documentElement.scrollHeight - innerHeight < wanted) return;
         scrollTo(0, wanted);
         watch.disconnect();

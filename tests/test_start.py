@@ -1,9 +1,11 @@
 """When opening, the app reads new photos in by itself. And the "Good photo" button in the large view."""
 import time
+from contextlib import closing
 
 from helpers import load, photo, save, scene
 
 from picabird import keys
+from picabird.db import connect, prepare
 from picabird.pages import data as data_page
 
 
@@ -51,3 +53,15 @@ def test_good_photo_from_the_large_view(env):
     client.post("/undo")
     assert not photo(db, "Merel 2025-03-02.jpg")["good"]
     assert keys.clean({"skip": "g"})["good"] == "Shift+g"
+
+
+def test_counting_does_not_read_every_photo(tmp_path):
+    """A photo is a large row, so with thousands of photos that took seconds per page."""
+    prepare(tmp_path)
+    with closing(connect(tmp_path)) as db:
+        for question in ("SELECT COUNT(*) FROM kept WHERE species_id = 1",
+                         "SELECT COUNT(*) FROM kept WHERE sighting_id = 1",
+                         "SELECT COUNT(*) FROM photos WHERE status = 'new' AND missing = 0",
+                         "SELECT COUNT(*) FROM only_online"):
+            plan = [row["detail"] for row in db.execute(f"EXPLAIN QUERY PLAN {question}")]
+            assert not any(step.startswith("SCAN photos") and "INDEX" not in step for step in plan), (question, plan)

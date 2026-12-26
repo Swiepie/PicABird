@@ -80,8 +80,12 @@ export function thumbnail(pictures: Picture[], index: number): HTMLElement {
             good: isOnline(photo) ? undefined : photo.good ? ("1" as const) : ("0" as const),
         }));
         // If you browsed on, you come back at the photo you saw last.
-        const thumbs = button.closest("ul")?.querySelectorAll<HTMLElement>(":scope > li > :is(.thumb, .no-photo)");
-        window.openViewer(items, index, (last) => (thumbs?.[last] ?? button).focus());
+        const places = button.closest("ul")?.children;
+        window.openViewer(items, index, (last) => {
+            const place = places?.[last];
+            if (place) document.dispatchEvent(new CustomEvent("fill", { detail: [place] }));
+            (place?.querySelector<HTMLElement>(".thumb, .no-photo") ?? button).focus();
+        });
     });
     return button;
 }

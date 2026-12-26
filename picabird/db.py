@@ -73,7 +73,6 @@ CREATE TABLE IF NOT EXISTS photos (
 );
 CREATE INDEX IF NOT EXISTS photos_day ON photos(day);
 CREATE INDEX IF NOT EXISTS photos_path ON photos(path);
-CREATE INDEX IF NOT EXISTS photos_species ON photos(species_id);
 CREATE TABLE IF NOT EXISTS history (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     text TEXT NOT NULL,                -- what happened
@@ -118,6 +117,16 @@ CREATE VIEW kept AS SELECT * FROM photos WHERE trashed IS NULL AND status != 'as
 DROP VIEW IF EXISTS only_online;  -- not found on the computer
 CREATE VIEW only_online AS SELECT * FROM online_photos WHERE removed = 0
     AND id NOT IN (SELECT online_id FROM photos WHERE online_id IS NOT NULL AND trashed IS NULL);
+"""
+
+# Only here, because older databases get some of these columns first. A photo is a large row with its recognition in it:
+# with these, counting does not have to read all photos. The last three hold everything the question needs.
+INDEXES = """
+DROP INDEX IF EXISTS photos_species;  -- photos_cards does the same and more
+CREATE INDEX IF NOT EXISTS photos_sighting ON photos(sighting_id);
+CREATE INDEX IF NOT EXISTS photos_online ON photos(online_id, trashed);
+CREATE INDEX IF NOT EXISTS photos_waiting ON photos(status, missing);
+CREATE INDEX IF NOT EXISTS photos_cards ON photos(species_id, trashed, status, missing, good, heart, taken);
 """
 
 
@@ -178,7 +187,7 @@ def prepare(folder: Path) -> None:
         for column in ("lat REAL", "lng REAL", "place_sha TEXT"):
             _add_column(db, column)
     _add_column(db, "orig_path TEXT", "raw_files")
-    db.executescript(VIEWS)
+    db.executescript(INDEXES + VIEWS)
     db.execute(f"PRAGMA user_version = {VERSION}")
     db.commit()
     db.close()

@@ -90,6 +90,7 @@ def test_database_of_the_first_version_opens(env):
     save(scene(1), photos / "a.jpg", "2025-03-02T09:16:00")
     read(db, data, photos)
     look = photo(db, "a.jpg")["look"]
+    db.execute("DROP INDEX photos_cards")
     db.execute("ALTER TABLE photos DROP COLUMN orig_path")
     for column in ("area", "sharp", "doubt", "heart"):
         db.execute(f"ALTER TABLE photos DROP COLUMN {column}")
