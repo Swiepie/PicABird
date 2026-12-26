@@ -28,7 +28,7 @@ def index():
                            sizes=looks.SIZES, limits=(looks.SMALLEST, looks.LARGEST), accents=ACCENTS,
                            weights=weights.load(g.db), parts=weights.LABELS, heaviest=weights.LARGEST,
                            group=_example(), actions=keys.ACTIONS, chosen_keys=keys.load(g.db),
-                           warnings=looks.warnings(current), languages=language.LANGUAGES,
+                           warnings=looks.warnings(current),
                            version=update.current(), version_name=update.label(update.current()["number"]), updatable=update.possible(),
                            updated=update.result(data_folder()))
 

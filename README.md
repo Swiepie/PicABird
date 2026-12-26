@@ -56,6 +56,9 @@ version, closes, and opens again. Your data and photos stay. If it fails, you ge
 
 ## Getting started
 
+The first time you open the app, a short tutorial shows you around. You practise with drawn photos, so nothing happens to your
+own. You can start it again in **Settings**, under **Tutorial**.
+
 > [!IMPORTANT]
 > PicABird moves photos to folders of its own, as described under [Your files](#your-files). Make a backup of your photos
 > first, as always with programs that move files. You can turn the moving off in **Data**.
@@ -268,7 +271,7 @@ picabird/
   app.py           puts the app together
   desktop.py       the window
   icon/            the icon for the Dock and taskbar
-  pages/           the pages: species, review, add, photo, clean up, trips, data, website, settings
+  pages/           the pages: species, review, add, photo, clean up, trips, data, website, settings, tutorial
   web.py           helpers for the pages
   single.py        one app at a time
   jobs.py          tasks in the background

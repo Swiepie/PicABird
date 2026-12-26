@@ -1,0 +1,8 @@
+/* The tutorial: everything goes dark, except the part that the card is about. */
+.spotlight { position: fixed; z-index: 60; pointer-events: none; border-radius: var(--radius-m); box-shadow: 0 0 0 3px var(--accent), 0 0 0 200vmax rgb(0 0 0 / 0.55); }
+.spotlight.nothing { box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.55); }
+.ask.tutorial { position: fixed; z-index: 61; inset: auto; width: min(23rem, calc(100vw - 1.5rem)); max-height: calc(100vh - 1.5rem - var(--bar, 0px)); margin: 0; overflow-y: auto; outline: none; }
+.tutorial .segments { margin-top: 0.75rem; }
+.tutorial .row { align-items: center; }
+.tutorial .row .muted { margin-right: auto; font-size: calc(0.8125rem * var(--small-size)); font-variant-numeric: tabular-nums; }
+.tutorial .wrong { color: var(--danger); }
