@@ -1,4 +1,4 @@
-// Right-click on a photo: show it in Finder or Explorer.
+// Right-click on a photo: show it in Finder or Explorer, and in Species choose which part of it you see.
 /** What to show for the place you clicked, as { reveal, revealLabel }, or nothing. */
 function toReveal(target) {
     // A photo of a trip says so itself, because there it can be the RAW file.
@@ -10,25 +10,35 @@ function toReveal(target) {
     return address && { reveal: `${address}/show`, revealLabel: document.body.dataset.showLabel };
 }
 
+async function showFile(url) {
+    const { problem } = await fetch(url, { method: "POST" })
+        .then((response) => response.json())
+        .catch(() => ({ problem: tr("The app is not responding.") }));
+    if (problem) toast([["error", problem]]);
+}
+
 // While capturing, because the popups of the map keep the click to themselves.
 document.addEventListener("contextmenu", (event) => {
     document.getElementById("menu")?.remove();
+    const choices = [];
+    const card = event.target.closest?.(".photos > li")?.querySelector("[data-frame-url]");
+    if (card) choices.push([tr("Adjust preview"), () => askFrame(card)]);
     const found = toReveal(event.target);
-    if (!found) return;
+    if (found) choices.push([found.revealLabel, () => showFile(found.reveal)]);
+    if (!choices.length) return;
     event.preventDefault();
-    const { reveal, revealLabel } = found;
-    const item = make("button", { type: "button", className: "button plain" }, revealLabel);
-    const menu = make("div", { id: "menu" }, item);
+    const menu = make("div", { id: "menu" });
     const before = document.activeElement;
-    item.addEventListener("click", async (click) => {
-        click.stopPropagation();
-        menu.remove();
-        before?.focus({ preventScroll: true }); // otherwise the keys no longer reach the large photo
-        const { problem } = await fetch(reveal, { method: "POST" })
-            .then((response) => response.json())
-            .catch(() => ({ problem: tr("The app is not responding.") }));
-        if (problem) toast([["error", problem]]);
-    });
+    for (const [label, choose] of choices) {
+        const item = make("button", { type: "button", className: "button plain" }, label);
+        item.addEventListener("click", (click) => {
+            click.stopPropagation();
+            menu.remove();
+            before?.focus({ preventScroll: true }); // otherwise the keys no longer reach the large photo
+            choose();
+        });
+        menu.append(item);
+    }
     // An open photo is above the page, so the menu must be inside it.
     (document.querySelector("dialog[open]") ?? document.body).append(menu);
     const { width, height } = menu.getBoundingClientRect();

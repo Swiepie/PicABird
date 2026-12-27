@@ -16,6 +16,7 @@ from . import legacy, looks, online
 from .db import connect
 from .exports import PHOTO, ImportFailed, is_day
 from .formats import PICTURES, RAW
+from .images import frame_box
 from .language import tr
 from .organise import claim
 from .scan import add_file
@@ -42,7 +43,7 @@ def build(db: sqlite3.Connection, data: Path):
 
     content = {
         "version": VERSION,
-        "species": rows("SELECT s.key, s.name, s.family, s.notes, s.source, p.sha AS main_photo, s.main_online "
+        "species": rows("SELECT s.key, s.name, s.family, s.notes, s.source, p.sha AS main_photo, s.main_online, s.main_frame "
                         "FROM species s LEFT JOIN photos p ON p.id = s.main_photo AND p.trashed IS NULL"),
         "sightings": rows("SELECT g.id, g.ext_id, s.key AS species, g.day, g.time, g.count, g.place, g.lat, g.lng, "
                           "g.notes, g.link FROM sightings g JOIN species s ON s.id = g.species_id"),
@@ -192,8 +193,9 @@ def _load_main(db, rows) -> None:
         photo = db.execute("SELECT id FROM photos WHERE sha = ?", [row.get("main_photo")]).fetchone()
         online = db.execute("SELECT id FROM online_photos WHERE id = ?", [row.get("main_online")]).fetchone()
         if photo or online:
-            db.execute("UPDATE species SET main_photo = ?, main_online = ? WHERE key = ?",
-                       [photo and photo["id"], online and online["id"], row["key"]])
+            db.execute("UPDATE species SET main_photo = ?, main_online = ?, main_frame = ? WHERE key = ?",
+                       [photo and photo["id"], online and online["id"],
+                        row["main_frame"] if frame_box(row.get("main_frame")) else None, row["key"]])
 
 
 def _load_colours(db, rows) -> None:

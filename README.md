@@ -10,7 +10,7 @@ It is an ordinary app for Windows and Mac. Your photos, your database and the bi
 
 ![The Species page: a card with a photo for every bird you have seen](docs/species.webp)
 
-*The birds in these pictures are drawings, and the sightings and places are made up.*
+*Bird photos in these pictures: © Siebe Haché, all rights reserved. The sightings, dates and places are made up.*
 
 - **Suggests the bird**, from what it recognises in the photo, the colours, the time and what you saw that day.
 - **Finds the originals** of the photos you put online, and links them to the right bird.
@@ -77,7 +77,7 @@ You can do everything by hand too: add a species, photos, sightings and notes, o
 
 ### Review
 
-![The Review page: a series of photos of a kingfisher, with four suggested birds next to it](docs/review.webp)
+![The Review page: a series of photos of a black-winged kite with four suggested birds next to it, and below it a little egret](docs/review.webp)
 
 Photos taken shortly after each other are shown as one series, with suggestions next to them. Click the bird that is right. If
 the app is not sure, use **Draw a box** to draw a box around the bird: recognition then only looks there.
@@ -114,6 +114,8 @@ arrow keys go from photo to photo. The details (`I`) also show the camera, the l
 - **Good photos** come first for each bird: click the star in the large photo.
 - **Main photo** is the one you see in **Species**. Open a bird, point at a good photo and click **Main photo**, or do it in the
   large photo. Until you choose one, it is your newest good photo.
+- **Which part of the main photo you see** is up to you: right-click a bird in **Species** and choose **Adjust preview**. Drag
+  the photo and zoom in or out. The photo itself does not change.
 - **Select** lets you move several photos to another bird, compare, export or delete them at once. You can also draw a box over
   the photos with the mouse. Shift chooses a range, and Ctrl+A (Cmd+A on a Mac) everything.
 - **Right-click** a photo to show the file in Finder or Explorer. This works on every page with photos, also in the large photo.
@@ -273,6 +275,8 @@ among the first three in 98%, when the model only had to choose from those 89. A
 in 85% without finding the bird first. Measure it yourself with `python -m tools.measure`.
 
 ## Credits and licences
+
+The bird photos in the pictures of this README are © Siebe Haché, all rights reserved. Please do not use them without permission.
 
 PicABird is built on the work of others. With thanks to:
 

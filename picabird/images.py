@@ -7,6 +7,7 @@ from PIL import Image, ImageCms, ImageFilter, ImageStat
 from . import formats
 
 THUMB = 640
+CARD = (4, 3)  # the shape of a photo in Species, as in base.css
 
 
 def to_srgb(image: Image.Image) -> Image.Image:
@@ -41,6 +42,34 @@ def resized(source, longest: int | None) -> io.BytesIO:
     image.save(output, "JPEG", quality=85 if longest else 92)
     output.seek(0)
     return output
+
+
+def frame_box(text) -> tuple[float, float, float, float] | None:
+    """The visible part of a main photo, from "x,y,w,h" in fractions of the photo. None if that is not a part of a photo."""
+    try:
+        x, y, w, h = map(float, str(text).split(","))
+    except ValueError:
+        return None
+    inside = x >= 0 and y >= 0 and w >= 0.01 and h >= 0.01 and x + w <= 1.001 and y + h <= 1.001
+    return (x, y, w, h) if inside else None
+
+
+def framed(source, frame: tuple[float, float, float, float]) -> bytes:
+    """Only this part of the photo, large enough for a card in Species."""
+    x, y, w, h = frame
+    across, down = (side * 250 for side in CARD)
+    image = to_srgb(formats.read(source, round(max(across / w, down / h))).image)
+    box = (x * image.width, y * image.height, min(x + w, 1) * image.width, min(y + h, 1) * image.height)
+    width, height = box[2] - box[0], box[3] - box[1]
+    if abs(width * CARD[1] / (height * CARD[0]) - 1) < 0.02:  # exactly the shape of the card, so no edge shows
+        times = max(1, min(250, round(width / CARD[0])))
+        size = (CARD[0] * times, CARD[1] * times)
+    else:  # zoomed out, with room beside the photo
+        scale = min(1, across / width, down / height)
+        size = (max(1, round(width * scale)), max(1, round(height * scale)))
+    output = io.BytesIO()
+    image.resize(size, Image.Resampling.LANCZOS, box).save(output, "JPEG", quality=88)
+    return output.getvalue()
 
 
 def for_screen(path) -> tuple[io.BytesIO, str]:
