@@ -1,5 +1,11 @@
 [
  {"lines": [
+  {"en": "The app no longer flashes white when it opens: the window has your own colours from the start.",
+   "nl": "De app flitst niet meer wit bij het openen: het venster heeft meteen je eigen kleuren."},
+  {"en": "The opening screen with the kingfisher is now always there for at least half a second, also on a Mac.",
+   "nl": "Het opstartscherm met de ijsvogel is nu altijd minstens een halve seconde te zien, ook op een Mac."}
+ ]},
+ {"number": 92, "day": "2026-12-26", "lines": [
   {"en": "Trips: finish a trip, and the photos you kept become an album. You find it in the new Albums, where you can also give hearts, rename it and export it.",
    "nl": "Trips: rond een trip af en de foto's die je hield, worden een album. Je vindt het bij Albums, waar je ook hartjes kan geven, de naam kan veranderen en kan exporteren."},
   {"en": "Trips: as soon as every photo has a choice, the app asks whether you are done.",

@@ -32,6 +32,7 @@
     @keyframes look { 0%, 10%, 46%, 100% { transform: none; } 16%, 38% { transform: rotate(-9deg); } 56%, 64% { transform: rotate(5deg); } }
     @keyframes flick { 0%, 74%, 92%, 100% { transform: none; } 78%, 86% { transform: rotate(-7deg); } 82% { transform: rotate(4deg); } }
     @keyframes blink { 0%, 26%, 30%, 82%, 86%, 100% { transform: none; } 28%, 84% { transform: scaleY(0.1); } }
+    :root[data-told] svg * { animation-play-state: paused; } /* until it is really on screen */
     :root[data-bird] :is(svg, .name) { visibility: hidden; }
     @media (prefers-reduced-motion: reduce) { svg * { animation: none !important; } }
 </style>
@@ -80,18 +81,46 @@
     <div class="name">PicABird</div>
     <p id="problem" role="alert" hidden></p>
 <script>
+    // The bird is always there for at least half a second, counted from when it is really on screen.
+    const SHORTEST = 500;
+    const wait = (time) => new Promise((resolve) => setTimeout(resolve, time));
+    const root = document.documentElement;
+    const drawn = new Promise((resolve) => {
+        if ("told" in root.dataset) window.onScreen = resolve; // the window on a Mac calls this, see desktop.py
+        else requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
+    // Only the time in which pictures really come counts: the very first ones can make a Mac stand still for a moment.
+    const visible = () => new Promise((resolve) => {
+        let time = 0;
+        let last = performance.now();
+        const count = (now) => {
+            time += Math.min(Math.max(now - last, 0), 50);
+            last = now;
+            if (time < SHORTEST) requestAnimationFrame(count);
+            else resolve();
+        };
+        requestAnimationFrame(count);
+    });
+    // Nothing is drawn in a hidden window, so it never waits longer than a few seconds.
+    const seen = Promise.race([drawn, wait(3000)]).then(() => {
+        delete root.dataset.told;
+        return Promise.race([visible(), wait(2500)]);
+    });
     // The answer only comes once the rest of the app has loaded. This same address then has the real page.
     (async () => {
         for (;;) {
             try {
                 const answer = await fetch("/opening", { cache: "no-store" });
-                if (answer.ok) return location.reload();
+                if (answer.ok) {
+                    await seen;
+                    return location.reload();
+                }
                 const problem = document.getElementById("problem");
                 problem.textContent = await answer.text();
                 problem.hidden = false;
                 return;
             } catch {
-                await new Promise((resolve) => setTimeout(resolve, 200));
+                await wait(200);
             }
         }
     })();

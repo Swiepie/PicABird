@@ -40,6 +40,17 @@ def test_first_the_opening_screen_then_the_app(tmp_path):
     assert opening.shown.is_set()
 
 
+def test_opening_screen_also_when_the_app_was_faster(tmp_path):
+    opening = Opening(lambda shown: create_app(tmp_path))
+    opening.done.wait()
+    client = Client(opening)
+    assert 'fetch("/opening"' in client.get("/", headers=PAGE).text
+    opening.page_loaded()
+    assert not opening.shown.is_set()
+    assert client.get("/opening").status_code == 200
+    assert "<title>Species" in client.get("/", headers=PAGE).text
+
+
 def test_says_why_the_app_does_not_start():
     def load(shown):
         raise RuntimeError("disk full")

@@ -7,6 +7,7 @@ import ctypes
 import json
 import subprocess
 import sys
+import threading
 import time
 from ctypes import byref, wintypes
 from pathlib import Path
@@ -15,16 +16,41 @@ ARGUMENT = "--bird"
 FOLDER = Path(__file__).parent / "screen"  # made by tools/make_opening.js
 SIZE = 208       # as in screen/page.html
 LONGEST = 90     # seconds
+SHORTEST = 0.5   # as in screen/page.html
+NAME = "PicABird opening"  # of its window, which nobody sees
 LOOK = 0x80000 | 0x20 | 0x8 | 0x80 | 0x8000000  # see-through, also for the mouse; on top, not in the taskbar, never active
 
 
-def start(data: Path) -> subprocess.Popen | None:
+class Flying:
+    """The small program, as the app sees it."""
+
+    def __init__(self, program: subprocess.Popen) -> None:
+        self.program = program
+        self.enough = threading.Event()  # it was on screen for long enough
+        threading.Thread(target=self._watch, daemon=True).start()
+
+    def _watch(self) -> None:
+        user32 = ctypes.WinDLL("user32")
+        user32.FindWindowW.restype = wintypes.HWND
+        while self.program.poll() is None:
+            window = user32.FindWindowW("Static", NAME)
+            if window and user32.IsWindowVisible(wintypes.HWND(window)):
+                time.sleep(SHORTEST)
+                break
+            time.sleep(0.01)
+        self.enough.set()
+
+    def kill(self) -> None:
+        self.program.kill()
+
+
+def start(data: Path) -> Flying | None:
     """In the app. Stop it with kill(); it also stops when the app does."""
     import os
     command = [sys.executable] if hasattr(sys, "_MEIPASS") else [sys.executable, str(Path(__file__).parent.parent / "run.py")]
     try:
-        return subprocess.Popen([*command, ARGUMENT, str(os.getpid()), str(data / "window.json")],
-                                creationflags=subprocess.CREATE_NO_WINDOW)
+        return Flying(subprocess.Popen([*command, ARGUMENT, str(os.getpid()), str(data / "window.json")],
+                                       creationflags=subprocess.CREATE_NO_WINDOW))
     except OSError:
         return None
 
@@ -86,7 +112,7 @@ def show(app: int, place: Path) -> None:
     x, y, scale = _middle(user32, place)
     side = round(SIZE * scale)
     corner = wintypes.POINT(x - side // 2, y - side // 2)
-    window = wintypes.HWND(user32.CreateWindowExW(LOOK, "Static", None, 0x80000000, corner.x, corner.y, side, side,
+    window = wintypes.HWND(user32.CreateWindowExW(LOOK, "Static", NAME, 0x80000000, corner.x, corner.y, side, side,
                                                  None, None, None, None))
     canvas, pixels = wintypes.HDC(gdi32.CreateCompatibleDC(None)), ctypes.c_void_p()
     header = _Header(ctypes.sizeof(_Header), side, -side, 1, 32)

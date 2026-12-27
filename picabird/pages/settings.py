@@ -145,7 +145,8 @@ def show_window():
 def colour_window():
     """The title bar on Windows and the window behind the page get the colours of the page."""
     desktop.colour_window(request.form.get("sidebar", ""), request.form.get("background", ""),
-                          bool(request.form.get("dark")), request.form.get("width", 0, int))
+                          bool(request.form.get("dark")), request.form.get("width", 0, int),
+                          bool(request.form.get("follows")))
     return "", 204
 
 
