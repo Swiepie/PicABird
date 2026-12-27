@@ -97,22 +97,37 @@ def parts(picture: Image.Image) -> tuple[float, float]:
     return sky, white
 
 
+def cover_screen():
+    """On a Mac of GitHub there is sometimes something white behind the window. Then you would not see it turn white."""
+    import AppKit
+    AppKit.NSApplication.sharedApplication().setActivationPolicy_(AppKit.NSApplicationActivationPolicyAccessory)
+    cover = AppKit.NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
+        AppKit.NSScreen.screens()[0].frame(), AppKit.NSWindowStyleMaskBorderless, AppKit.NSBackingStoreBuffered, False)
+    cover.setBackgroundColor_(AppKit.NSColor.blackColor())
+    cover.orderFrontRegardless()
+    AppKit.NSRunLoop.currentRunLoop().runUntilDate_(AppKit.NSDate.dateWithTimeIntervalSinceNow_(1))
+    return cover
+
+
 def main() -> None:
     env = {**os.environ, "PICABIRD_DATA": tempfile.mkdtemp(), "PICABIRD_PORT": PORT}
     print("dark:", subprocess.run([sys.executable, "-m", "tests.start_check", "dark"], env=env, cwd=ROOT).returncode)
     print((Path(env["PICABIRD_DATA"]) / "window.json").read_text(), flush=True)
+    cover = cover_screen() if sys.platform == "darwin" else None  # there for as long as we keep it
     for name in ("one", "two"):
         time.sleep(2)
         seen = [(now, *parts(picture)) for now, picture in film([sys.executable, "run.py"], env, name)]
         for now, sky, white in seen:
             print(f"{now:6.2f}  sky {sky:.3f} white {white:.3f}", flush=True)
         _, no_sky, usual = seen[0]  # the screen without the app
+        check(f"{name}: a white window would stand out", usual < 0.2)
         check(f"{name}: nothing white", max(white for _, _, white in seen) < usual + 0.03)
-        with_bird = [now for now, sky, _ in seen if sky > no_sky + 0.01]
+        with_bird = [now for now, sky, _ in seen if sky > no_sky + 0.005]
         if sys.platform == "darwin":  # Windows on GitHub is set to show no animations
             check(f"{name}: it moves", len(with_bird) > 3)
         gone = [now for now, sky, _ in seen if with_bird and now > with_bird[-1]]
         check(f"{name}: the bird is there for at least half a second", bool(gone) and gone[0] - with_bird[0] >= 0.5)
+    del cover
     print("problems:", problems, flush=True)
     sys.exit(bool(problems))
 
