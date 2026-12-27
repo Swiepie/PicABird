@@ -148,7 +148,8 @@ def main() -> None:
         seen = [(now, *parts(picture)) for now, picture in film([sys.executable, "run.py"], env, name)]
         for now, sky, white in seen:
             print(f"{now:6.2f}  sky {sky:.3f} white {white:.3f}", flush=True)
-        _, no_sky, usual = seen[0]  # the screen without the app
+        no_sky = seen[0][1]
+        usual = max(seen[0][2], seen[-1][2])  # the screen before, or with the app; the taskbar can come and go
         check(f"{name}: a white window would stand out", usual < 0.2)
         check(f"{name}: nothing white", max(white for _, _, white in seen) < usual + 0.03)
         with_bird = [now for now, sky, _ in seen if sky > no_sky + 0.005]
