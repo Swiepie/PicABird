@@ -98,7 +98,11 @@ def parts(picture: Image.Image) -> tuple[float, float]:
 
 
 def cover_screen():
-    """On a Mac of GitHub there is sometimes something white behind the window. Then you would not see it turn white."""
+    """Something black over whatever is open there. Behind something white you would not see the window turn white."""
+    return cover_mac() if sys.platform == "darwin" else cover_windows()
+
+
+def cover_mac():
     import AppKit
     AppKit.NSApplication.sharedApplication().setActivationPolicy_(AppKit.NSApplicationActivationPolicyAccessory)
     cover = AppKit.NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
@@ -111,11 +115,33 @@ def cover_screen():
     return to_front
 
 
+def cover_windows():
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.WinDLL("user32")
+    user32.CreateWindowExW.restype = wintypes.HWND
+    width, height = ImageGrab.grab().size
+    # A black rectangle that never becomes active.
+    cover = wintypes.HWND(user32.CreateWindowExW(0x8000080, "Static", None, 0x90000004, 0, 0, width, height,
+                                                 None, None, None, None))
+
+    def to_front():
+        for layer in (-1, -2):  # above everything, and then an ordinary window again
+            user32.SetWindowPos(cover, wintypes.HWND(layer), 0, 0, 0, 0, 0x53)
+        message = wintypes.MSG()
+        end = time.monotonic() + 1
+        while time.monotonic() < end:
+            while user32.PeekMessageW(ctypes.byref(message), None, 0, 0, 1):
+                user32.DispatchMessageW(ctypes.byref(message))
+            time.sleep(0.02)
+    return to_front
+
+
 def main() -> None:
     env = {**os.environ, "PICABIRD_DATA": tempfile.mkdtemp(), "PICABIRD_PORT": PORT}
     print("dark:", subprocess.run([sys.executable, "-m", "tests.start_check", "dark"], env=env, cwd=ROOT).returncode)
     print((Path(env["PICABIRD_DATA"]) / "window.json").read_text(), flush=True)
-    cover = cover_screen() if sys.platform == "darwin" else lambda: None
+    cover = cover_screen()
     for name in ("one", "two"):
         time.sleep(2)
         cover()  # again, because closing the app brings another one to the front
