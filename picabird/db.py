@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import legacy
 
-VERSION = 13
+VERSION = 14
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS species (
@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS species (
     notes TEXT NOT NULL DEFAULT '',
     source TEXT NOT NULL,              -- 'export' or 'hand'
     main_photo INTEGER REFERENCES photos(id) ON DELETE SET NULL,          -- the main photo you chose, one of these
-    main_online INTEGER REFERENCES online_photos(id) ON DELETE SET NULL   -- two; both empty: the app picks, see COVER
+    main_online INTEGER REFERENCES online_photos(id) ON DELETE SET NULL,  -- two; both empty: the app picks, see COVER
+    main_frame TEXT                    -- the part of that main photo you see in Species, as x,y,w,h, or empty
 );
 CREATE TABLE IF NOT EXISTS sightings (
     id INTEGER PRIMARY KEY,
@@ -139,12 +140,14 @@ _ONLINE = ("SELECT 'o' || o.id FROM only_online o JOIN sightings g ON g.id = o.s
            "WHERE g.species_id = s.id AND o.hash IS NOT NULL")
 # The main photo of species s, as "p12" or "o501" like the hearts. First the one you chose, as long as it is a good photo of
 # this bird; an online photo that has been found on the computer since is that photo. Otherwise the newest good one.
+# Without any good photo the one you chose counts too: that is one you framed.
 COVER = f"""COALESCE(
     ({_OWN} AND p.good AND p.id = s.main_photo),
     ({_OWN} AND p.good AND p.online_id = s.main_online),
     ({_ONLINE} AND o.id = s.main_online),
     ({_OWN} AND p.good ORDER BY p.missing, p.taken DESC LIMIT 1),
     ({_ONLINE} ORDER BY o.id DESC LIMIT 1),
+    ({_OWN} AND p.id = s.main_photo),
     ({_OWN} ORDER BY p.missing, p.taken DESC LIMIT 1))"""
 
 
@@ -211,6 +214,8 @@ def prepare(folder: Path) -> None:
         _add_column(db, "finished INTEGER NOT NULL DEFAULT 0", "trips")
         _add_column(db, "name TEXT NOT NULL DEFAULT ''", "trips")
         _add_column(db, "heart INTEGER NOT NULL DEFAULT 0", "trip_photos")
+    if version < 14:
+        _add_column(db, "main_frame TEXT", "species")
     _add_column(db, "orig_path TEXT", "raw_files")
     db.executescript(INDEXES + VIEWS)
     db.execute(f"PRAGMA user_version = {VERSION}")

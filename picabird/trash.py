@@ -136,7 +136,8 @@ def _own(db: sqlite3.Connection, data: Path, photo_id: int, going: set[int], res
             db.execute("UPDATE online_photos SET removed = 0 WHERE id = ?", [photo["online_id"]])
             db.commit()
         raise
-    (data / "thumbs" / f"{photo['sha']}.jpg").unlink(missing_ok=True)
+    for small in (data / "thumbs").glob(f"{photo['sha']}*.jpg"):  # also the part you see in Species
+        small.unlink(missing_ok=True)
     for extra in sure + sidecars:
         try:
             if extra in sure:

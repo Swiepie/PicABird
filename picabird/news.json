@@ -1,5 +1,9 @@
 [
  {"lines": [
+  {"en": "Species: right-click a bird to choose which part of its main photo you see. Drag the photo and zoom in or out, so the whole bird or its head is in view.",
+   "nl": "Soorten: klik met rechts op een vogel om te kiezen welk deel van de hoofdfoto je ziet. Versleep de foto en zoom in of uit, zodat de hele vogel of zijn kop in beeld is."}
+ ]},
+ {"number": 103, "day": "2026-12-27", "lines": [
   {"en": "The app no longer flashes white when it opens: the window has your own colours from the start.",
    "nl": "De app flitst niet meer wit bij het openen: het venster heeft meteen je eigen kleuren."},
   {"en": "The opening screen with the kingfisher is now always there for at least half a second, also on a Mac.",

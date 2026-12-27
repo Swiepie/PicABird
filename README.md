@@ -114,6 +114,8 @@ arrow keys go from photo to photo. The details (`I`) also show the camera, the l
 - **Good photos** come first for each bird: click the star in the large photo.
 - **Main photo** is the one you see in **Species**. Open a bird, point at a good photo and click **Main photo**, or do it in the
   large photo. Until you choose one, it is your newest good photo.
+- **Which part of the main photo you see** is up to you: right-click a bird in **Species** and choose **Adjust preview**. Drag
+  the photo and zoom in or out. The photo itself does not change.
 - **Select** lets you move several photos to another bird, compare, export or delete them at once. You can also draw a box over
   the photos with the mouse. Shift chooses a range, and Ctrl+A (Cmd+A on a Mac) everything.
 - **Right-click** a photo to show the file in Finder or Explorer. This works on every page with photos, also in the large photo.

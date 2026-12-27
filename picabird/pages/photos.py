@@ -1,5 +1,8 @@
 """Photos: comparing, changing the bird, choosing the best, and the images themselves."""
+import io
 import json
+import os
+import threading
 from pathlib import Path
 
 from flask import (
@@ -19,7 +22,7 @@ from flask import (
 )
 
 from .. import camera, history, match, recognise, spot, trips
-from ..images import for_screen, resized
+from ..images import for_screen, frame_box, framed, resized
 from ..language import tr
 from ..online import folder, image_url
 from ..web import (
@@ -203,7 +206,9 @@ def main(kind, number):
                              "WHERE o.id = ? AND o.hash IS NOT NULL", [number]).fetchone()
     if not found or found["species_id"] is None:
         abort(400)
-    g.db.execute("UPDATE species SET main_photo = ?, main_online = ? WHERE id = ?",
+    # What you framed belongs to the photo that was there.
+    g.db.execute("UPDATE species SET main_frame = CASE WHEN main_photo IS ?1 AND main_online IS ?2 THEN main_frame END, "
+                 "main_photo = ?1, main_online = ?2 WHERE id = ?3",
                  [number if kind == "p" else None, number if kind == "o" else None, found["species_id"]])
     g.db.commit()
     return "", 204
@@ -290,9 +295,40 @@ def choose_best(photo_id):
     return redirect(url_for("photos.best", photo_id=photo_id))
 
 
+def _part(source: Path, thumb: Path) -> Response | None:
+    """The part of a main photo that the address asks for. Made once, and then kept beside the small image."""
+    frame = frame_box(request.args.get("frame"))
+    if not frame:
+        return None
+    ready = thumb.with_name(f"{thumb.stem}-{','.join(f'{value:.4f}' for value in frame)}.jpg")
+    if ready.is_file():
+        return send_file(ready, max_age=3600)
+    try:
+        content = framed(source, frame)
+    except OSError:  # file gone: then from the small image, until it is back
+        try:
+            return send_file(io.BytesIO(framed(thumb, frame)), mimetype="image/jpeg", max_age=60)
+        except OSError:
+            return None
+    try:
+        for old in thumb.parent.glob(f"{thumb.stem}-*.jpg"):
+            old.unlink(missing_ok=True)
+        # The real name only at the end, so there is never half a photo.
+        half = ready.with_suffix(f".{threading.get_ident()}")
+        half.write_bytes(content)
+        os.replace(half, ready)
+    except OSError:
+        pass  # then it is made again next time
+    return send_file(io.BytesIO(content), mimetype="image/jpeg", max_age=3600)
+
+
 @bp.get("/image/<int:photo_id>")
 def image(photo_id):
     photo = one("photos", photo_id)
+    thumb = data_folder() / "thumbs" / f"{photo['sha']}.jpg"
+    part = _part(Path(photo["path"]), thumb)
+    if part:
+        return part
     if "medium" in request.args and photo["path"]:
         try:
             return send_file(resized(photo["path"], 1400), mimetype="image/jpeg", max_age=3600)
@@ -304,7 +340,6 @@ def image(photo_id):
             return send_file(content, mimetype=mimetype, max_age=60)
         except OSError:
             pass
-    thumb = data_folder() / "thumbs" / f"{photo['sha']}.jpg"
     if thumb.is_file():
         return send_file(thumb, max_age=60)
     return Response(NOT_FOUND.format(tr("File not found")), mimetype="image/svg+xml")
@@ -328,7 +363,11 @@ def reveal_online(online_id):
 
 @bp.get("/online/<int:online_id>")
 def online_image(online_id):
-    path = (folder(data_folder()) if "large" in request.args else data_folder() / "online") / f"{online_id}.jpg"
+    whole, thumb = (place / f"{online_id}.jpg" for place in (folder(data_folder()), data_folder() / "online"))
+    part = _part(whole, thumb)
+    if part:
+        return part
+    path = whole if "large" in request.args else thumb
     if path.is_file():
         return send_file(path, max_age=3600)
     # Not downloaded yet: show it directly from the site.

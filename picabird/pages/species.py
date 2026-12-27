@@ -2,10 +2,11 @@
 from collections import Counter
 from datetime import date
 
-from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from .. import exports, history
 from ..db import COVER
+from ..images import frame_box
 from ..language import tr
 from ..web import assign, find_species, one, plural, save_and_tidy, split_place, store_upload
 
@@ -14,6 +15,23 @@ bp = Blueprint("species", __name__)
 
 def _back(species_id: int):
     return redirect(url_for("species.detail", species_id=species_id))
+
+
+def _shown(species, cover: str | None) -> dict:
+    """The photo on the card of a species, and which part of it if you chose that yourself."""
+    if not cover:
+        return {}
+    kind, number = cover[0], int(cover[1:])
+    frame = species["main_frame"]
+    if frame and number != species["main_photo" if kind == "p" else "main_online"]:
+        # Framed when it was only online, and found on the computer since.
+        same = kind == "p" and species["main_online"] and g.db.execute(
+            "SELECT 1 FROM photos WHERE id = ? AND online_id = ?", [number, species["main_online"]]).fetchone()
+        frame = frame if same else None
+    where = {"frame": frame} if frame else {}
+    source = (url_for("photos.image", photo_id=number, **where) if kind == "p"
+              else url_for("photos.online_image", online_id=number, **where))
+    return {"key": cover, "frame": frame or "", "src": source}
 
 
 @bp.get("/")
@@ -29,7 +47,25 @@ def index():
         f"OR EXISTS (SELECT 1 {online} AND o.heart) AS heart, "
         f"{COVER} AS cover, (SELECT COUNT(*) {online}) AS online "
         "FROM species s ORDER BY photos + online = 0, s.name COLLATE NOCASE").fetchall()
-    return render_template("species.html", species=rows)
+    return render_template("species.html", species=rows, shown={row["id"]: _shown(row, row["cover"]) for row in rows})
+
+
+@bp.post("/species/<int:species_id>/frame")
+def frame(species_id):
+    """Which part of the main photo you see in Species. Without a part: the middle again."""
+    cover = g.db.execute(f"SELECT {COVER} FROM species s WHERE s.id = ?", [species_id]).fetchone()
+    part = request.form.get("frame")
+    if not cover or not cover[0] or cover[0] != request.form.get("photo") or (part and not frame_box(part)):
+        abort(400)
+    if part:
+        # From now on this is the main photo you chose, so a newer photo does not take its place.
+        kind, number = cover[0][0], int(cover[0][1:])
+        g.db.execute("UPDATE species SET main_photo = ?, main_online = ?, main_frame = ? WHERE id = ?",
+                     [number if kind == "p" else None, number if kind == "o" else None, part, species_id])
+    else:
+        g.db.execute("UPDATE species SET main_frame = NULL WHERE id = ?", [species_id])
+    g.db.commit()
+    return jsonify(_shown(one("species", species_id), cover[0]))
 
 
 @bp.post("/species")

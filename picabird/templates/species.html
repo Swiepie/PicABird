@@ -35,8 +35,9 @@
     {# An online photo counts as a good one, as in Photos. #}
     <li data-name="{{ s.name|lower }} {{ s.key|lower }} {{ s.family|lower }}" data-family="{{ s.family }}" data-seen="{{ s.last_seen or "" }}" data-sightings="{{ s.sightings }}" data-photos="{{ s.photos + s.online }}"
         data-is="{{ "no-good" if not (s.good or s.online) }} {{ "no-photo" if not (s.photos or s.online) }} {{ "heart" if s.heart }}">
-        <a class="card" href="{{ url_for('species.detail', species_id=s.id) }}">
-            {% if s.cover %}<img src="{{ url_for('photos.image', photo_id=s.cover[1:]) if s.cover[0] == "p" else url_for('photos.online_image', online_id=s.cover[1:]) }}" alt=""{% if loop.index > 12 %} loading="lazy"{% endif %}>{% else %}<span class="no-photo">{{ tr("No photo yet") }}</span>{% endif %}
+        {% set photo = shown[s.id] %}
+        <a class="card" href="{{ url_for('species.detail', species_id=s.id) }}"{% if photo %} data-frame-url="{{ url_for('species.frame', species_id=s.id) }}" data-photo="{{ photo.key }}" data-frame="{{ photo.frame }}"{% endif %}>
+            {% if photo %}<img src="{{ photo.src }}" alt=""{% if loop.index > 12 %} loading="lazy"{% endif %}>{% else %}<span class="no-photo">{{ tr("No photo yet") }}</span>{% endif %}
             <strong>{{ s.name }}</strong>
             <span class="muted">{% if s.photos or not s.online %}{{ trn(s.photos, "{count} photo", "{count} photos") }}, {% endif %}{% if s.online %}{{ tr("{count} online", count=s.online) }}, {% endif %}{{ trn(s.sightings, "{count} sighting", "{count} sightings") }}</span>
         </a>
