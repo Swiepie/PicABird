@@ -137,10 +137,12 @@ body {
 
 /* Contents */
 .page { display: flex; flex-direction: column; min-width: 0; }
-main { flex: 1; width: 100%; max-width: 82rem; margin: 0 auto; padding: 2rem 2.25rem 3rem; }
+/* Against the menu and not in the middle, so the title is in the same place on wide and on ordinary pages. */
+main { flex: 1; width: 100%; max-width: 82rem; padding: 2rem 2.25rem 3rem; }
 .wide-page main { max-width: none; }
 
-h1 { margin: 0 0 1.25rem; font-size: calc(1.875rem * var(--title-size)); font-weight: 700; line-height: 1.15; letter-spacing: -0.022em; }
+/* As high as a button, with the text in the middle. So the title is at the same height with and without buttons beside it. */
+h1 { min-height: 2.25rem; margin: 0 0 1.25rem; padding-top: max(0px, (2.25rem - 1.15em) / 2); font-size: calc(1.875rem * var(--title-size)); font-weight: 700; line-height: 1.15; letter-spacing: -0.022em; }
 h2 { margin: 0 0 0.75rem; font-size: calc(1.1875rem * var(--title-size)); font-weight: 600; letter-spacing: -0.014em; }
 section { margin-bottom: 2.25rem; }
 /* Nothing looks like a link on a website: a name is ordinary text that lights up
@@ -237,8 +239,9 @@ body:has(.bar-bottom:not([hidden])) #toast { bottom: 6.5rem; }
 .heading { align-items: center; min-height: 2.25rem; margin-bottom: 1.25rem; }
 .heading > h1.tight { margin-right: 0; }
 .heading > h1.tight + input { margin-right: auto; }
-.heading h1 { margin: 0 auto 0 0; }
+.heading h1 { align-self: start; margin: 0 auto 0 0; }
 .row { margin: 0.75rem 0; }
+.heading .row { margin: 0; }
 
 label { display: grid; gap: 0.25rem; color: var(--muted); font-size: calc(0.8125rem * var(--small-size)); }
 

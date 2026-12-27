@@ -5,6 +5,10 @@
   {"en": "The opening screen with the kingfisher is now always there for at least half a second, also on a Mac.",
    "nl": "Het opstartscherm met de ijsvogel is nu altijd minstens een halve seconde te zien, ook op een Mac."}
  ]},
+ {"number": 101, "day": "2026-12-27", "lines": [
+  {"en": "The title is now in the same place on every page, in Standard and in Light table.",
+   "nl": "De titel staat nu op elke pagina op dezelfde plaats, bij Gewoon en bij Lichttafel."}
+ ]},
  {"number": 92, "day": "2026-12-26", "lines": [
   {"en": "Trips: finish a trip, and the photos you kept become an album. You find it in the new Albums, where you can also give hearts, rename it and export it.",
    "nl": "Trips: rond een trip af en de foto's die je hield, worden een album. Je vindt het bij Albums, waar je ook hartjes kan geven, de naam kan veranderen en kan exporteren."},
