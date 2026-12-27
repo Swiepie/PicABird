@@ -24,7 +24,9 @@ PLACE = "window.json"  # how large the window was and where it stood
 BAR = 28  # height of the title bar on a Mac, also in base.css
 SIZE = (1400, 950)  # the first time
 bar = None  # our own title bar on Windows 11
-look = {}  # the last colours of the window on Windows, so that next time it does not start white
+look = {}  # the last colours of the window, so that next time it opens in them and does not start white
+# The colours of static/base.css, for when there are none yet: (sidebar, background).
+USUAL = {False: ("#ebebee", "#f5f5f7"), True: ("#1e1e20", "#161617")}
 
 
 FILE_MANAGER = {"win32": "Explorer", "darwin": "Finder"}.get(sys.platform, "the folder")
@@ -117,8 +119,12 @@ def unblock(folder: Path) -> None:
 
 def open_window(url: str, data: Path, loaded=None) -> None:
     """Shows the window and only returns when it is closed. `loaded()` hears about every page that is there."""
-    window = webview.create_window("PicABird", url, width=SIZE[0], height=SIZE[1], min_size=(480, 500), text_select=True)
+    look.update(_first_look(data / PLACE))
+    window = webview.create_window("PicABird", url, width=SIZE[0], height=SIZE[1], min_size=(480, 500), text_select=True,
+                                   background_color=look["background"])
     window.events.shown += _opened
+    if sys.platform == "darwin":
+        window.events.loaded += lambda: _on_mac(window, _say_when_visible)
     if loaded:
         window.events.loaded += loaded
     if sys.platform == "win32":
@@ -128,8 +134,8 @@ def open_window(url: str, data: Path, loaded=None) -> None:
     if sys.platform == "win32":
         window.events.before_show += lambda: _load_directly(window.native)
     if sys.platform == "darwin":
-        window.events.before_show += lambda: _on_mac(window, _blend)
-        # The page only appears in the window once it has loaded.
+        window.events.before_show += lambda: _change_mac(window, _blend)
+        window.events.before_show += lambda: _change_mac(window, _show_page_at_once)
         window.events.loaded += lambda: _on_mac(window, _make_draggable)
     # Remember the choice of light or dark. On Windows only the modern renderer.
     webview.start(gui="edgechromium" if sys.platform == "win32" else None,
@@ -153,12 +159,42 @@ def _load_directly(form) -> None:
     form.webview.CoreWebView2InitializationCompleted += ready
 
 
+def _first_look(file: Path) -> dict:
+    """The colours the window opens in: those of last time, unless the computer went from light to dark since."""
+    dark = _computer_is_dark()
+    try:
+        last = json.loads(file.read_text("utf-8"))["look"]
+        if _is_colour(last["sidebar"], last["background"]) and not (last.get("follows") and last["dark"] != dark):
+            return last
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass  # the first time
+    sidebar, background = USUAL[dark]
+    return {"sidebar": sidebar, "background": background, "dark": dark, "width": 0}
+
+
+def _computer_is_dark() -> bool:
+    try:
+        if sys.platform == "darwin":
+            import AppKit
+            return AppKit.NSUserDefaults.standardUserDefaults().stringForKey_("AppleInterfaceStyle") == "Dark"
+        if sys.platform == "win32":
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                                r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as key:
+                return not winreg.QueryValueEx(key, "AppsUseLightTheme")[0]
+    except OSError:
+        pass  # never chosen
+    return False
+
+
+def _is_colour(*texts: str) -> bool:
+    return all(re.fullmatch("#[0-9a-fA-F]{6}", text) for text in texts)
+
+
 def _put_back(window, file: Path) -> None:
     """The way you left the window last time, if that screen is still there."""
     try:
         place = json.loads(file.read_text("utf-8"))
-        if sys.platform == "win32" and place.get("look"):
-            colour_window(**place["look"])
         x, y, width, height = (int(place[key]) for key in ("x", "y", "width", "height"))
         (_place_on_windows if sys.platform == "win32" else _place_on_mac)(
             window.native, x, y, width, height, bool(place["maximized"]))
@@ -195,7 +231,8 @@ def _on_windows(window) -> None:
         except Exception:
             traceback.print_exc()  # then with an ordinary title bar
     # Windows reports every change of its own settings, and pywebview then takes the colours of Windows.
-    form.update_title_bar_theme = lambda: look and _colour(form, **look)
+    form.update_title_bar_theme = lambda: _colour(form, **look)
+    _colour(form, **look)  # before it is on screen
     form.webview.CoreWebView2InitializationCompleted += lambda sender, args: _follow_full_screen(sender)
 
 
@@ -282,15 +319,37 @@ def _raise(frame, page) -> None:
 
 def _on_mac(window, change) -> None:
     from PyObjCTools import AppHelper
-    from webview.platforms.cocoa import BrowserView
+    AppHelper.callAfter(_change_mac, window, change)
 
-    def apply():
-        try:
-            view = BrowserView.instances[window.uid]
-            change(view.window, view.webview)
-        except Exception:
-            traceback.print_exc()  # then with an ordinary title bar
-    AppHelper.callAfter(apply)
+
+def _change_mac(window, change) -> None:
+    """Only on the main thread, where `before_show` already is."""
+    from webview.platforms.cocoa import BrowserView
+    try:
+        view = BrowserView.instances[window.uid]
+        change(view.window, view.webview)
+    except Exception:
+        traceback.print_exc()  # then with an ordinary title bar
+
+
+def _show_page_at_once(frame, page) -> None:
+    """pywebview keeps the page out of the window until it has loaded completely, so you would never see it start."""
+    page.setValue_forKey_(False, "drawsBackground")  # until it has drawn something you see the window behind it
+    frame.setContentView_(page)
+    frame.makeFirstResponder_(page)
+
+
+def _say_when_visible(frame, page) -> None:
+    """The first time WebKit needs a moment between drawing a page and really showing it, up to a second or two. The
+    opening screen waits for this before the bird lands, and does so by itself after a while if this fails."""
+    import objc
+    name = b"_doAfterNextPresentationUpdate:"  # not official
+    if not page.respondsToSelector_(name):
+        return
+    objc.registerMetaDataForSelector(b"WKWebView", name, {"arguments": {2: {"callable": {
+        "retval": {"type": b"v"}, "arguments": {0: {"type": b"^v"}}}}}})
+    page._doAfterNextPresentationUpdate_(
+        lambda: page.evaluateJavaScript_completionHandler_("window.onScreen?.()", None))
 
 
 def _blend(frame, page) -> None:
@@ -338,35 +397,36 @@ def _handle():
     return wintypes.HWND(webview.windows[0].native.Handle.ToInt64())
 
 
-def colour_window(sidebar: str, background: str, dark: bool, width: int) -> None:
+def colour_window(sidebar: str, background: str, dark: bool, width: int, follows: bool = False) -> None:
     """The title bar on Windows, and what you see when there is no page for a moment; otherwise that is white,
-    also when it is dark. `width` is how many pixels of the bar are above the sidebar."""
+    also when it is dark. `width` is how many pixels of the bar are above the sidebar. `follows`: light or dark is
+    what the computer has."""
     global look
-    if not has_window() or not all(re.fullmatch("#[0-9a-fA-F]{6}", colour) for colour in (sidebar, background)):
+    if not has_window() or not _is_colour(sidebar, background):
         return
+    look = {"sidebar": sidebar, "background": background, "dark": dark, "width": width, "follows": follows}
     window = webview.windows[0]
     if sys.platform == "darwin":
         def change(frame, page):
             import AppKit
-            page.setValue_forKey_(False, "drawsBackground")  # then you see the window behind it
             red, green, blue = (value / 255 for value in titlebar.rgb(background))
             frame.setBackgroundColor_(AppKit.NSColor.colorWithSRGBRed_green_blue_alpha_(red, green, blue, 1))
         _on_mac(window, change)
     else:
         from System import Action
-        look = {"sidebar": sidebar, "background": background, "dark": dark, "width": width}
         form, now = window.native, look
         form.BeginInvoke(Action(lambda: _colour(form, **now)))
 
 
-def _colour(form, sidebar: str, background: str, dark: bool, width: int) -> None:
+def _colour(form, sidebar: str, background: str, dark: bool, width: int, **_) -> None:
     from System.Drawing import Color
     form.BackColor = form.webview.DefaultBackgroundColor = Color.FromArgb(255, *titlebar.rgb(background))
     if bar:
         bar.colour(sidebar, background, dark, width)
     else:
         import ctypes
-        ctypes.windll.dwmapi.DwmSetWindowAttribute(_handle(), titlebar.DARK, ctypes.byref(ctypes.c_int(dark)), 4)
+        from ctypes import wintypes
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(wintypes.HWND(form.Handle.ToInt64()), titlebar.DARK, ctypes.byref(ctypes.c_int(dark)), 4)
 
 
 def reveal(path: Path) -> None:

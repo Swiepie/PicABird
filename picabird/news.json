@@ -1,5 +1,11 @@
 [
  {"lines": [
+  {"en": "The app no longer flashes white when it opens: the window has your own colours from the start.",
+   "nl": "De app flitst niet meer wit bij het openen: het venster heeft meteen je eigen kleuren."},
+  {"en": "The opening screen with the kingfisher is now always there for at least half a second, also on a Mac.",
+   "nl": "Het opstartscherm met de ijsvogel is nu altijd minstens een halve seconde te zien, ook op een Mac."}
+ ]},
+ {"number": 101, "day": "2026-12-27", "lines": [
   {"en": "The title is now in the same place on every page, in Standard and in Light table.",
    "nl": "De titel staat nu op elke pagina op dezelfde plaats, bij Gewoon en bij Lichttafel."}
  ]},

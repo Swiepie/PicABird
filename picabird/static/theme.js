@@ -66,7 +66,8 @@ for (const type of ["pageswap", "pagereveal"]) {
         const [sidebar, background] = ["--sidebar", "--background"].map((name) =>
             style.getPropertyValue(name).trim().replace(/[0-9a-f]{2}/gi, (part) => Math.round(parseInt(part, 16) * shade).toString(16).padStart(2, "0")));
         const width = document.querySelector(".viewer:modal") ? 0 : Math.round(menu.getBoundingClientRect().width * devicePixelRatio);
-        const text = new URLSearchParams({ sidebar, background, width, dark: current() === "dark" ? "1" : "" });
+        const text = new URLSearchParams({ sidebar, background, width, dark: current() === "dark" ? "1" : "",
+            follows: choice === "light" || choice === "dark" ? "" : "1" });
         if (busy || String(text) === told) return;
         told = String(text);
         try {

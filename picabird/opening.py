@@ -7,7 +7,7 @@ import threading
 import traceback
 from pathlib import Path
 
-from . import single
+from . import desktop, single
 from .language import tr
 
 PAGE = Path(__file__).parent / "screen" / "page.html"
@@ -22,6 +22,7 @@ class Opening:
         self.problem = ""
         self.done = threading.Event()
         self.shown = threading.Event()
+        self.greeted = False  # the opening screen was asked for
         self.asked = False  # for a page of the real app
         self.bird = bird  # on Windows, see bird.py
         threading.Thread(target=self._load, args=[load], daemon=True).start()
@@ -48,23 +49,30 @@ class Opening:
         if flying:
             flying.kill()
 
+    def _greet(self, start_response) -> list[bytes]:
+        kind = " data-bird" if self.bird else " data-told" if desktop.style() == "mac" else ""
+        return _answer(start_response, "200 OK", "text/html", PAGE.read_text("utf-8").replace("<html>", f"<html{kind}>", 1))
+
     def __call__(self, environ, start_response):
         path = environ["PATH_INFO"]
         page = environ["REQUEST_METHOD"] == "GET" and "text/html" in environ.get("HTTP_ACCEPT", "")
+        if page and not self.greeted:  # also if the app was faster than the window: you always see it for a moment
+            self.greeted = True
+            return self._greet(start_response)
         if not self.done.is_set():
             if path == "/settings/window":  # someone opens the app again, see single.py
                 return _answer(start_response, "200 OK", "application/json",
                                json.dumps({"mode": "starting", "version": single.VERSION}))
             if page:
-                text = PAGE.read_text("utf-8")
-                return _answer(start_response, "200 OK", "text/html",
-                               text.replace("<html>", "<html data-bird>", 1) if self.bird else text)
+                return self._greet(start_response)
             self.done.wait()
         if not self.app:
             self.finish()
             return _answer(start_response, "500 Internal Server Error", "text/plain",
                            tr("PicABird could not start: {problem}", problem=self.problem))
         if path == "/opening":  # the opening screen asks this, to know when it is done
+            if flying := self.bird:
+                flying.enough.wait(3)
             return _answer(start_response, "200 OK", "text/plain", "")
         if self.asked and path == "/settings/window":  # theme.js, when the page is about to appear
             self._send_away()
