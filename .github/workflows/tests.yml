@@ -52,14 +52,14 @@ jobs:
       - name: Window in the same place
         run: python -m tests.place_check
         timeout-minutes: 5
-      - name: The opening screen
-        run: python -m tests.opening_check
-        timeout-minutes: 3
       - name: Show animations, which a Mac of GitHub does not
         if: runner.os == 'macOS'
         run: |
           defaults write com.apple.universalaccess reduceMotion -bool false
           defaults write com.apple.Accessibility ReduceMotionEnabled -int 0
+      - name: The opening screen
+        run: python -m tests.opening_check
+        timeout-minutes: 3
       - name: No white flash when the app opens
         run: python -m tests.start_check
         timeout-minutes: 4
