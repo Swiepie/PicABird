@@ -1,0 +1,8 @@
+{# Previous and next page. `endpoint` is where they are. #}
+{% if pages > 1 %}
+<div class="pages">
+    {% if page > 1 %}<a class="button plain" data-page-previous href="{{ url_for(endpoint, p=page-1) }}">{{ tr("Previous") }}</a>{% else %}<span class="button plain gone">{{ tr("Previous") }}</span>{% endif %}
+    <span>{{ tr("{number} of {total}", number=page, total=pages) }}</span>
+    {% if page < pages %}<a class="button plain" data-page-next href="{{ url_for(endpoint, p=page+1) }}">{{ tr("Next") }}</a>{% else %}<span class="button plain gone">{{ tr("Next") }}</span>{% endif %}
+</div>
+{% endif %}

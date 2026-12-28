@@ -44,6 +44,7 @@ def load(shown: threading.Event):
     app = create_app(download=True)
     with closing(connect(data_dir())) as db:
         app.config["DOWNLOADER"].start(db)  # carry on where we stopped last time
+    app.config["BACKUP"].start(shown)
     data.read_new_photos(app, shown)
     website.prepare(app, shown)
     return app

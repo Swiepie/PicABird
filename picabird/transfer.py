@@ -10,6 +10,7 @@ import json
 import sqlite3
 import tempfile
 import zipfile
+import zlib
 from pathlib import Path
 
 from . import legacy, looks, online
@@ -36,8 +37,30 @@ def _blob(value: str | None) -> bytes | None:
     return base64.b64decode(value) if value else None
 
 
-def build(db: sqlite3.Connection, data: Path):
-    """Returns a temporary file with the zip."""
+def to_text(db: sqlite3.Connection, same_computer: bool = False) -> str:
+    """All data except files, as JSON. `same_computer`: also what is of no use elsewhere, for a backup."""
+    db.execute("BEGIN")  # so all parts are from the same moment
+    try:
+        return json.dumps(_content(db, same_computer), ensure_ascii=False)
+    finally:
+        db.rollback()
+
+
+def write_text(target, text: str) -> None:
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(DATA_FILE, text)
+
+
+def read_text(source) -> str | None:
+    """None if the file is broken."""
+    try:
+        with zipfile.ZipFile(source) as archive:
+            return archive.read(DATA_FILE).decode()
+    except (OSError, zipfile.BadZipFile, zlib.error, KeyError, ValueError):
+        return None
+
+
+def _content(db: sqlite3.Connection, same_computer: bool) -> dict:
     def rows(query):
         return [_encode(row) for row in db.execute(query)]
 
@@ -49,14 +72,29 @@ def build(db: sqlite3.Connection, data: Path):
                           "g.notes, g.link FROM sightings g JOIN species s ON s.id = g.species_id"),
         "online": rows("SELECT id, sighting_id, link, hash, look, heart, removed FROM online_photos"),
         "photos": rows("SELECT p.sha, p.size, p.taken, p.day, p.width, p.height, p.hash, p.look, s.key AS species, "
-                       "p.sighting_id, p.online_id, p.status, p.good, p.heart, p.notes FROM photos p "
+                       "p.sighting_id, p.online_id, p.status, p.good, p.heart, p.notes, p.area, p.settled, "
+                       "p.approved FROM photos p "
                        "LEFT JOIN species s ON s.id = p.species_id "
-                       "WHERE p.trashed IS NULL AND (p.status != 'new' OR p.good OR p.heart OR p.notes != '')"),
+                       "WHERE p.trashed IS NULL AND (p.status != 'new' OR p.good OR p.heart OR p.notes != '' "
+                       "OR p.area IS NOT NULL OR p.settled)"),
         "colours": list(looks.load(db)["saved"].values()),
     }
+    if same_computer:
+        content["here"] = {
+            "folders": rows("SELECT path FROM folders ORDER BY rowid"),
+            "settings": rows("SELECT key, value FROM settings ORDER BY key"),
+            # Which photos you kept, the folders of the trip say themselves.
+            "trips": rows("SELECT id, path, finished, name FROM trips"),
+            "trip_hearts": rows("SELECT trip_id, name, place, mtime, size FROM trip_photos WHERE heart"),
+        }
+    return content
+
+
+def build(db: sqlite3.Connection, data: Path):
+    """Returns a temporary file with the zip."""
     output = tempfile.TemporaryFile()
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr(DATA_FILE, json.dumps(content, ensure_ascii=False))
+        archive.writestr(DATA_FILE, to_text(db))
         archive.writestr(LINKS_FILE, _links(db))
         for path in sorted((data / "export").iterdir()):
             archive.write(path, f"export/{path.name}")
@@ -85,8 +123,11 @@ def _links(db: sqlite3.Connection) -> str:
     return "\ufeff" + text.getvalue()
 
 
-def load(db: sqlite3.Connection, data: Path, stream) -> int:
-    """Adds the zip to this database. If they differ the zip wins; nothing is deleted."""
+def load(db: sqlite3.Connection, data: Path, stream, same_computer: bool = False) -> int:
+    """Adds the zip to this database. If they differ the zip wins; nothing is deleted.
+
+    `same_computer`: it is a backup from here, so folders, settings and trips come back too.
+    """
     try:
         with zipfile.ZipFile(stream) as archive:
             content = json.loads(archive.read(DATA_FILE if DATA_FILE in archive.namelist() else OLD_DATA_FILE))
@@ -95,6 +136,8 @@ def load(db: sqlite3.Connection, data: Path, stream) -> int:
                                       "Use the same version on both computers."))
             _backup(db, data)
             db.execute("DELETE FROM history")  # the zip now determines how everything is
+            if same_computer:
+                _load_here(db, content["here"])
             species = _load_species(db, content["species"])
             sightings = _load_sightings(db, content["sightings"], species)
             _load_online(db, content["online"], sightings)
@@ -105,7 +148,7 @@ def load(db: sqlite3.Connection, data: Path, stream) -> int:
             _load_files(db, data, archive)
             return sum(1 for photo in content["photos"] if photo["species"])
     except (zipfile.BadZipFile, KeyError, TypeError, ValueError, AttributeError,
-            sqlite3.IntegrityError, sqlite3.ProgrammingError, sqlite3.InterfaceError) as error:
+            sqlite3.IntegrityError, sqlite3.ProgrammingError, sqlite3.InterfaceError, zlib.error) as error:
         raise ImportFailed(tr("This is not a usable download from PicABird.")) from error
 
 
@@ -118,6 +161,29 @@ def _backup(db: sqlite3.Connection, data: Path) -> None:
     source.backup(target)
     source.close()
     target.close()
+
+
+def _load_here(db, here) -> None:
+    """What you set here since stays; so the folders and settings are only for a fresh start."""
+    if not db.execute("SELECT 1 FROM folders").fetchone():
+        db.executemany("INSERT INTO folders VALUES (:path)", here["folders"])
+    db.executemany("INSERT OR IGNORE INTO settings VALUES (:key, :value)", here["settings"])
+    numbers = {}
+    for row in here["trips"]:
+        db.execute("INSERT INTO trips (path, finished, name) VALUES (:path, :finished, :name) ON CONFLICT(path) DO UPDATE SET "
+                   "finished=MAX(finished, excluded.finished), name=CASE excluded.name WHEN '' THEN name ELSE excluded.name END", row)
+        numbers[row["id"]] = db.execute("SELECT id FROM trips WHERE path = :path", row).fetchone()["id"]
+    for row in here["trip_hearts"]:
+        row = {**row, "trip_id": numbers[row["trip_id"]]}
+        # As in trips.refresh(): the photo can be in another folder of the trip by now.
+        same = [each["id"] for each in db.execute(
+            "SELECT id, name FROM trip_photos WHERE trip_id = :trip_id AND mtime = :mtime AND size = :size", row)
+            if Path(each["name"]).name == Path(row["name"]).name]
+        if same:
+            db.executemany("UPDATE trip_photos SET heart = 1 WHERE id = ?", [[number] for number in same])
+        else:
+            db.execute("INSERT INTO trip_photos (trip_id, name, place, mtime, size, heart) "
+                       "VALUES (:trip_id, :name, :place, :mtime, :size, 1)", row)
 
 
 def _load_species(db, rows) -> dict[str, int]:
@@ -165,25 +231,39 @@ def _load_online(db, rows, sightings) -> None:
                         row.get("heart", 0), row.get("removed", 0)])
 
 
+def _box(text: str | None) -> str | None:
+    """The box you drew, if it is one."""
+    if not text:
+        return None
+    box = {side: float(json.loads(text)[side]) for side in "xywh"}
+    return json.dumps(box) if all(0 <= value <= 1 for value in box.values()) else None
+
+
 def _load_photos(db, rows, species, sightings) -> None:
     online = {row["id"] for row in db.execute("SELECT id FROM online_photos")}
     trashed = {row["sha"] for row in db.execute("SELECT sha FROM photos WHERE trashed IS NOT NULL")}
     for row in rows:
         if row["sha"] in trashed:
             continue  # what you deleted here does not come back
-        row = {"heart": 0, **row, "look": _blob(row["look"]),
+        row = {"heart": 0, "settled": 0, "approved": None, **row,
+               "look": _blob(row["look"]), "area": _box(row.get("area")),
                "species_id": species[row["species"]] if row["species"] else None,
                "sighting_id": sightings.get(row["sighting_id"]),
                "online_id": row["online_id"] if row["online_id"] in online else None}
         db.execute("UPDATE photos SET online_id = NULL WHERE online_id = :online_id AND sha != :sha", row)
         # Unknown photos wait without a file, until you read in the folder here.
         db.execute("INSERT INTO photos (sha, path, mtime, size, missing, taken, day, width, height, hash, look, "
-                   "species_id, sighting_id, online_id, status, good, heart, notes) VALUES (:sha, '', 0, :size, 1, "
-                   ":taken, :day, :width, :height, :hash, :look, :species_id, :sighting_id, :online_id, :status, :good, "
-                   ":heart, :notes) ON CONFLICT(sha) DO UPDATE SET "
+                   "species_id, sighting_id, online_id, status, good, heart, notes, area, settled, approved) VALUES (:sha, '', 0, "
+                   ":size, 1, :taken, :day, :width, :height, :hash, :look, :species_id, :sighting_id, :online_id, :status, :good, "
+                   ":heart, :notes, :area, :settled, :approved) ON CONFLICT(sha) DO UPDATE SET "
                    "species_id=excluded.species_id, sighting_id=excluded.sighting_id, "
                    "online_id=excluded.online_id, status=excluded.status, good=excluded.good, "
-                   "heart=excluded.heart, "
+                   "heart=excluded.heart, settled=settled | excluded.settled, "
+                   "approved=COALESCE(excluded.approved, approved), "
+                   # Another box: then recognition has to look again.
+                   "embedding=CASE WHEN COALESCE(excluded.area, area) IS area THEN embedding END, "
+                   "sharp=CASE WHEN COALESCE(excluded.area, area) IS area THEN sharp END, "
+                   "area=COALESCE(excluded.area, area), "
                    "notes=CASE excluded.notes WHEN '' THEN notes ELSE excluded.notes END", row)
 
 

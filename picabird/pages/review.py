@@ -1,9 +1,9 @@
 """Review: photos without a bird, per series, with suggestions."""
 from flask import Blueprint, flash, g, get_flashed_messages, jsonify, redirect, render_template, request, url_for
 
-from .. import history, match, recognise, trash, trips
+from .. import history, match, mistakes, recognise, trash, trips
 from ..language import tr
-from ..web import assign, checked_photos, chosen_species, go_back, job, link_to, one, plural, save_and_tidy, will_change
+from ..web import assign, checked_numbers, checked_photos, chosen_species, go_back, job, link_to, one, plural, save_and_tidy, will_change
 
 bp = Blueprint("review", __name__)
 
@@ -77,10 +77,7 @@ def save():
         flash(tr("Tick at least one photo."), "error")
     elif "skip" in request.form:
         will_change([p["id"] for p in photos], tr("{photos} skipped.", photos=plural(len(photos))))
-        for photo in photos:
-            g.db.execute("UPDATE photos SET status='skipped', species_id=NULL, sighting_id=NULL WHERE id=?",
-                         [photo["id"]])
-        save_and_tidy([photo["id"] for photo in photos])
+        _skip(photos)
     elif species := chosen_species():
         will_change([p["id"] for p in photos],
                     tr("{photos} added to {bird}.", photos=plural(len(photos)), bird=species["name"]))
@@ -96,6 +93,12 @@ def save():
     done = bool(photos) and (species is not None or "skip" in request.form)
     return jsonify(done=done, html=_rest() if done else "", messages=get_flashed_messages(with_categories=True),
                    waiting=_waiting())
+
+
+def _skip(photos: list) -> None:
+    for photo in photos:
+        g.db.execute("UPDATE photos SET status='skipped', species_id=NULL, sighting_id=NULL WHERE id=?", [photo["id"]])
+    save_and_tidy([photo["id"] for photo in photos])
 
 
 def _rest() -> str:
@@ -142,6 +145,49 @@ def approve():
             assign(photo, species["id"])
     save_and_tidy([photo["id"] for photo, _ in work])
     return redirect(url_for("review.sure"))
+
+
+@bp.get("/review/mistakes")
+def mistaken():
+    """Photos where recognition clearly sees another bird than they have."""
+    ready = recognise.available()
+    groups = mistakes.find(g.db) if ready else []
+    pages = max(1, -(-len(groups) // GROUPS_PER_PAGE))
+    page = min(max(request.args.get("p", 1, type=int), 1), pages)
+    return render_template("mistakes.html", groups=groups[(page - 1) * GROUPS_PER_PAGE:page * GROUPS_PER_PAGE],
+                           page=page, pages=pages, mistaken=True, recognising=ready,
+                           busy=job().running, unseen=len(recognise.pending(g.db, named=True)) if ready else 0)
+
+
+@bp.post("/review/mistakes")
+def correct():
+    photos = checked_photos()
+    species = None
+    if not photos:
+        flash(tr("Tick at least one photo."), "error")
+    elif "skip" in request.form:
+        will_change([p["id"] for p in photos], tr("{photos} skipped.", photos=plural(len(photos))))
+        _skip(photos)
+    elif species := chosen_species():
+        other = [photo for photo in photos if photo["species_id"] != species["id"]]
+        text = (tr("{photos} added to {bird}.", photos=plural(len(other)), bird=species["name"]) if other
+                else tr("{photos} stay with {bird}.", photos=plural(len(photos)), bird=species["name"]))
+        will_change([p["id"] for p in photos], text)
+        for photo in other:
+            assign(photo, species["id"])
+        # You looked at it, so this bird is right, also if recognition keeps seeing another one.
+        g.db.executemany("UPDATE photos SET approved = ? WHERE id = ?", [[species["key"], p["id"]] for p in photos])
+        save_and_tidy([photo["id"] for photo in photos])
+    page = request.form.get("p", 1, type=int)
+    if not _wants_json():
+        return redirect(url_for("review.mistaken", p=page))
+    done = bool(photos) and (species is not None or "skip" in request.form)
+    # What you unticked stays, if it was a possible mistake too.
+    left = [group for group in mistakes.find(g.db, set(checked_numbers("all")))
+            if group.seen == request.form.get("seen", type=int)] if done else []
+    html = "".join(render_template("_series.html", group=group, off=group.off, mistaken=True, page=page,
+                                   recognising=recognise.available()) for group in left)
+    return jsonify(done=done, html=html, messages=get_flashed_messages(with_categories=True), waiting=_waiting())
 
 
 @bp.post("/undo")

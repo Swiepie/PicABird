@@ -13,7 +13,7 @@ jobs:
   measure:
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40  # about 700 photos, usually 15 to 20 minutes
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

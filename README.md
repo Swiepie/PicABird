@@ -93,6 +93,10 @@ the app is not sure, use **Draw a box** to draw a box around the bird: recogniti
   the mouse on a photo and press `S`, or use the button in the large photo. You see the suggestions for that photo and
   can draw a box around the bird there too. Then you carry on where you were.
 - **A bird that is not in your list yet?** Type its name; the notice then has a button that adds it as a new species.
+- **Possible mistakes** shows photos that already have a bird, but where recognition clearly sees another one, for example after a
+  wrong click. Choose the right bird. If yours was right, click that one, and the photo does not come back there. It finds
+  about three in four wrong clicks, and now and then shows a photo that was right. Recognition has not looked at every
+  older photo yet; if so, the page has a button for it.
 - **Undo** goes back up to a hundred choices.
 
 ### Add
@@ -212,7 +216,7 @@ New birds get an English name, or a Dutch one if most of your own list is in Dut
 Your data is in the folder `PicABird-data` in your user folder. A new version uses the same folder.
 
 > [!WARNING]
-> The database and the file from **Download everything** contain the exact locations of your sightings, and the database also
+> The database, the backups and the file from **Download everything** contain the exact locations of your sightings, and the database also
 > those in your photos. Think before you share them.
 
 ### The folders "birds", "skipped" and "set aside"
@@ -251,6 +255,17 @@ camera stored in them goes along too.
 3. On the other computer, in **Data**, choose the zip file and click **Load**. Then add the folder and click
    **Scan for photos**. The app recognises every photo by its contents.
 
+### Backup
+
+Every day you use the app and something changed, it keeps a copy of your birds, hearts, notes, albums and settings in the folder
+`backup` of `PicABird-data`. **Your photos themselves are not in it.** The last backup of seven days and of twelve months stays.
+
+In **Data**, under **Backup**, you make one yourself or restore one. Choices from the backup win, and what you added since stays.
+The app first makes a backup of how it is now. Then it reads in your photos, so the files go to the right folder again.
+
+The backups are on the same disk as your data. If you also want to be safe when that disk breaks, copy the folder `backup` to
+another disk now and then. On another computer you load such a file like the one from **Download everything**.
+
 ### Coming from Vogelfotos
 
 PicABird is the new version of Vogelfotos. It starts in English; choose Dutch in **Settings**. It uses the same data, so
@@ -273,6 +288,11 @@ or birds from outside Europe; you choose those yourself.
 On 704 recent photos of 89 common species from Belgium and the Netherlands, the right bird came first in 93% of cases and was
 among the first three in 98%, when the model only had to choose from those 89. Among all 700 species it came first in 87%, and
 in 85% without finding the bird first. Measure it yourself with `python -m tools.measure`.
+
+When you open a photo of a bird, the app puts the photos of that same bird next to it that come closest: mostly by how the bird
+itself looks to the model, and for a small part by colour and time. On 800 photos of males and females of 16 species, the
+closest photo showed the same sex in 82% of cases. With only the colours of the whole photo that was 53%, no better than chance.
+Photos that already had their bird before recognition looked at them are looked at when the app opens, at most two minutes each time.
 
 ## Credits and licences
 
@@ -342,6 +362,7 @@ picabird/
   language.py      the language of the app (nl.json has the Dutch texts)
   match.py         linking photos to birds
   recognise.py     recognising birds with the model
+  mistakes.py      photos where recognition sees another bird than you chose
   spot.py          finding where the bird is in a photo
   online.py        downloading online photos
   organise.py      moving to "birds"
@@ -352,6 +373,7 @@ picabird/
   update.py        getting and installing a new version
   licences/        licences of what we use
   transfer.py      downloading and loading everything
+  backup.py        a backup every day
   templates/  static/
 frontend/          map, filters, tables and chart in TypeScript; the output is in static/gen
 tools/             fetching, converting and measuring the models
