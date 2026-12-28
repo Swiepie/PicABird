@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -18,5 +18,12 @@ jobs:
       - run: python -m pip install -r requirements.txt -r requirements-formats.txt -r requirements-recognition.txt
       - run: python -m tools.get_model
       - shell: bash
-        run: for way in plain noarena noprepack noarena-noprepack one; do python -m tests.memory_try $way || true; done
-      - run: python -m tests.memory_check
+        run: |
+          sw_vers
+          for way in plain noarena noarena-noprepack; do
+            for set in "A=1" "MallocLargeCache=0" "MallocSpaceEfficient=1" "MallocLargeCache=0 MallocSpaceEfficient=1"; do
+              echo "SET $set"
+              env $set python -m tests.memory_try $way | grep -E "TRY|empty|SMALL" || true
+            done
+          done
+          for set in "A=1" "MallocLargeCache=0"; do echo "SET $set"; env $set python -m tests.memory_check || true; done
