@@ -157,13 +157,17 @@ folder, always together with the RAW file of the same name. Photos you do not ch
 overwritten, and everything can be undone. Want to start over? **Reset choices**, in Keep and in Reject, puts everything back.
 
 With **One by one** you see every photo large and choose good (↑) or bad (↓); the next one follows by itself. If a photo has a
-JPG and a RAW file, you see the JPG; right-click to show the RAW file in Finder or Explorer. A trip is not added to your birds by itself.
+JPG and a RAW file, you see the JPG; right-click to show the RAW file in Finder or Explorer. A trip is not added to your birds by itself; its album has a button for that.
 
 ### Albums
 
 When every photo of a trip has a choice, the app asks whether you are done. Not yet? Then you see **All photos** of the trip, and
 **Finish trip** at the top is there whenever you are. Finishing turns the photos you kept into an album. No file moves: the album shows the folder `keep` of that
 trip. Photos you did not choose are not in it, and **Reopen trip** takes you back to choosing.
+
+**To Review** in an album sends its photos to **Review**, where you choose their bird. After that they are also in **Species**. They stay
+in the album too, so the app does not move or rename them: they keep their place in `keep`, also if you have the app sort your
+photos into folders. If you add photos to the album later, the button sends only the new ones.
 
 In an album you can do the same as with your other photos: see them large with their details, give a heart, select, compare,
 export and delete. **Take out of album** moves a photo to `reject`, and **Delete** moves it to the bin with its RAW file.

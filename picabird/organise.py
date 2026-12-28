@@ -14,7 +14,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import companions, legacy
+from . import companions, legacy, trips
 from .companions import Folders
 from .db import setting
 from .formats import is_raw, suffix_for
@@ -191,9 +191,11 @@ def _move(source: Path, target: Path, sha: str | None = None) -> None:
         source.unlink()
 
 
-def _wanted(photo: sqlite3.Row, data: Path, roots: list[Path]) -> tuple[Path, str, str] | None:
-    """Where the photo should be, or None if it is already there or belongs nowhere."""
+def _wanted(photo: sqlite3.Row, data: Path, roots: list[Path], albums: list[Path]) -> tuple[Path, str, str] | None:
+    """Where the photo should be, or None if it is already there or belongs nowhere. `albums`: what is in there stays."""
     path = Path(photo["path"])
+    if any(path.is_relative_to(album) for album in albums):
+        return None
     own_name = photo["status"] in OTHER
     folder = target_folder(path, data, roots, OTHER.get(photo["status"], FOLDER))
     if folder is None:
@@ -249,8 +251,8 @@ def _sort(db: sqlite3.Connection, photo: sqlite3.Row, data: Path, roots: list[Pa
 
 def waiting(db: sqlite3.Connection, data: Path) -> int:
     """Photos that are not in their folder yet."""
-    roots = _roots(db)
-    return sum(1 for row in _rows(db, None) if row["status"] in SORTED and _wanted(row, data, roots))
+    roots, albums = _roots(db), trips.kept_folders(db)
+    return sum(1 for row in _rows(db, None) if row["status"] in SORTED and _wanted(row, data, roots, albums))
 
 
 def tidy(db: sqlite3.Connection, data: Path, ids: list[int] | None = None, progress=None) -> Result:
@@ -259,14 +261,14 @@ def tidy(db: sqlite3.Connection, data: Path, ids: list[int] | None = None, progr
     if not enabled(db):
         return result
     with lock:
-        roots, folders = _roots(db), Folders()
+        roots, albums, folders = _roots(db), trips.kept_folders(db), Folders()
         rows = _rows(db, ids)
         for index, photo in enumerate(rows, 1):
             if progress:
                 progress(index, len(rows))
             try:
                 if photo["status"] in SORTED:
-                    wanted = _wanted(photo, data, roots)
+                    wanted = _wanted(photo, data, roots, albums)
                     if not wanted:
                         continue
                     if not photo["orig_path"]:

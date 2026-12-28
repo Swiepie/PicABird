@@ -110,7 +110,8 @@ CREATE TABLE IF NOT EXISTS trip_photos (
     taken TEXT, day TEXT, width INTEGER, height INTEGER,
     hash TEXT, look BLOB,              -- empty until the photo has been looked at
     bird TEXT, sharp REAL,             -- as in photos
-    heart INTEGER NOT NULL DEFAULT 0
+    heart INTEGER NOT NULL DEFAULT 0,
+    photo_id INTEGER REFERENCES photos(id) ON DELETE SET NULL  -- the same photo in your bird database, if it went to Review
 );
 CREATE INDEX IF NOT EXISTS trip_photos_trip ON trip_photos(trip_id);
 """
@@ -217,6 +218,7 @@ def prepare(folder: Path) -> None:
     if version < 14:
         _add_column(db, "main_frame TEXT", "species")
     _add_column(db, "orig_path TEXT", "raw_files")
+    _add_column(db, "photo_id INTEGER REFERENCES photos(id) ON DELETE SET NULL", "trip_photos")
     db.executescript(INDEXES + VIEWS)
     db.execute(f"PRAGMA user_version = {VERSION}")
     db.commit()

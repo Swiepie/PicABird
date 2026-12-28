@@ -15,7 +15,7 @@ from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import history, legacy, spot
+from . import history, legacy, scan, spot
 from .db import connect
 from .formats import PACKAGES, PICTURES, RAW, READABLE
 from .images import analyse
@@ -308,6 +308,42 @@ def in_albums(db: sqlite3.Connection, only: str = "1") -> list[sqlite3.Row]:
 def album_of(photo: sqlite3.Row) -> str:
     """The name of the album, for a photo from in_albums()."""
     return title({"name": photo["trip_name"], "path": photo["trip_path"]})
+
+
+def kept_folders(db: sqlite3.Connection) -> list[Path]:
+    """What is in here belongs to an album, or to a trip that can become one."""
+    return [folder(Path(row["path"]), "keep") for row in db.execute("SELECT path FROM trips")]
+
+
+def without_review(db: sqlite3.Connection, trip: sqlite3.Row) -> list[sqlite3.Row]:
+    """The photos of an album that your bird database does not know yet, or only from before you edited them."""
+    known = {(row["path"], row["mtime"], row["size"]) for row in db.execute(
+        "SELECT path, mtime, size FROM photos WHERE trashed IS NULL")}
+    rows = in_albums(db, f"t.id = {trip['id']} AND NOT EXISTS "
+                         "(SELECT 1 FROM photos b WHERE b.id = p.photo_id AND b.trashed IS NULL)")
+    return [row for row in rows
+            if (str(full(Path(trip["path"]), row["place"], row["name"])), row["mtime"], row["size"]) not in known]
+
+
+def to_review(db: sqlite3.Connection, data: Path, trip: sqlite3.Row, progress) -> dict:
+    """Takes the photos of an album into your bird database. The files stay in the folder of the trip.
+
+    Returns the same as scan.scan(), with the numbers of the photos.
+    """
+    result = {"new": 0, "total": 0, "failed": [], "offline": [], "ids": []}
+    work = without_review(db, trip)
+    for index, row in enumerate(work, 1):
+        progress(index, len(work))
+        try:
+            number, new = scan.add_file(db, data, full(Path(trip["path"]), row["place"], row["name"]), chosen=True)
+            db.execute("UPDATE trip_photos SET photo_id = ? WHERE id = ?", [number, row["id"]])
+            result["ids"].append(number)
+            result["new"] += new
+            result["total"] += 1
+        except Exception as error:  # one broken photo must not hold up the rest
+            result["failed"].append(f"{Path(row['name']).name}: {error}")
+        db.commit()
+    return result
 
 
 class Reader:

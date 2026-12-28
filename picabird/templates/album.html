@@ -9,7 +9,8 @@
     {% if photos %}{% include "_per_row.html" %}{% endif %}
     <form method="post" action="{{ url_for('album.reopen', trip_id=trip.id) }}"><button class="button plain" title="{{ tr("Back to Trips, to choose again") }}">{{ tr("Reopen trip") }}</button></form>
     {% if photos %}{% include "_select.html" %}{% endif %}
-    <form method="post" action="{{ url_for('data.export_photos') }}"><input type="hidden" name="keys" value="{% for p in photos %}{{ "," if not loop.first }}t{{ p.id }}{% endfor %}"><button class="button"{% if not photos %} disabled{% endif %}>{{ tr("Export") }}</button></form>
+    {% if photos %}<form method="post" action="{{ url_for('album.to_review', trip_id=trip.id) }}"><button class="button" title="{{ tr("Choose the bird of these photos. They also stay in the album.") if new else tr("All photos of this album went to Review already.") }}"{% if busy or not new or not album.here %} disabled{% endif %}>{{ tr("To Review") }}</button></form>{% endif %}
+    <form method="post" action="{{ url_for('data.export_photos') }}"><input type="hidden" name="keys" value="{% for p in photos %}{{ "," if not loop.first }}t{{ p.id }}{% endfor %}"><button class="button plain"{% if not photos %} disabled{% endif %}>{{ tr("Export") }}</button></form>
 </div>
 {% if not album.here %}<p class="message">{{ tr("The folder {folder} is not available now. Is the card or disk in your computer?", folder=trip.path) }}</p>{% endif %}
 {% if photos %}

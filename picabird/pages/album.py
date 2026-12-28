@@ -6,8 +6,9 @@ from pathlib import Path
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from .. import formats, trips
-from ..language import tr
-from ..web import checked_numbers, data_folder, go_back, one, plural
+from ..language import tr, trn
+from ..web import checked_numbers, data_folder, go_back, job, one, plural
+from .data import reader
 from .trip import _move, _natural, _reader
 
 bp = Blueprint("album", __name__, url_prefix="/albums")
@@ -48,7 +49,8 @@ def detail(trip_id):
     # The kinds of files of each photo; on a right-click you see the first one.
     kinds = {photo["id"]: [formats.kind(name) for _, name in raws.get((photo["place"], photo["name"]), [])]
              + [formats.kind(photo["name"])] for photo in photos}
-    return render_template("album.html", album=_summary(trip, photos), trip=trip, photos=photos, kinds=kinds)
+    return render_template("album.html", album=_summary(trip, photos), trip=trip, photos=photos, kinds=kinds,
+                           new=len(trips.without_review(g.db, trip)), busy=job().state["running"] and job().state["title"] == tr("Photos to Review"))
 
 
 @bp.post("/<int:trip_id>")
@@ -71,6 +73,40 @@ def take_out(trip_id):
     else:
         flash(tr("Tick at least one photo."), "error")
     return go_back(url_for("album.detail", trip_id=trip_id))
+
+
+@bp.post("/<int:trip_id>/review")
+def to_review(trip_id):
+    """The photos of the album to Review. They also stay in the album: no file moves."""
+    trip, work_on, data = _album(trip_id), job(), data_folder()
+    back = redirect(url_for("album.detail", trip_id=trip_id))
+    if not os.path.isdir(trip["path"]):
+        flash(tr("The folder of this trip is not available now."), "error")
+        return back
+    trips.refresh(g.db, data, trip)
+    count = len(trips.without_review(g.db, trip))
+    if not count:
+        flash(tr("All photos of this album went to Review already."))
+        return back
+    result = {}
+
+    def read(db, progress):
+        result.update(trips.to_review(db, data, trip, progress))
+        return result
+
+    def found(db, _):
+        waiting = sum(db.execute("SELECT status = 'new' FROM photos WHERE id = ?", [number]).fetchone()[0] for number in result["ids"])
+        known, failed = len(result["ids"]) - waiting, result["failed"]
+        work_on.news = " ".join(filter(None, [
+            waiting and trn(waiting, "{count} photo is now in Review.", "{count} photos are now in Review."),
+            known and trn(known, "{count} photo already has a bird or was skipped.", "{count} photos already have a bird or were skipped."),
+            failed and tr("{count} not readable: {problems}.", count=len(failed), problems="; ".join(failed[:3]))]))
+    if work_on.start(tr("Photos to Review"), reader(data, [], found, read=read)):
+        work_on.news = work_on.news or ""  # every page now waits for the notice
+        flash(trn(count, "{count} photo is going to Review.", "{count} photos are going to Review."))
+    else:
+        flash(tr("A task is already running."), "error")
+    return back
 
 
 @bp.post("/<int:trip_id>/reopen")

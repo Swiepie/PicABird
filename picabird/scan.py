@@ -156,6 +156,14 @@ def scan(db: sqlite3.Connection, data: Path, folders: list[str], progress) -> di
         else:
             # For example an unplugged disk: the photos simply stay known.
             result["offline"].append(folder)
+    # Photos from an album stay in the folder of their trip. We only look at the ones we already have.
+    trips = [row["path"] for row in db.execute("SELECT path FROM trips") if os.path.isdir(row["path"])]
+    here = set(work)
+    for row in db.execute("SELECT path FROM photos WHERE missing = 0 AND path != ''"):
+        path = Path(row["path"])
+        if path not in here and any(path.is_relative_to(trip) for trip in trips) and path.is_file():
+            work.append(path)
+    scanned += trips
     work.sort(key=formats.is_raw)  # the RAW files last, because then we know which photo they belong to
     pictures = None
     for index, path in enumerate(work, 1):

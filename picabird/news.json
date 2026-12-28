@@ -1,7 +1,9 @@
 [
  {"lines": [
   {"en": "The app uses much less memory after reading in photos: a minute after the bird recognition is done, its memory is free again.",
-   "nl": "De app gebruikt veel minder geheugen na het inlezen van foto's: een minuut nadat de vogelherkenning klaar is, komt dat geheugen weer vrij."}
+   "nl": "De app gebruikt veel minder geheugen na het inlezen van foto's: een minuut nadat de vogelherkenning klaar is, komt dat geheugen weer vrij."},
+  {"en": "Albums: with To Review, the photos you kept of a trip go to Review, where you choose their bird. They also stay in the album, and no file moves.",
+   "nl": "Albums: met Naar Nakijken gaan de foto's die je van een trip hield naar Nakijken, waar je hun vogel kiest. Ze blijven ook in het album, en er verhuist geen bestand."}
  ]},
  {"number": 109, "day": "2026-12-27", "lines": [
   {"en": "Species: choose which part of the main photo you see. Right-click a bird, choose Adjust preview, drag the photo and zoom in or out.",
