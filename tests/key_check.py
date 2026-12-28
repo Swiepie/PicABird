@@ -148,12 +148,18 @@ def use_window():
         time.sleep(1)
         moves("back from the taskbar")
         other = subprocess.Popen(["notepad.exe"])
-        time.sleep(3)
         ours = desktop._handle().value
-        away = user32.GetForegroundWindow() != ours
+
+        def in_front(wanted, patience=20):
+            """Notepad can take a while on a busy computer, and Alt+Tab before that goes to another window."""
+            end = time.monotonic() + patience
+            while (user32.GetForegroundWindow() == ours) != wanted and time.monotonic() < end:
+                time.sleep(0.1)
+            time.sleep(1)
+            return (user32.GetForegroundWindow() == ours) == wanted
+        check("another program is in front", in_front(False))
         press("alt", "tab")
-        time.sleep(1)
-        print("other program was in front:", away, "ours is back:", user32.GetForegroundWindow() == ours, flush=True)
+        check("ours is back", in_front(True))
         moves("back from another program")
         other.kill()
     except Exception as error:
