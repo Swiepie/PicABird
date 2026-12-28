@@ -95,7 +95,8 @@ the app is not sure, use **Draw a box** to draw a box around the bird: recogniti
 - **A bird that is not in your list yet?** Type its name; the notice then has a button that adds it as a new species.
 - **Possible mistakes** shows photos that already have a bird, but where recognition clearly sees another one, for example after a
   wrong click. Choose the right bird. If yours was right, click that one, and the photo does not come back there. It finds
-  about three in four wrong clicks, and now and then shows a photo that was right. Recognition has not looked at every older photo yet; if so, the page has a button for it.
+  about three in four wrong clicks, and now and then shows a photo that was right. Recognition has not looked at every
+  older photo yet; if so, the page has a button for it.
 - **Undo** goes back up to a hundred choices.
 
 ### Add
