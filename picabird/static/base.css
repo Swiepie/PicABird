@@ -225,6 +225,9 @@ body:has(.bar-bottom:not([hidden])) #toast { bottom: 6.5rem; }
 .back:hover { background: color-mix(in srgb, var(--text) 18%, var(--surface)) !important; box-shadow: none !important; }
 .back svg { margin-right: 1px; }
 .back[hidden] { display: none; }
+/* Next to the title at first, and then along with you down a long page. The edge has the colour of the page, so it only shows on top of a photo. */
+main > .back { --below: 0.75rem; position: sticky; z-index: 5; top: calc(var(--bar, 0px) + var(--below)); float: left; margin-right: 0.75rem; }
+main > .back, main > .back:hover { box-shadow: 0 0 0 0.1875rem var(--background) !important; }
 
 /* A button gives way a little while you press it. The invisible edge keeps a click at the very side on the button. */
 @media (prefers-reduced-motion: no-preference) {
@@ -336,6 +339,7 @@ th { color: var(--muted); font-size: calc(0.8125rem * var(--small-size)); font-w
     .sidebar nav a { white-space: nowrap; }
     .sidebar nav a svg, .sidebar nav span.title, .site-title { display: none; }
     main { padding: 1.25rem 1rem 2rem; }
+    main > .back { --below: 4rem; } /* below that bar */
 }
 
 /* A question before something happens. */

@@ -1,7 +1,9 @@
 [
  {"lines": [
   {"en": "Better suggestions: the app now also considers which birds you can expect at that place and time of year. You set how heavily it counts in Settings.",
-   "nl": "Betere voorstellen: de app houdt nu ook rekening met welke vogels je op die plaats en in dat seizoen kan verwachten. Hoe zwaar dat telt, kies je bij Instellingen."}
+   "nl": "Betere voorstellen: de app houdt nu ook rekening met welke vogels je op die plaats en in dat seizoen kan verwachten. Hoe zwaar dat telt, kies je bij Instellingen."},
+  {"en": "Species: the back button stays in view while you scroll down the page of a bird, so you can go back from anywhere.",
+   "nl": "Soorten: de terugknop blijft in beeld als je op de pagina van een vogel naar beneden scrolt. Zo kun je overal meteen terug."}
  ]},
  {"number": 125, "day": "2026-12-28", "lines": [
   {"en": "The app makes a backup of your choices, hearts, notes and settings every day. You restore one in Data, under Backup.",
