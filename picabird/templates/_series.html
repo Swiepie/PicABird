@@ -1,9 +1,10 @@
 {# One series in Review: the photos on the left, the suggestions on the right. #}
 {% from "_macros.html" import thumb, choices, moment %}
-<form method="post" action="{{ url_for('review.save') }}" class="group"{% if group.photos|length > 1 %} data-flip{% endif %}>
+<form method="post" action="{{ url_for('review.correct') if mistaken else url_for('review.save') }}" class="group"{% if group.photos|length > 1 %} data-flip{% endif %}>
     <input type="hidden" name="p" value="{{ page or 1 }}">
     {% for p in group.photos %}<input type="hidden" name="all" value="{{ p.id }}">{% endfor %}
     {% if uploaded %}<input type="hidden" name="uploaded" value="1">{% endif %}
+    {% if mistaken %}<input type="hidden" name="seen" value="{{ group.seen }}">{% endif %}
     <ul class="photos big" data-gallery>
         {% for p in group.photos %}
         <li class="pick" data-drawable>
@@ -34,7 +35,7 @@
         {% if uploaded %}<label class="check"><input type="checkbox" name="good" checked> {{ tr("Good photos") }}</label>{% endif %}
         <div class="row">
             <button class="button plain" name="skip">{{ tr("No bird") }}</button>
-            {% if group.photos|length > 1 and not uploaded %}<a class="button plain" data-best href="{{ url_for('photos.best', photo_id=group.photos[0].id) }}">{{ tr("Choose best photo") }}</a>{% endif %}
+            {% if group.photos|length > 1 and not uploaded and not mistaken %}<a class="button plain" data-best href="{{ url_for('photos.best', photo_id=group.photos[0].id) }}">{{ tr("Choose best photo") }}</a>{% endif %}
         </div>
     </div>
 </form>

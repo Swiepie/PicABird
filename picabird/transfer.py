@@ -49,7 +49,7 @@ def build(db: sqlite3.Connection, data: Path):
                           "g.notes, g.link FROM sightings g JOIN species s ON s.id = g.species_id"),
         "online": rows("SELECT id, sighting_id, link, hash, look, heart, removed FROM online_photos"),
         "photos": rows("SELECT p.sha, p.size, p.taken, p.day, p.width, p.height, p.hash, p.look, s.key AS species, "
-                       "p.sighting_id, p.online_id, p.status, p.good, p.heart, p.notes FROM photos p "
+                       "p.sighting_id, p.online_id, p.status, p.good, p.heart, p.notes, p.approved FROM photos p "
                        "LEFT JOIN species s ON s.id = p.species_id "
                        "WHERE p.trashed IS NULL AND (p.status != 'new' OR p.good OR p.heart OR p.notes != '')"),
         "colours": list(looks.load(db)["saved"].values()),
@@ -171,19 +171,19 @@ def _load_photos(db, rows, species, sightings) -> None:
     for row in rows:
         if row["sha"] in trashed:
             continue  # what you deleted here does not come back
-        row = {"heart": 0, **row, "look": _blob(row["look"]),
+        row = {"heart": 0, "approved": None, **row, "look": _blob(row["look"]),
                "species_id": species[row["species"]] if row["species"] else None,
                "sighting_id": sightings.get(row["sighting_id"]),
                "online_id": row["online_id"] if row["online_id"] in online else None}
         db.execute("UPDATE photos SET online_id = NULL WHERE online_id = :online_id AND sha != :sha", row)
         # Unknown photos wait without a file, until you read in the folder here.
         db.execute("INSERT INTO photos (sha, path, mtime, size, missing, taken, day, width, height, hash, look, "
-                   "species_id, sighting_id, online_id, status, good, heart, notes) VALUES (:sha, '', 0, :size, 1, "
+                   "species_id, sighting_id, online_id, status, good, heart, notes, approved) VALUES (:sha, '', 0, :size, 1, "
                    ":taken, :day, :width, :height, :hash, :look, :species_id, :sighting_id, :online_id, :status, :good, "
-                   ":heart, :notes) ON CONFLICT(sha) DO UPDATE SET "
+                   ":heart, :notes, :approved) ON CONFLICT(sha) DO UPDATE SET "
                    "species_id=excluded.species_id, sighting_id=excluded.sighting_id, "
                    "online_id=excluded.online_id, status=excluded.status, good=excluded.good, "
-                   "heart=excluded.heart, "
+                   "heart=excluded.heart, approved=COALESCE(excluded.approved, approved), "
                    "notes=CASE excluded.notes WHEN '' THEN notes ELSE excluded.notes END", row)
 
 

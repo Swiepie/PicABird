@@ -209,14 +209,15 @@ def start_scan():
     return _start(tr("Scanning photos"), _reader(data, folders))
 
 
-def _recognise(db, progress) -> str:
-    count = recognise.run(db, progress)
+def _recognise(db, progress, named: bool = False) -> str:
+    count = recognise.run(db, progress, named)
     return " " + tr("Bird recognition looked at {photos}.", photos=plural(count)) if count else ""
 
 
 @bp.post("/recognise")
 def start_recognise():
-    return _start(tr("Recognising birds"), lambda db, progress: _recognise(db, progress).strip()
+    named = "named" in request.form  # for Possible mistakes: the photos that have a bird already
+    return _start(tr("Recognising birds"), lambda db, progress: _recognise(db, progress, named).strip()
                   or tr("Everything had been looked at already."))
 
 
