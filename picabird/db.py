@@ -71,7 +71,8 @@ CREATE TABLE IF NOT EXISTS photos (
     settled INTEGER NOT NULL DEFAULT 0,  -- already chosen in Clean up: 1 duplicates, 2 many of the same bird
     trashed TEXT,                      -- where the file was when you moved it to the bin
     lat REAL, lng REAL,                -- according to the camera, see places.py
-    place_sha TEXT                     -- the sha of the file we read the place from
+    place_sha TEXT,                    -- the sha of the file we read the place from
+    approved TEXT                      -- the scientific name you said is right, see mistakes.py
 );
 CREATE INDEX IF NOT EXISTS photos_day ON photos(day);
 CREATE INDEX IF NOT EXISTS photos_path ON photos(path);
@@ -217,6 +218,7 @@ def prepare(folder: Path) -> None:
     if version < 14:
         _add_column(db, "main_frame TEXT", "species")
     _add_column(db, "orig_path TEXT", "raw_files")
+    _add_column(db, "approved TEXT")
     db.executescript(INDEXES + VIEWS)
     db.execute(f"PRAGMA user_version = {VERSION}")
     db.commit()

@@ -5,6 +5,7 @@
 <div class="heading">
     <h1>{{ tr("Review") }}</h1>
     {% if groups %}{% include "_per_row.html" %}<a class="button plain" href="{{ url_for('review.sure') }}">{{ tr("Approve sure suggestions") }}</a>{% endif %}
+    {% if recognising %}<a class="button plain" href="{{ url_for('review.mistaken') }}">{{ tr("Possible mistakes") }}</a>{% endif %}
 </div>
 {% if not groups %}
 <p class="muted">{{ tr("Everything has been reviewed.") }}</p>
@@ -22,13 +23,7 @@
 {% include "_series.html" %}
 {% endfor %}
 </div>
-{% if pages > 1 %}
-<div class="pages">
-    {% if page > 1 %}<a class="button plain" data-page-previous href="{{ url_for('review.index', p=page-1) }}">{{ tr("Previous") }}</a>{% else %}<span class="button plain gone">{{ tr("Previous") }}</span>{% endif %}
-    <span>{{ tr("{number} of {total}", number=page, total=pages) }}</span>
-    {% if page < pages %}<a class="button plain" data-page-next href="{{ url_for('review.index', p=page+1) }}">{{ tr("Next") }}</a>{% else %}<span class="button plain gone">{{ tr("Next") }}</span>{% endif %}
-</div>
-{% endif %}
+{% with endpoint = "review.index" %}{% include "_pages.html" %}{% endwith %}
 <p><a href="{{ url_for('review.skipped') }}">{{ tr("Skipped photos") }}</a></p>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='review.js') }}"></script>{% endblock %}

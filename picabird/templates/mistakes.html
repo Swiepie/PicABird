@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% set wide = true %}
+{% block title %}{{ tr("Possible mistakes") }}{% endblock %}
+{% block content %}
+<div class="heading">
+    {% with to = url_for('review.index'), label = tr("Review") %}{% include "_back.html" %}{% endwith %}
+    <h1>{{ tr("Possible mistakes") }}</h1>
+    {% if groups %}{% include "_per_row.html" %}{% endif %}
+</div>
+{% if not recognising %}
+<p class="muted">{{ tr("This only works with bird recognition, and that is not available here.") }}</p>
+{% elif groups %}
+<p>{{ tr("Here recognition clearly sees another bird than the one the photo has. Choose the right one. If it was right already, click that one, and the photo does not come back here.") }}</p>
+{% else %}
+<p class="muted">{{ tr("No possible mistakes found.") }}</p>
+{% endif %}
+{% if unseen and busy %}
+<p class="message">{{ tr("Bird recognition is still running.") }}</p>
+{% elif unseen %}
+<form method="post" action="{{ url_for('data.start_recognise') }}" class="message">
+    <input type="hidden" name="named" value="1">
+    {{ trn(unseen, "Bird recognition has not looked at {count} photo with a bird yet.", "Bird recognition has not looked at {count} photos with a bird yet.") }}
+    <button class="link">{{ tr("Look now") }}</button>
+</form>
+{% endif %}
+<div id="groups" data-next="{{ url_for('review.mistaken', p=page) }}">
+{% for group in groups %}
+{% with off = group.off %}{% include "_series.html" %}{% endwith %}
+{% endfor %}
+</div>
+{% with endpoint = "review.mistaken" %}{% include "_pages.html" %}{% endwith %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='review.js') }}"></script>{% endblock %}

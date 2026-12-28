@@ -3,7 +3,7 @@ import json
 import sqlite3
 
 KEEP = 100
-FIELDS = ("species_id", "sighting_id", "online_id", "status", "good", "settled")
+FIELDS = ("species_id", "sighting_id", "online_id", "status", "good", "settled", "approved")
 
 
 def remember(db: sqlite3.Connection, ids: list[int], text: str, added: int | None = None,
@@ -52,7 +52,7 @@ def undo(db: sqlite3.Connection) -> tuple[str, list[int]] | None:
         return None
     # What is in the bin by now stays there.
     gone = {row["id"] for row in db.execute("SELECT id FROM photos WHERE trashed IS NOT NULL")}
-    photos = [{"settled": 0, **photo} for photo in json.loads(last["photos"]) if photo["id"] not in gone]
+    photos = [{"settled": 0, "approved": None, **photo} for photo in json.loads(last["photos"]) if photo["id"] not in gone]
     for photo in photos:
         # What has been deleted by now cannot come back.
         for field, table in (("species_id", "species"), ("sighting_id", "sightings"), ("online_id", "online_photos")):

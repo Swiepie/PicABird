@@ -103,20 +103,27 @@ def probabilities(embeddings: list[bytes]):
     Multiplying the chances was measured on 391 birds with three or four photos each: no more birds right, but more
     often sure of a wrong one.
     """
+    return each(embeddings).mean(axis=0)
+
+
+def each(embeddings: list[bytes]):
+    """Chance per species of the model, with a row for every photo."""
     np = libraries().numpy
     species = _species()
     # The crops of one photo count together as one look.
     logits = np.stack([np.frombuffer(e, "float16").reshape(-1, len(species)).astype("float32").mean(axis=0)
                        for e in embeddings])
     chances = np.exp(logits - logits.max(axis=1, keepdims=True))
-    chances = (chances / chances.sum(axis=1, keepdims=True)).mean(axis=0)
+    chances /= chances.sum(axis=1, keepdims=True)
     # "Unknown" is not a suggestion, and the rock dove and the feral pigeon are the same species.
     names = _index()[0]
-    result = np.zeros_like(chances)
-    for (_, scientific), chance in zip(species, chances):
-        if scientific:
-            result[names[scientific]] += chance
-    return result
+    for number, (_, scientific) in enumerate(species):
+        first = names.get(scientific)
+        if first != number:
+            if first is not None:
+                chances[:, first] += chances[:, number]
+            chances[:, number] = 0
+    return chances
 
 
 @cache
@@ -159,10 +166,12 @@ def scientific(name: str) -> str | None:
     return next((key for each, key in _species() if key and wanted in (each.casefold(), key.casefold())), None)
 
 
-def pending(db: sqlite3.Connection) -> list[sqlite3.Row]:
+def pending(db: sqlite3.Connection, named: bool = False) -> list[sqlite3.Row]:
+    """The photos to look at: those without a bird, or those that have one already (`named`)."""
     # Photos from before we looked for the bird keep their suggestions until we have looked again.
     again = "OR (bird IS NULL AND area IS NULL)" if spot.available() else ""
-    return db.execute("SELECT id, path, area FROM photos WHERE status = 'new' AND missing = 0 "
+    status = "('auto', 'confirmed')" if named else "('new')"
+    return db.execute(f"SELECT id, path, area FROM photos WHERE status IN {status} AND missing = 0 "
                       f"AND (embedding IS NULL {again}) ORDER BY taken DESC").fetchall()
 
 
@@ -178,12 +187,12 @@ def look_at(db: sqlite3.Connection, photo: sqlite3.Row, area: str | None) -> Non
                [embedding, area, bird, photo["id"]])
 
 
-def run(db: sqlite3.Connection, progress) -> int:
-    """Looks at every photo without a bird once. Returns how many were looked at."""
+def run(db: sqlite3.Connection, progress, named: bool = False) -> int:
+    """Looks once at every photo that pending() gives. Returns how many were looked at."""
     if not available():
         return 0
     done = 0
-    work = pending(db)
+    work = pending(db, named)
     for index, photo in enumerate(work, 1):
         progress(index, len(work))
         try:

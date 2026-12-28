@@ -33,8 +33,14 @@ PER_SPECIES = 8
 
 def get(url: str) -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": "picabird/1.0"})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return response.read()
+    for wait in (2, 10, 30, None):  # with hundreds of downloads, one of them sometimes gets no answer
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return response.read()
+        except OSError:
+            if wait is None:
+                raise
+            time.sleep(wait)
 
 
 def main() -> None:
