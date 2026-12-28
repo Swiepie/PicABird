@@ -1,7 +1,14 @@
 import pytest
 
+from picabird import expected
 from picabird.app import create_app
 from picabird.db import connect
+
+
+@pytest.fixture(autouse=True)
+def anywhere(monkeypatch):
+    """Without the model for place and season, whether you fetched it or not. test_expected.py has a made-up one."""
+    monkeypatch.setattr(expected, "available", lambda: False)
 
 
 @pytest.fixture

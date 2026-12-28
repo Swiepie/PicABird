@@ -1,4 +1,6 @@
-"""Fetches the two models and puts them in picabird/model: one finds the bird, the other recognises it. Needed once.
+"""Fetches the three models and puts them in picabird/model. Needed once.
+
+One finds the bird, one recognises it, and one knows which birds you can expect at a place and time of year.
 
 Birder publishes the weights as a 346 MB PyTorch file. Here we turn that directly into the compact
 90 MB version, without needing PyTorch. How the network itself is built is described in tools/model.
@@ -26,12 +28,18 @@ WEIGHTS_SHA = "e8229cd775d12093d07df356dfafa5ca7f6eb2e67eff0435ece78249860b7d77"
 FOLDER = Path(__file__).parent.parent / "picabird" / "model"
 HERE = Path(__file__).parent / "model"
 SKELETON, RECIPE, SPECIES = HERE / "birder.onnx", HERE / "recipe.json", HERE / "species.json"
+PLACES = HERE / "expected.json"  # which species is where in the answer of the third model, see expected.py in this folder
 WEIGHTS = "birder.data"
 # This model finds the bird in the photo, see picabird/spot.py. It is already compact.
 SPOT_URL = ("https://huggingface.co/onnx-community/rfdetr_nano-ONNX/resolve/eae21cee0687a91bcf9fa071605c48d7705d2d91/"
             "onnx/model_quantized.onnx")
 SPOT_SHA = "2981aa0a57781c0f1a5be171c3fded504c38fe8611326bc5e3d0f8a2e9a57085"
 SPOT = "spot.onnx"
+# This model knows which birds you can expect, see picabird/expected.py: BirdNET Geomodel 4.1, with weights of 8 bits.
+EXPECTED_COMMIT = "cdee934be1af645f732495012d179d82a596d726"
+EXPECTED_URL = f"https://raw.githubusercontent.com/birdnet-team/geomodel/{EXPECTED_COMMIT}/docs/demo/geomodel_int8.onnx"
+EXPECTED_SHA = "f91afbdb6438576e481912fab243121d1516199a22c4dca9a5eb3da4f2d85887"
+EXPECTED = "expected.onnx"
 
 
 class Reader(pickle.Unpickler):
@@ -113,11 +121,14 @@ def main() -> None:
         shutil.rmtree(FOLDER, ignore_errors=True)
         FOLDER.mkdir(parents=True)
         weights.write_bytes(content)
-    for source in (SKELETON, SPECIES):
+    for source in (SKELETON, SPECIES, PLACES):
         shutil.copy(source, FOLDER / source.name)
     if not (FOLDER / SPOT).is_file():
         print("Fetching the model that finds the bird in a photo, 29 MB...", flush=True)
         (FOLDER / SPOT).write_bytes(check(fetch(SPOT_URL), SPOT_SHA))
+    if not (FOLDER / EXPECTED).is_file():
+        print("Fetching the model that knows which birds you can expect, 10 MB...", flush=True)
+        (FOLDER / EXPECTED).write_bytes(check(fetch(EXPECTED_URL), EXPECTED_SHA))
 
 
 if __name__ == "__main__":

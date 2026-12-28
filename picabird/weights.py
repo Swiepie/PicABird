@@ -11,6 +11,7 @@ LABELS = {
     "colour": ("Colours", "Does the photo look like your other photos of that bird?"),
     "time": ("Time", "How close is the photo to the time of your sighting?"),
     "seen": ("Seen that day", "Priority for birds you entered that day, over recognition."),
+    "place": ("Place and season", "Do you often see that bird there at that time of year?"),
 }
 
 
@@ -20,6 +21,7 @@ class Weights:
     colour: int = 100
     time: int = 100
     seen: int = 100
+    place: int = 100
 
 
 def clean(data) -> Weights:

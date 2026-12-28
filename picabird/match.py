@@ -3,10 +3,10 @@ import sqlite3
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime
-from itertools import groupby, islice
+from itertools import groupby
 from math import exp
 
-from . import recognise, weights
+from . import expected, recognise, weights
 from .db import setting
 from .images import distance, similarity
 from .language import tr
@@ -28,6 +28,7 @@ SAME_LOOK = 0.8          # beside another photo of the same bird: how heavily th
 SURE, LIKELY = 0.75, 0.25
 NOT_SEEN = 0.03          # how heavily a bird counts that you did not enter that day
 NOT_IN_DATABASE = 0.003  # often a distant cousin that does not occur here
+NOT_IN_DATABASE_HERE = 0.01  # when we know what occurs here, such a cousin is already lower
 UNKNOWN_CHANCE = 0.05    # for a species or hybrid the model does not know
 
 
@@ -204,7 +205,8 @@ def suggest(db: sqlite3.Connection, photos: list, limit: int = 6, new: int = 1,
     if embeddings and weight.recognition and recognise.available():
         # Without a date there is no sighting to go by, and equal colours say little about the bird: then only look at it.
         evidence = _evidence(db, [photo for photo in photos if photo["taken"]], weight)
-        return _with_recognition(db, evidence, recognise.probabilities(embeddings), new, weight)[:limit]
+        return _with_recognition(db, evidence, recognise.probabilities(embeddings), new, weight,
+                                 _here(db, photos, weight))[:limit]
 
     evidence = _evidence(db, photos, weight)
     result = [Suggestion(species_id, name, score, reason) for species_id, (score, reason, name) in evidence.items()]
@@ -234,9 +236,36 @@ def _evidence(db: sqlite3.Connection, photos: list, weight: Weights) -> dict[int
             for species_id, found in totals.items()}
 
 
+@dataclass
+class Here:
+    """What you can expect at the place and in the week of these photos. Empty if we do not know where they are from."""
+    scores: dict[str, float]
+    weight: int
+    dated: bool
+
+    def fits(self, number: int | None) -> float:
+        """1 for a common bird or one we know nothing about, and lower the more seldom it is here. Never 0."""
+        score = self._score(number)
+        return ((score + expected.LEAST) / (1 + expected.LEAST)) ** (self.weight / 100)
+
+    def text(self, number: int | None) -> str:
+        if not self.weight or self._score(number) >= expected.SELDOM:
+            return ""
+        return tr("seldom here at this time of year") if self.dated else tr("seldom here")
+
+    def _score(self, number: int | None) -> float:
+        return 1 if number is None else self.scores.get(recognise.label(number, False)[1], 1)
+
+
+def _here(db: sqlite3.Connection, photos: list, weight: Weights) -> Here:
+    place = expected.place_of(db, photos) if weight.place and expected.available() else None
+    day = next((photo["day"] for photo in photos if photo["day"]), None)
+    return Here(expected.scores(place, day) if place else {}, weight.place, bool(day))
+
+
 def _with_recognition(db: sqlite3.Connection, evidence: dict[int, tuple], chances, new: int,
-                      weight: Weights) -> list[Suggestion]:
-    """What the model sees, weighted by how well colour and time fit that bird."""
+                      weight: Weights, here: Here) -> list[Suggestion]:
+    """What the model sees, weighted by how well colour and time fit that bird, and by whether you can expect it there."""
     def score(chance, fits):
         return float(chance) ** (weight.recognition / 100) * fits ** (weight.seen / 100)
 
@@ -247,12 +276,19 @@ def _with_recognition(db: sqlite3.Connection, evidence: dict[int, tuple], chance
         chance = float(chances[number]) if number is not None else UNKNOWN_CHANCE
         fits, reason, _ = evidence.get(species["id"], (0, "", ""))
         seen = tr("cannot be recognised itself") if number is None else chance_text(chance)
-        result.append(Suggestion(species["id"], species["name"], score(chance, NOT_SEEN + fits),
-                                 ", ".join(filter(None, [seen, reason])), number=number))
-    unknown = (int(n) for n in (-chances).argsort() if n not in numbers)
-    for number in islice(unknown, new):
-        result.append(Suggestion(None, recognise.label(number, in_dutch(db))[0], score(chances[number], NOT_IN_DATABASE),
-                                 f"{chance_text(chances[number])}, {tr('new in your database')}", number=number))
+        # You were there: a bird of that day is not lowered, however seldom it is.
+        there = species["id"] in evidence
+        result.append(Suggestion(species["id"], species["name"],
+                                 score(chance, NOT_SEEN + fits) * (1 if there else here.fits(number)),
+                                 ", ".join(filter(None, [seen, reason, "" if there else here.text(number)])), number=number))
+    outside = NOT_IN_DATABASE_HERE if here.scores else NOT_IN_DATABASE
+    others = [int(n) for n in (-chances).argsort() if n not in numbers]
+    others.sort(key=lambda n: -score(chances[n], outside) * here.fits(n))
+    for number in others[:new]:
+        reason = [chance_text(chances[number]), tr("new in your database"), here.text(number)]
+        result.append(Suggestion(None, recognise.label(number, in_dutch(db))[0],
+                                 score(chances[number], outside) * here.fits(number),
+                                 ", ".join(filter(None, reason)), number=number))
 
     total = sum(item.score for item in result) or 1
     for item in result:
