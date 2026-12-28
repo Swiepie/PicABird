@@ -1,5 +1,9 @@
 [
  {"lines": [
+  {"en": "Species: the back button stays in view while you scroll down the page of a bird, so you can go back from anywhere.",
+   "nl": "Soorten: de terugknop blijft in beeld als je op de pagina van een vogel naar beneden scrolt. Zo kun je overal meteen terug."}
+ ]},
+ {"number": 125, "day": "2026-12-28", "lines": [
   {"en": "The app makes a backup of your choices, hearts, notes and settings every day. You restore one in Data, under Backup.",
    "nl": "De app maakt elke dag een reservekopie van je keuzes, hartjes, notities en instellingen. Terugzetten doe je bij Gegevens, onder Reservekopie."},
   {"en": "Review: Possible mistakes shows photos where recognition clearly sees another bird than you chose, so you find wrong clicks.",
