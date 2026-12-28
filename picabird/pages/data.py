@@ -1,15 +1,17 @@
 """Data: loading an export, reading in photos, organising and taking them along."""
+import io
 import shutil
 from contextlib import closing
 from datetime import date
 from pathlib import Path
 
-from flask import Blueprint, flash, g, jsonify, redirect, render_template, request, send_file, url_for
+from flask import Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template, request, send_file, url_for
 from werkzeug.utils import secure_filename
 
-from .. import desktop, exports, match, online, organise, places, recognise, scan, transfer
+from .. import backup, desktop, exports, language, match, online, organise, places, recognise, scan, transfer
 from .. import export_photos as exporter
 from ..db import connect, set_setting, setting
+from ..jobs import Stopped
 from ..language import tr, trn
 from ..web import data_folder, downloader, go_back, job, plural
 
@@ -42,6 +44,8 @@ def index():
         "data.html", counts=counts, folders=_folders(), download=_download_state(), job=job().state,
         picker=desktop.has_window(), data=data_folder(), offset=setting(g.db, "clock_offset", "0"),
         recognising=recognise.available(), organising=organise.enabled(g.db),
+        backups=[(path.name, *backup.moment(path)) for path in backup.files(data_folder())],
+        backup_problem=current_app.config["BACKUP"].problem,
         unsorted=organise.waiting(g.db, data_folder()), names=organise.names(g.db),
         originals=sorted(path.name for path in (data_folder() / "export").iterdir()))
 
@@ -301,3 +305,35 @@ def load_download():
             g.db.rollback()
             flash(str(error), "error")
     return _back()
+
+
+@bp.post("/backup")
+def make_backup():
+    try:
+        made = current_app.config["BACKUP"].make()
+        flash(tr("Backup made.") if made else tr("Nothing has changed since the last backup."))
+    except OSError as error:
+        flash(tr("Saving failed: {error}.", error=error.strerror or error), "error")
+    return _back()
+
+
+@bp.post("/backup/restore")
+def restore_backup():
+    """First makes a backup of how it is now, so you can always go back."""
+    data, keeper, online_photos = data_folder(), current_app.config["BACKUP"], downloader()
+    path = next((path for path in backup.files(data) if path.name == request.form.get("backup")), None) or abort(404)
+
+    def work(db, progress):
+        content = io.BytesIO(path.read_bytes())  # before the new one makes room for itself
+        keeper.make()
+        try:
+            transfer.load(db, data, content, same_computer=True)
+        except exports.ImportFailed as error:
+            raise Stopped(tr("This backup is damaged. Choose another one.")) from error
+        language.load(db)
+        online_photos.start(db)
+        text = tr("Backup restored.")
+        folders = [row["path"] for row in db.execute("SELECT path FROM folders ORDER BY path")]
+        # The files follow: a photo that has its bird again goes to the folder "birds".
+        return f"{text} {_reader(data, folders)(db, progress)}" if folders else text
+    return _start(tr("Restoring backup"), work)

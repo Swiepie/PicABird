@@ -212,7 +212,7 @@ New birds get an English name, or a Dutch one if most of your own list is in Dut
 Your data is in the folder `PicABird-data` in your user folder. A new version uses the same folder.
 
 > [!WARNING]
-> The database and the file from **Download everything** contain the exact locations of your sightings, and the database also
+> The database, the backups and the file from **Download everything** contain the exact locations of your sightings, and the database also
 > those in your photos. Think before you share them.
 
 ### The folders "birds", "skipped" and "set aside"
@@ -250,6 +250,17 @@ camera stored in them goes along too.
 2. Put the zip file and your folder `birds` on a USB stick.
 3. On the other computer, in **Data**, choose the zip file and click **Load**. Then add the folder and click
    **Scan for photos**. The app recognises every photo by its contents.
+
+### Backup
+
+Every day you use the app and something changed, it keeps a copy of your birds, hearts, notes, albums and settings in the folder
+`backup` of `PicABird-data`. **Your photos themselves are not in it.** The last backup of seven days and of twelve months stays.
+
+In **Data**, under **Backup**, you make one yourself or restore one. Choices from the backup win, and what you added since stays.
+The app first makes a backup of how it is now. Then it reads in your photos, so the files go to the right folder again.
+
+The backups are on the same disk as your data. If you also want to be safe when that disk breaks, copy the folder `backup` to
+another disk now and then. On another computer you load such a file like the one from **Download everything**.
 
 ### Coming from Vogelfotos
 
@@ -352,6 +363,7 @@ picabird/
   update.py        getting and installing a new version
   licences/        licences of what we use
   transfer.py      downloading and loading everything
+  backup.py        a backup every day
   templates/  static/
 frontend/          map, filters, tables and chart in TypeScript; the output is in static/gen
 tools/             fetching, converting and measuring the models

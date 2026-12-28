@@ -87,6 +87,22 @@
     <p class="muted">{{ tr("If the two differ, the zip file wins. Nothing is deleted.") }}</p>
 </section>
 
+<section class="surface" id="backup">
+    <h2>{{ tr("Backup") }}</h2>
+    <p>{{ tr("Every day the app keeps a copy of your choices, hearts, notes and settings. Your photos are not in it.") }}</p>
+    {% if backup_problem %}<p class="message error">{{ tr("The last backup failed: {error}.", error=backup_problem) }}</p>{% endif %}
+    <form method="post" action="{{ url_for('data.make_backup') }}"><button class="button plain">{{ tr("Back up now") }}</button></form>
+    {% if backups %}
+    <form method="post" action="{{ url_for('data.restore_backup') }}" class="row">
+        <label>{{ tr("Backup from") }} <select name="backup" autocomplete="off">
+            {% for name, day, time in backups %}<option value="{{ name }}">{{ day|day }} {{ time }}</option>{% endfor %}
+        </select></label>
+        <button class="button plain"{% if job.running %} disabled{% endif %}>{{ tr("Restore") }}</button>
+    </form>
+    <p class="muted">{{ tr("Choices from the backup win. What you added since stays.") }}</p>
+    {% else %}<p class="muted">{{ tr("No backup yet.") }}</p>{% endif %}
+</section>
+
 <section class="surface">
     <h2>{{ tr("Camera clock") }}</h2>
     <form method="post" action="{{ url_for('data.clock') }}" class="row">

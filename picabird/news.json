@@ -1,7 +1,9 @@
 [
  {"lines": [
   {"en": "The app uses much less memory after reading in photos: a minute after the bird recognition is done, its memory is free again.",
-   "nl": "De app gebruikt veel minder geheugen na het inlezen van foto's: een minuut nadat de vogelherkenning klaar is, komt dat geheugen weer vrij."}
+   "nl": "De app gebruikt veel minder geheugen na het inlezen van foto's: een minuut nadat de vogelherkenning klaar is, komt dat geheugen weer vrij."},
+  {"en": "The app makes a backup of your choices, hearts, notes and settings every day. You restore one in Data, under Backup.",
+   "nl": "De app maakt elke dag een reservekopie van je keuzes, hartjes, notities en instellingen. Terugzetten doe je bij Gegevens, onder Reservekopie."}
  ]},
  {"number": 109, "day": "2026-12-27", "lines": [
   {"en": "Species: choose which part of the main photo you see. Right-click a bird, choose Adjust preview, drag the photo and zoom in or out.",
