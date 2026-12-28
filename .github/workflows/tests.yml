@@ -48,6 +48,8 @@ jobs:
       - run: python -m pytest
       - name: Memory goes back after recognising
         run: python -m tests.memory_check
+        env:
+          MallocLargeCache: 0  # as the app itself gets on a Mac
         timeout-minutes: 3
       - name: The real bin
         run: python -m tests.trash_check
@@ -102,6 +104,13 @@ jobs:
           --add-data picabird/licences:picabird/licences
           --add-data picabird/static:picabird/static run.py
 
+      - name: On a Mac, memory that is free goes back to the computer
+        if: runner.os == 'macOS'
+        run: |
+          plutil -insert LSEnvironment -json '{"MallocLargeCache": "0"}' dist/PicABird.app/Contents/Info.plist
+          codesign --force --deep --sign - dist/PicABird.app
+          codesign --verify --deep --strict dist/PicABird.app
+
       # Starts the built app and start.bat or start.command, as if double-clicked.
       - name: Start on Windows
         if: runner.os == 'Windows'
@@ -149,6 +158,7 @@ jobs:
           cmp picabird/icon/picabird.icns "dist/PicABird.app/Contents/Resources/$(defaults read "$PWD/dist/PicABird.app/Contents/Info" CFBundleIconFile)"
           open dist/PicABird.app
           test_app
+          ps eww -o command= -p "$(pgrep -x PicABird)" | grep -q MallocLargeCache=0
           PYTHONPATH=. python tests/app_check.py
           sleep 5
           screencapture -x screen.png || true

@@ -37,12 +37,6 @@ def main() -> None:
     scan.scan(db, folder, [str(photos)], lambda *_: None)
     assert recognise.available()
     seen = {"photos read": memory()}
-    give_back = models.give_back
-
-    def measured():
-        seen["models closed"] = memory()
-        give_back()
-    models.give_back = measured
     for turn in ("recognised", "recognised again"):
         db.execute("UPDATE photos SET embedding = NULL, bird = NULL")
         begin = time.monotonic()

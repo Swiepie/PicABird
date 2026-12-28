@@ -1,10 +1,8 @@
 """Opens the models of the bird recognition, and closes them again once nobody needed them for a while.
 
 Together they take a few hundred MB, and you only need them for new photos and when you point out a bird.
+On a Mac the memory only goes back to the computer with MallocLargeCache=0, see tests.yml and start.command.
 """
-import ctypes
-import gc
-import sys
 import threading
 import time
 from pathlib import Path
@@ -38,23 +36,8 @@ class Models:
                 if left <= 0:
                     self.open.clear()
                     self.waiting = False
-                    break
+                    return
             time.sleep(left)
-        give_back()
-
-
-def give_back() -> None:
-    """Without this, the memory of the models partly stays with the app instead of going back to the computer."""
-    gc.collect()
-    try:
-        if sys.platform == "win32":
-            ctypes.CDLL("ucrtbase")._heapmin()
-        elif sys.platform == "darwin":
-            ctypes.CDLL(None).malloc_zone_pressure_relief(None, ctypes.c_size_t(0))
-        else:
-            ctypes.CDLL(None).malloc_trim(ctypes.c_size_t(0))
-    except (OSError, AttributeError):  # another kind of Linux: then a little more stays in use
-        pass
 
 
 session = Models().session
