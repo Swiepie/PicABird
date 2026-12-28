@@ -15,4 +15,5 @@ if ! cmp -s requirements.txt .venv/ready.txt; then
             echo "Bird recognition does not work with this Python version. The rest of the app does."; } &&
         cp requirements.txt .venv/ready.txt || { echo "Setting up failed. Are you online?"; exit 1; }
 fi
-.venv/bin/python run.py
+# Otherwise macOS keeps the memory of the bird recognition with the app, also when it is done.
+MallocLargeCache=0 .venv/bin/python run.py
