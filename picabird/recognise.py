@@ -8,6 +8,7 @@ Model: https://huggingface.co/birder-project/rope_vit_reg4_b14_capi-intermediate
 import json
 import math
 import sqlite3
+import time
 from functools import cache
 from pathlib import Path
 
@@ -23,6 +24,7 @@ SIZE = 336
 MEAN = (0.5191, 0.5306, 0.4877)
 STD = (0.2316, 0.2304, 0.2588)
 AROUND = 1.6              # how much we look at around the bird: 1 is only the bird itself
+CATCH_UP = 120            # seconds, see catch_up()
 
 
 def available() -> bool:
@@ -126,6 +128,23 @@ def each(embeddings: list[bytes]):
     return chances
 
 
+def alike(embedding: bytes | None, others: list[bytes | None]) -> list[float | None]:
+    """How much the bird itself looks like the ones in other photos, up to 1. None: not looked at one of the two yet.
+
+    Only the last view counts, because that is the closest one: of the bird, or else of the middle.
+    """
+    if not embedding or not available():
+        return [None] * len(others)
+    np = libraries().numpy
+
+    def bird(numbers: bytes):
+        view = np.frombuffer(numbers, "float16").reshape(-1, len(_species()))[-1].astype("float32")
+        view = view - view.mean()
+        return view / (np.linalg.norm(view) or 1)
+    this = bird(embedding)
+    return [float(this @ bird(other)) if other else None for other in others]
+
+
 @cache
 def _index() -> tuple[dict, dict]:
     names, epithets = {}, {}
@@ -187,19 +206,27 @@ def look_at(db: sqlite3.Connection, photo: sqlite3.Row, area: str | None) -> Non
                [embedding, area, bird, photo["id"]])
 
 
-def run(db: sqlite3.Connection, progress, named: bool = False) -> int:
+def catch_up(db: sqlite3.Connection, progress) -> int:
+    """Looks at photos that got their bird before we looked at them, for alike(). Not for long: next time it carries on."""
+    return run(db, progress, named=True, until=time.monotonic() + CATCH_UP)
+
+
+def run(db: sqlite3.Connection, progress, named: bool = False, until: float = math.inf) -> int:
     """Looks once at every photo that pending() gives. Returns how many were looked at."""
     if not available():
         return 0
     done = 0
     work = pending(db, named)
     for index, photo in enumerate(work, 1):
+        if time.monotonic() >= until:
+            break
         progress(index, len(work))
         try:
             embedding, bird = _look(photo["path"], photo["area"])  # if you ever drew a box, that still holds
             # Unless you drew another one in the meantime: then that has been looked at already.
-            db.execute("UPDATE photos SET embedding = ?, bird = ?, sharp = NULL WHERE id = ? AND area IS ?",
-                       [embedding, bird, photo["id"], photo["area"]])
+            # The sharpness still holds if the bird is where it was.
+            db.execute("UPDATE photos SET embedding = ?1, bird = ?2, sharp = CASE WHEN bird IS ?2 THEN sharp END "
+                       "WHERE id = ?3 AND area IS ?4", [embedding, bird, photo["id"], photo["area"]])
         except OSError:  # gone or unreadable by now: try again next time
             continue
         db.commit()

@@ -1,11 +1,15 @@
 [
  {"lines": [
+  {"en": "The app makes a backup of your choices, hearts, notes and settings every day. You restore one in Data, under Backup.",
+   "nl": "De app maakt elke dag een reservekopie van je keuzes, hartjes, notities en instellingen. Terugzetten doe je bij Gegevens, onder Reservekopie."},
   {"en": "Review: Possible mistakes shows photos where recognition clearly sees another bird than you chose, so you find wrong clicks.",
    "nl": "Nakijken: Mogelijke fouten toont foto's waarbij de herkenning duidelijk een andere vogel ziet dan jij koos. Zo vind je verkeerde klikken terug."},
+  {"en": "Comparing a photo with your others of the same bird: the ones next to it now look much more like it, because the app looks at the bird itself and less at sky and leaves.",
+   "nl": "Een foto vergelijken met je andere van dezelfde vogel: de foto's ernaast lijken er nu veel beter op, omdat de app naar de vogel zelf kijkt en minder naar lucht en bladeren."}
+ ]},
+ {"number": 114, "day": "2026-12-28", "lines": [
   {"en": "The app uses much less memory after reading in photos: a minute after the bird recognition is done, its memory is free again.",
-   "nl": "De app gebruikt veel minder geheugen na het inlezen van foto's: een minuut nadat de vogelherkenning klaar is, komt dat geheugen weer vrij."},
-  {"en": "The app makes a backup of your choices, hearts, notes and settings every day. You restore one in Data, under Backup.",
-   "nl": "De app maakt elke dag een reservekopie van je keuzes, hartjes, notities en instellingen. Terugzetten doe je bij Gegevens, onder Reservekopie."}
+   "nl": "De app gebruikt veel minder geheugen na het inlezen van foto's: een minuut nadat de vogelherkenning klaar is, komt dat geheugen weer vrij."}
  ]},
  {"number": 109, "day": "2026-12-27", "lines": [
   {"en": "Species: choose which part of the main photo you see. Right-click a bird, choose Adjust preview, drag the photo and zoom in or out.",

@@ -289,6 +289,11 @@ On 704 recent photos of 89 common species from Belgium and the Netherlands, the 
 among the first three in 98%, when the model only had to choose from those 89. Among all 700 species it came first in 87%, and
 in 85% without finding the bird first. Measure it yourself with `python -m tools.measure`.
 
+When you open a photo of a bird, the app puts the photos of that same bird next to it that come closest: mostly by how the bird
+itself looks to the model, and for a small part by colour and time. On 800 photos of males and females of 16 species, the
+closest photo showed the same sex in 82% of cases. With only the colours of the whole photo that was 53%, no better than chance.
+Photos that already had their bird before recognition looked at them are looked at when the app opens, at most two minutes each time.
+
 ## Credits and licences
 
 The bird photos in the pictures of this README are © Siebe Haché, all rights reserved. Please do not use them without permission.

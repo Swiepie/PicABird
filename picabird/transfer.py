@@ -72,7 +72,8 @@ def _content(db: sqlite3.Connection, same_computer: bool) -> dict:
                           "g.notes, g.link FROM sightings g JOIN species s ON s.id = g.species_id"),
         "online": rows("SELECT id, sighting_id, link, hash, look, heart, removed FROM online_photos"),
         "photos": rows("SELECT p.sha, p.size, p.taken, p.day, p.width, p.height, p.hash, p.look, s.key AS species, "
-                       "p.sighting_id, p.online_id, p.status, p.good, p.heart, p.notes, p.area, p.settled, p.approved FROM photos p "
+                       "p.sighting_id, p.online_id, p.status, p.good, p.heart, p.notes, p.area, p.settled, "
+                       "p.approved FROM photos p "
                        "LEFT JOIN species s ON s.id = p.species_id "
                        "WHERE p.trashed IS NULL AND (p.status != 'new' OR p.good OR p.heart OR p.notes != '' "
                        "OR p.area IS NOT NULL OR p.settled)"),
@@ -244,7 +245,8 @@ def _load_photos(db, rows, species, sightings) -> None:
     for row in rows:
         if row["sha"] in trashed:
             continue  # what you deleted here does not come back
-        row = {"heart": 0, "settled": 0, "approved": None, **row, "look": _blob(row["look"]), "area": _box(row.get("area")),
+        row = {"heart": 0, "settled": 0, "approved": None, **row,
+               "look": _blob(row["look"]), "area": _box(row.get("area")),
                "species_id": species[row["species"]] if row["species"] else None,
                "sighting_id": sightings.get(row["sighting_id"]),
                "online_id": row["online_id"] if row["online_id"] in online else None}

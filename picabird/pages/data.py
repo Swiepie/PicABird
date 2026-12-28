@@ -167,7 +167,9 @@ def _reader(data: Path, folders: list[str], found=None, after=None):
             text += " " + tr("Not found: {folders}.", folders=", ".join(result["offline"]))
         places.run(db, progress)
         text += _recognise(db, progress)
-        return f"{text} {organise.tidy(db, data, progress=progress).text()}".strip()
+        text += " " + organise.tidy(db, data, progress=progress).text()
+        recognise.catch_up(db, progress)
+        return text.strip()
     return work
 
 

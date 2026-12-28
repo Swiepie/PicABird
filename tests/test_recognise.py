@@ -172,3 +172,62 @@ def test_without_a_date_only_the_bird_counts(env, model):
     db.execute("UPDATE photos SET species_id = ?, status = 'confirmed', good = 1 WHERE path LIKE '%known.jpg'", [merel])
     top = match.suggest(db, [photo(db, "a.jpg")])[0]
     assert top.name == "Buizerd" and top.reason == "recognised"
+
+
+def three_blackbirds(env):
+    """A good photo, one with the same colours, and one with other colours. All on another day, so time does not count."""
+    client, db, photos, data = env
+    load(client)
+    for name, seed, day in (("good", 1, "2025-03-02"), ("colours", 1, "2025-03-03"), ("bird", 2, "2025-03-04")):
+        save(scene(seed), photos / f"{name}.jpg", f"{day}T09:16:00", quality=92 if name == "good" else 60)
+    read(db, data, photos)
+    db.execute("UPDATE photos SET species_id = (SELECT id FROM species WHERE name = 'Merel'), status = 'confirmed', "
+               "good = path LIKE '%good.jpg'")
+
+    def closest():
+        chosen = photo(db, "good.jpg")
+        return [item["photo"]["path"].replace("\\", "/").rpartition("/")[2] for item in match.closest(db, chosen, chosen["species_id"])]
+    return db, closest
+
+
+def views(*rows):
+    return np.array(rows, "float16").tobytes()
+
+
+def test_closest_is_about_the_bird(env, model):
+    db, closest = three_blackbirds(env)
+    assert closest() == ["colours.jpg", "bird.jpg"]  # not looked at yet: then the colours
+    around, male, female = [9, 0, 0, 0, 0], [0, 5, 0, 0, 1], [0, 0, 5, 1, 0]
+    for name, seen in (("good", male), ("colours", female), ("bird", male)):
+        db.execute("UPDATE photos SET embedding = ? WHERE path LIKE ?", [views(around, seen), f"%{name}.jpg"])
+    assert closest() == ["bird.jpg", "colours.jpg"]
+
+
+def test_closest_without_recognition_on_this_computer(env, model, monkeypatch):
+    db, closest = three_blackbirds(env)
+    db.execute("UPDATE photos SET embedding = ?", [views([1, 2, 3, 4, 5])])
+    monkeypatch.setattr(recognise, "available", lambda: False)
+    assert closest() == ["colours.jpg", "bird.jpg"]
+
+
+def test_not_looked_at_yet_is_neither_better_nor_worse(env, model):
+    male, female = views([0, 5, 0, 0, 1]), views([0, 0, 5, 1, 0])
+    both = recognise.alike(male, [male, None, female])
+    assert both[0] == pytest.approx(1) and both[1] is None and both[2] < 0.3
+    assert recognise.alike(None, [male, female]) == [None, None]
+    row = {"look": bytes(108)}
+    high, middle, low = match._looks({**row, "embedding": male}, [{**row, "embedding": e} for e in (male, None, female)])
+    assert high > middle > low
+
+
+def test_photos_that_have_a_bird_already_are_looked_at_later(env, model, monkeypatch):
+    model(merel=0.9)
+    db, _ = three_blackbirds(env)
+    db.execute("UPDATE photos SET sharp = 5, bird = ''")
+    assert not recognise.pending(db)                  # Review does not wait for them
+    monkeypatch.setattr(recognise, "CATCH_UP", 0)
+    assert recognise.catch_up(db, lambda *_: None) == 0
+    monkeypatch.setattr(recognise, "CATCH_UP", 60)
+    assert recognise.catch_up(db, lambda *_: None) == 3
+    assert recognise.catch_up(db, lambda *_: None) == 0
+    assert photo(db, "good.jpg")["sharp"] == 5        # the bird is where it was, so this still holds
