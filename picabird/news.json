@@ -1,5 +1,9 @@
 [
  {"lines": [
+  {"en": "Comparing a photo with your others of the same bird: the ones next to it now look much more like it, because the app looks at the bird itself and less at sky and leaves.",
+   "nl": "Een foto vergelijken met je andere van dezelfde vogel: de foto's ernaast lijken er nu veel beter op, omdat de app naar de vogel zelf kijkt en minder naar lucht en bladeren."}
+ ]},
+ {"number": 114, "day": "2026-12-28", "lines": [
   {"en": "The app uses much less memory after reading in photos: a minute after the bird recognition is done, its memory is free again.",
    "nl": "De app gebruikt veel minder geheugen na het inlezen van foto's: een minuut nadat de vogelherkenning klaar is, komt dat geheugen weer vrij."}
  ]},
