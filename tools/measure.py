@@ -12,7 +12,7 @@ import urllib.request
 
 import numpy as np
 
-from picabird import recognise
+from picabird import expected, match, recognise
 
 SPECIES = """Turdus merula;Turdus philomelos;Turdus iliacus;Turdus pilaris;Erithacus rubecula;Parus major
 Cyanistes caeruleus;Periparus ater;Poecile montanus;Poecile palustris;Aegithalos caudatus;Sitta europaea;Certhia brachydactyla
@@ -66,6 +66,11 @@ def main() -> None:
             score["bird found"] += bool(bird)
             for view, blob in (("as in the app", embedding), ("without finding the bird", views[:2].tobytes())):
                 chances = recognise.probabilities([blob])
+                if view == "as in the app" and observation.get("location") and observation["observed_on"]:
+                    place = tuple(map(float, observation["location"].split(",")))
+                    here = match.Here(expected.scores(place, observation["observed_on"]), 100, True)
+                    fits = np.array([here.fits(i) for i in range(len(chances))])
+                    score["with place and season: first of all species"] += (chances * fits).argmax() == number
                 order = np.argsort(-chances)
                 known = sorted((i for i in numbers if i is not None), key=lambda i: -chances[i])
                 score[f"{view}: first of all species"] += order[0] == number

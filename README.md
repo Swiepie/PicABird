@@ -33,7 +33,7 @@ Download the zip for your computer from [Releases](https://github.com/Swiepie/Pi
 You get that warning because the app has no paid signature.
 
 You can also run it from the source code, with Python 3.11 or newer: `start.bat` on Windows, `bash start.command` on a Mac.
-The first time, this downloads the models for bird recognition (375 MB). With a very new Python version, bird recognition may not work
+The first time, this downloads the models for bird recognition (385 MB). With a very new Python version, bird recognition may not work
 yet; the rest of the app does.
 
 **Updating**: in **Settings**, under **Version**, click **Check for updates** and then **Update now**. The app downloads the new
@@ -204,8 +204,8 @@ The app is in English or Dutch: choose the **Language** at the top of the page.
 
 **Light or dark** follows your computer, unless you choose one here. You also choose the style (**Standard** or **Light table**,
 which has four sets of colours) and the size of the text. You can change every colour yourself, separately for light and dark, and
-save a combination under a name of your own. How heavily recognition, colours, time and "seen that day" count in the suggestions
-is up to you too.
+save a combination under a name of your own. How heavily recognition, colours, time, "seen that day", and place and season
+count in the suggestions is up to you too.
 
 New birds get an English name, or a Dutch one if most of your own list is in Dutch.
 
@@ -280,6 +280,10 @@ your photos, choices, colours and folders are kept. Folders that already exist k
    looks closely at a small bird. You do not see that; if it goes wrong, draw a box yourself.
 2. **Colour and time**: how well the photo fits your sightings and photos of that day. Colour counts for 60% and time for 40%.
    Up to an hour's difference with your sighting matters little.
+3. **Place and season**: the [BirdNET Geomodel](https://github.com/birdnet-team/geomodel) knows how often people see each species
+   at a place in a week of the year. A bird that is seldom there goes down in the list, but it never disappears. It is never one of
+   the sure suggestions either, unless you entered it that day. The place comes from the photo, else from your sightings within three days, else from
+   where you usually are. This too happens on your own computer, so nobody hears where you were.
 
 So when the model is in doubt, a bird you saw that day goes first. These are the usual proportions; you can change them in
 **Settings**. If the model sees a species that is not in your database yet, you can add it right away. It does not know hybrids
@@ -287,7 +291,8 @@ or birds from outside Europe; you choose those yourself.
 
 On 704 recent photos of 89 common species from Belgium and the Netherlands, the right bird came first in 93% of cases and was
 among the first three in 98%, when the model only had to choose from those 89. Among all 700 species it came first in 87%, and
-in 85% without finding the bird first. Measure it yourself with `python -m tools.measure`.
+in 85% without finding the bird first. With place and season that was 94% instead of 88%, on 652 photos added later. On 292
+photos of 170 rarer species it stayed at 83%. Measure it yourself with `python -m tools.measure`.
 
 When you open a photo of a bird, the app puts the photos of that same bird next to it that come closest: mostly by how the bird
 itself looks to the model, and for a small part by colour and time. On 800 photos of males and females of 16 species, the
@@ -307,6 +312,8 @@ PicABird is built on the work of others. With thanks to:
 - **[RF-DETR](https://github.com/roboflow/rf-detr)** by Roboflow, for finding the bird in a photo. The app uses the 8-bit version of
   [rfdetr_nano-ONNX](https://huggingface.co/onnx-community/rfdetr_nano-ONNX), under the
   [Apache 2.0 licence](https://www.apache.org/licenses/LICENSE-2.0).
+- **[BirdNET Geomodel](https://github.com/birdnet-team/geomodel)** by the BirdNET team, for which birds you can expect at a place and
+  time of year. The model is under the [Apache 2.0 licence](https://www.apache.org/licenses/LICENSE-2.0).
 - **[BirdNET-Analyzer](https://github.com/birdnet-team/BirdNET-Analyzer)** by the BirdNET team, for the Dutch bird names, from the labels of version 2.4. Changed: only the
   translated names, with about sixty added. The code of BirdNET-Analyzer is under MIT, the models under
   [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). For `picabird/dutch.json` we follow the latter:
@@ -364,6 +371,7 @@ picabird/
   recognise.py     recognising birds with the model
   mistakes.py      photos where recognition sees another bird than you chose
   spot.py          finding where the bird is in a photo
+  expected.py      which birds you can expect at a place and time of year
   online.py        downloading online photos
   organise.py      moving to "birds"
   places.py        the place stored in a photo, for the map
