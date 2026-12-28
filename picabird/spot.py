@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 from PIL import Image
 
-from . import formats
+from . import formats, models
 from .images import sharpness, to_srgb
 
 MODEL = Path(__file__).parent / "model" / "spot.onnx"
@@ -38,11 +38,6 @@ def available() -> bool:
     return libraries() is not None and MODEL.is_file()
 
 
-@cache
-def _session():
-    return libraries().onnxruntime.InferenceSession(MODEL, providers=["CPUExecutionProvider"])
-
-
 def find(image: Image.Image) -> dict | None:
     """The clearest bird as {x, y, w, h}, in fractions of the photo. The image must be sRGB."""
     if not available():
@@ -50,7 +45,7 @@ def find(image: Image.Image) -> dict | None:
     np = libraries().numpy
     pixels = np.asarray(image.resize((SIZE, SIZE), Image.Resampling.BILINEAR), "float32") / 255
     pixels = ((pixels - np.float32(MEAN)) / np.float32(STD)).transpose(2, 0, 1)[None]
-    boxes, scores = _session().run(["pred_boxes", "logits"], {"pixel_values": pixels})
+    boxes, scores = models.session(MODEL).run(["pred_boxes", "logits"], {"pixel_values": pixels})
     best = scores[0][:, BIRD].argmax()
     if 1 / (1 + np.exp(-scores[0][best, BIRD])) < SURE:
         return None

@@ -1,5 +1,9 @@
 [
  {"lines": [
+  {"en": "The app uses much less memory after reading in photos: a minute after the bird recognition is done, its memory is free again.",
+   "nl": "De app gebruikt veel minder geheugen na het inlezen van foto's: een minuut nadat de vogelherkenning klaar is, komt dat geheugen weer vrij."}
+ ]},
+ {"number": 109, "day": "2026-12-27", "lines": [
   {"en": "Species: choose which part of the main photo you see. Right-click a bird, choose Adjust preview, drag the photo and zoom in or out.",
    "nl": "Soorten: kies zelf welk deel van de hoofdfoto je ziet. Klik met rechts op een vogel, kies Voorbeeld aanpassen, versleep de foto en zoom in of uit."},
   {"en": "Species: with Fit whole photo you see the entire photo, for example a vertical one. Reset goes back to the middle.",

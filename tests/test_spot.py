@@ -6,7 +6,7 @@ import pytest
 from helpers import load, photo, read, save, scene
 from PIL import ImageFilter
 
-from picabird import spot
+from picabird import models, spot
 from picabird.db import connect, prepare
 
 LEFT = {"x": 0.05, "y": 0.1, "w": 0.2, "h": 0.3}   # outside the middle
@@ -81,7 +81,7 @@ def test_box_of_the_model(monkeypatch):
             assert inputs["pixel_values"].shape == (1, 3, spot.SIZE, spot.SIZE)
             return boxes, scores
     monkeypatch.setattr(spot, "available", lambda: True)
-    monkeypatch.setattr(spot, "_session", Session)
+    monkeypatch.setattr(models, "session", lambda path: Session())
     assert spot.find(scene(1)) == pytest.approx({"x": 0.85, "y": 0.3, "w": 0.15, "h": 0.4})
     scores[0, 1, spot.BIRD] = -3
     assert spot.find(scene(1)) is None

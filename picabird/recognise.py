@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import formats, spot
+from . import formats, models, spot
 from .spot import libraries
 from .images import to_srgb
 from .names import dutch, spellings
@@ -30,11 +30,6 @@ def available() -> bool:
 
 
 @cache
-def _session():
-    return libraries().onnxruntime.InferenceSession(FOLDER / "birder.onnx", providers=["CPUExecutionProvider"])
-
-
-@cache
 def _species() -> list[tuple[str, str]]:
     """(English name, scientific name), in the order of the model. Empty is "unknown"."""
     return [tuple(row) for row in json.loads((FOLDER / "species.json").read_text("utf-8"))]
@@ -44,7 +39,7 @@ def _embed(image: Image.Image):
     np = libraries().numpy
     pixels = np.asarray(image.resize((SIZE, SIZE), Image.Resampling.BICUBIC), "float32") / 255
     pixels = ((pixels - np.float32(MEAN)) / np.float32(STD)).transpose(2, 0, 1)[None]
-    session = _session()
+    session = models.session(FOLDER / "birder.onnx")
     return session.run(None, {session.get_inputs()[0].name: pixels})[0].reshape(-1)
 
 
