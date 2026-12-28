@@ -89,7 +89,8 @@ def test_choices_come_back(chosen):
     back = photo(db, "Merel 2025-03-02.jpg")
     assert back["id"] == merel["id"] and not back["missing"]
     assert (back["status"], back["heart"], back["notes"], back["settled"]) == ("confirmed", 1, "on the fence", 1)
-    assert back["area"] == merel["area"] and back["embedding"] is None and back["sighting_id"]
+    assert back["area"] == merel["area"] and back["sighting_id"]
+    assert back["embedding"] != b"old"  # that was of another box; with the model it has been looked at again already
     assert photo(db, "Buizerd%.jpg")["status"] == "confirmed"  # stays
     assert db.execute("SELECT value FROM settings WHERE key = 'clock_offset'").fetchone()[0] == "9"
     assert len(names(data)) == 2  # also how it was just before
