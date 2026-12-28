@@ -248,8 +248,11 @@ class Here:
         score = self._score(number)
         return ((score + expected.LEAST) / (1 + expected.LEAST)) ** (self.weight / 100)
 
+    def seldom(self, number: int | None) -> bool:
+        return self.weight > 0 and self._score(number) < expected.SELDOM
+
     def text(self, number: int | None) -> str:
-        if not self.weight or self._score(number) >= expected.SELDOM:
+        if not self.seldom(number):
             return ""
         return tr("seldom here at this time of year") if self.dated else tr("seldom here")
 
@@ -294,6 +297,9 @@ def _with_recognition(db: sqlite3.Connection, evidence: dict[int, tuple], chance
     for item in result:
         item.score /= total
         item.strength = "strong" if item.score >= SURE else "possible" if item.score >= LIKELY else "weak"
+        # A surprise can come first, but look at it yourself: it is not one of the sure suggestions.
+        if item.strength == "strong" and item.species_id not in evidence and here.seldom(item.number):
+            item.strength = "possible"
     # What you saw that day stays an option, even if the model sees something else.
     result = [s for s in result if s.score >= 0.02 or s.species_id in evidence]
     return sorted(result, key=lambda s: -s.score)

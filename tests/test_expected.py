@@ -38,7 +38,8 @@ def test_a_bird_that_is_seldom_here_goes_down(env, model, here):
 def test_a_rare_bird_that_is_recognised_well_stays_first(env, model, here):
     model(buizerd=0.99, merel=0.01)
     here["Buteo buteo"] = 0
-    assert look_at(env, SUMMER)[0].name == "Buizerd"
+    top = look_at(env, SUMMER)[0]
+    assert (top.name, top.strength) == ("Buizerd", "possible")  # first, but not one to approve without looking
 
 
 def test_a_bird_you_entered_that_day_is_not_lowered(env, model, here):

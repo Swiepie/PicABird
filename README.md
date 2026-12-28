@@ -281,8 +281,8 @@ your photos, choices, colours and folders are kept. Folders that already exist k
 2. **Colour and time**: how well the photo fits your sightings and photos of that day. Colour counts for 60% and time for 40%.
    Up to an hour's difference with your sighting matters little.
 3. **Place and season**: the [BirdNET Geomodel](https://github.com/birdnet-team/geomodel) knows how often people see each species
-   at a place in a week of the year. A bird that is seldom there goes down in the list, but it never disappears, and a bird you
-   entered that day is not lowered. The place comes from the photo, else from your sightings within three days, else from
+   at a place in a week of the year. A bird that is seldom there goes down in the list, but it never disappears. It is never one of
+   the sure suggestions either, unless you entered it that day. The place comes from the photo, else from your sightings within three days, else from
    where you usually are. This too happens on your own computer, so nobody hears where you were.
 
 So when the model is in doubt, a bird you saw that day goes first. These are the usual proportions; you can change them in
