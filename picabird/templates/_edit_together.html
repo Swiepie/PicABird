@@ -11,7 +11,6 @@
     {% endif %}
     {% if actions == "aside" %}<button class="button" formaction="{{ url_for('cleanup.bring_back') }}">{{ tr("Bring back") }}</button>{% endif %}
     {% if actions == "album" %}<button class="button plain" formaction="{{ url_for('album.take_out', trip_id=trip.id) }}" title="{{ tr("The photos go to “Reject” in the folder of the trip") }}">{{ tr("Take out of album") }}</button>{% endif %}
-    {% if actions == "album" and has_raws %}<button class="button plain" formaction="{{ url_for('album.remove_raws', trip_id=trip.id) }}" title="{{ tr("The RAW files go to “Reject” in the folder of the trip, the photos themselves stay") }}" data-needs>{{ tr("Remove RAW files") }}</button>{% endif %}
     <button type="button" class="button plain" data-compare>{{ tr("Compare") }}</button>
     {% if actions != "aside" %}<button class="button{{ ' plain' if not actions }}" formaction="{{ url_for('data.export_photos') }}">{{ tr("Export") }}</button>{% endif %}
     <button class="button danger" formaction="{{ url_for('cleanup.delete') }}" data-delete>{{ tr("Delete") }}</button>

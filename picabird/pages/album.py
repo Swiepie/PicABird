@@ -3,12 +3,12 @@ import os
 import sqlite3
 from pathlib import Path
 
-from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from .. import formats, trips
 from ..language import tr, trn
 from ..web import checked_numbers, data_folder, go_back, one, plural
-from .trip import _move, _natural, _reader
+from .trip import _move, _natural, _reader, step_back
 
 bp = Blueprint("album", __name__, url_prefix="/albums")
 
@@ -48,8 +48,12 @@ def detail(trip_id):
     # The kinds of files of each photo; on a right-click you see the first one.
     kinds = {photo["id"]: [formats.kind(name) for _, name in now.raws_with(photo["place"], photo["name"])]
              + [formats.kind(photo["name"])] for photo in photos}
+    with_raw = [photo for photo in photos if len(kinds[photo["id"]]) > 1]
+    choosing = request.args.get("folder") == "raws"  # which RAW files may go, with the ticks as in a trip
+    if choosing and not with_raw:
+        return redirect(url_for("album.detail", trip_id=trip_id))
     return render_template("album.html", album=_summary(trip, photos), trip=trip, photos=photos, kinds=kinds,
-                           has_raws=any(len(each) > 1 for each in kinds.values()))
+                           shown=with_raw if choosing else photos, choosing=choosing, with_raw=len(with_raw))
 
 
 @bp.post("/<int:trip_id>")
@@ -74,20 +78,45 @@ def take_out(trip_id):
     return go_back(url_for("album.detail", trip_id=trip_id))
 
 
+def _raws_text(trip: sqlite3.Row, place: str):
+    return lambda count: trn(count, "{count} RAW file moved to “{folder}”.", "{count} RAW files moved to “{folder}”.",
+                             folder=trips.folder(Path(trip["path"]), place).name)
+
+
+@bp.post("/<int:trip_id>/raws")
+def choose_raw(trip_id):
+    """One photo, from the large view: its RAW file may go (`to` is drop) or stays (keep). `moved` is for undo there."""
+    trip, numbers, to = _album(trip_id), checked_numbers("photo"), request.form.get("to")
+    if to not in trips.PLACES or len(numbers) != 1:
+        abort(400)
+    if not os.path.isdir(trip["path"]):
+        return jsonify(problem=tr("The folder of this trip is not available now."))
+    count, problems = trips.move_raws(g.db, data_folder(), trip, numbers, to, _raws_text(trip, to))
+    if not problems:
+        photo = g.db.execute("SELECT place, name FROM trip_photos WHERE id = ? AND trip_id = ?", [*numbers, trip_id]).fetchone()
+        there = bool(photo and trips.contents(Path(trip["path"])).raws_with(photo["place"], photo["name"]))
+        if there != (to == "keep"):
+            problems = [tr("file not found")]
+    return jsonify(problem=tr("Not moved: {problem}.", problem=problems[0]) if problems else "", moved=count > 0)
+
+
+@bp.post("/<int:trip_id>/raws/back")
+def raw_back(trip_id):
+    _album(trip_id)
+    return step_back(trip_id)
+
+
 @bp.post("/<int:trip_id>/remove-raws")
 def remove_raws(trip_id):
     """Only the JPG stays in "keep", for example to import that folder in another program without the large RAW files."""
     trip, numbers = _album(trip_id), checked_numbers("trip")
-
-    def text(count):
-        return trn(count, "{count} RAW file moved to “{folder}”.", "{count} RAW files moved to “{folder}”.",
-                   folder=trips.folder(Path(trip["path"]), "drop").name)
+    text = _raws_text(trip, "drop")
     if not numbers:
         flash(tr("Tick at least one photo."), "error")
     elif not os.path.isdir(trip["path"]):
         flash(tr("The folder of this trip is not available now."), "error")
     else:
-        count, problems = trips.remove_raws(g.db, data_folder(), trip, numbers, text)
+        count, problems = trips.move_raws(g.db, data_folder(), trip, numbers, "drop", text)
         if count:
             flash(text(count), "undo")
         if problems:

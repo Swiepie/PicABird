@@ -292,8 +292,11 @@ def _move_groups(db: sqlite3.Connection, trip_id: int, groups: list[list[Move]],
     return len(moved), problems
 
 
-def remove_raws(db: sqlite3.Connection, data: Path, trip: sqlite3.Row, numbers: list[int], text) -> tuple[int, list[str]]:
-    """Only the RAW files of these photos to "reject". A photo that is a RAW file itself stays. `text`: see move()."""
+def move_raws(db: sqlite3.Connection, data: Path, trip: sqlite3.Row, numbers: list[int], place: str, text) -> tuple[int, list[str]]:
+    """Only the RAW files of these photos you kept: to "reject" (`place` is drop), or back (keep). `text`: see move().
+
+    A photo that is a RAW file itself stays.
+    """
     root = Path(trip["path"])
     now = refresh(db, data, trip)
     with lock:
@@ -301,11 +304,15 @@ def remove_raws(db: sqlite3.Connection, data: Path, trip: sqlite3.Row, numbers: 
         for number in numbers:
             photo = db.execute("SELECT * FROM trip_photos WHERE id = ? AND trip_id = ? AND place = 'keep'",
                                [number, trip["id"]]).fetchone()
-            raws = now.raws_with(photo["place"], photo["name"]) if photo else []
+            if not photo:
+                continue
+            raws = now.raws_with(photo["place"], photo["name"])
+            if place == "keep":  # only if you removed them before
+                raws = [] if raws else now.raws.get((photo["place"], photo["name"]), [])
             names = [name for _, name in raws]
             # Not next to another photo with the same name, because then it would seem to belong to that one.
-            beside = [str(Path(name).with_suffix(Path(photo["name"]).suffix)) for name in names]
-            targets = _free(root, "drop", names + beside, taken)
+            beside = [str(Path(name).with_suffix(Path(photo["name"]).suffix)) for name in names] if place == "drop" else []
+            targets = _free(root, place, names + beside, taken)
             groups += [[(str(full(root, *raw)), target)] for raw, target in zip(raws, targets)]
         return _move_groups(db, trip["id"], groups, text)
 
