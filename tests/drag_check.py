@@ -181,6 +181,7 @@ def use_window():
             time.sleep(0.1)
             mouse.button(x, y, False)
             time.sleep(1.5)
+            print("click", x, y, ask("seen.slice(-6)"), mouse.state(), flush=True)
 
         def drag(what, selector, number, *names, picture=None):
             """From this photo to the other window; `names` are the files that must arrive there."""
