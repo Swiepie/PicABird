@@ -167,9 +167,14 @@ def use_window():
         def middle(selector, number=0):
             x, y, ratio, seen = ask(f"""(() => {{
                 const element = document.querySelectorAll({selector!r})[{number}];
-                const {{ left, top, width, height }} = element.getBoundingClientRect();
-                const [x, y] = [left + width / 2, top + height / 2];
-                return [x, y, devicePixelRatio, element.contains(document.elementFromPoint(x, y))];
+                const look = () => {{
+                    const {{ left, top, width, height }} = element.getBoundingClientRect();
+                    const [x, y] = [left + width / 2, top + height / 2];
+                    return [x, y, devicePixelRatio, element.contains(document.elementFromPoint(x, y))];
+                }};
+                // In a small window the bar at the bottom can be above the photo: then scroll, as you would.
+                if (!look()[3]) element.scrollIntoView({{ block: "center", behavior: "instant" }});
+                return look();
             }})()""")
             if not seen:
                 raise RuntimeError(f"{selector} is not in view: {x}, {y}")
