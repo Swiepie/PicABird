@@ -55,7 +55,30 @@ d.watchdog = None
 real_init = Watch.__init__
 def init(self, window):
     real_init(self, window)
-    if V == "wait": time.sleep(60)
+    if V.startswith("finder"):
+        from pathlib import Path
+        from PyObjCTools import AppHelper
+        win = self.native.window
+        def small():
+            self.target.orderOut_(None)
+            win.setFrame_display_(((0, 100), (640, 560)), True)
+        AppHelper.callAfter(small); time.sleep(3)
+        import webview
+        ask = webview.windows[0].evaluate_js
+        webview.windows[0].load_url(d.URL + "trips/1"); time.sleep(4)
+        self.place = 850, 420
+        desk = Path.home() / "Desktop"
+        log("desktop before", [p.name for p in desk.glob("*.jpg")])
+        for n in range(3):
+            x, y = ask(f"(() => {{ const r = document.querySelectorAll('.thumb')[{n}].getBoundingClientRect(); return [r.left + r.width / 2, r.top + 40] }})()")
+            x, y = self.on_screen(x, y, 1)
+            self.move(x, y, False); time.sleep(.3); self.button(x, y, True); time.sleep(.2)
+            tx, ty = self.place
+            for i in range(1, 31): self.move(x + (tx-x)*i/30, y + (ty-y)*i/30, True); time.sleep(.05)
+            for by in (1, 0) * 4: self.move(tx + by, ty, True); time.sleep(.15)
+            self.button(tx, ty, False); time.sleep(4)
+            log("DESKTOP after ok?", n, "from", x, y, sorted(p.name for p in desk.glob("*.jpg")))
+        d.finish()
     if V == "click":
         time.sleep(3)
         for down in (True, False): self.move(500, 700, False); time.sleep(.2); super(Watch, self).button(500, 700, down)
@@ -65,6 +88,10 @@ def init(self, window):
         def mouseDown_(self, e): log("control down")
         def mouseDragged_(self, e):
             if getattr(self, "busy", False): return
+            if V == "control":  # later, as with the page
+                self.busy = True
+                AppHelper.callLater(0.05, self.go_, e)
+        def go_(self, e):
             self.busy = True
             item = AppKit.NSDraggingItem.alloc().initWithPasteboardWriter_(AppKit.NSURL.fileURLWithPath_(JPG))
             item.setDraggingFrame_contents_(((0, 0), (64, 64)), AppKit.NSWorkspace.sharedWorkspace().iconForFile_(JPG))
