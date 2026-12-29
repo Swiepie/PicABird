@@ -195,17 +195,17 @@ def undo():
     if trip := history.last_trip(g.db):
         return _undo_trip(*trip)
     result = history.undo(g.db)
-    if result and not result[1]:
+    if result and not result[1] and not result[2]:
         result, url, ids = None, None, []
         text = tr("Take your photos out of the {bin} yourself. The app finds them at the next scan.", bin=tr(trash.NAME))
         if not _wants_json():
             flash(text)
     elif result:
-        text, ids = result
+        text, ids, placed = result
         save_and_tidy(ids)
         flash(tr("Undone: {text}", text=text))
-        first = one("photos", ids[0])
-        url = url_for("review.index", photo=ids[0]) if first["status"] == "new" else None
+        # After another place you stay where you are.
+        url = url_for("review.index", photo=ids[0]) if not placed and one("photos", ids[0])["status"] == "new" else None
     else:
         text, url, ids = tr("There is nothing to undo."), None, []
         if not _wants_json():

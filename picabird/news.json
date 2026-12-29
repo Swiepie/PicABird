@@ -1,5 +1,9 @@
 [
  {"lines": [
+  {"en": "Choose or change where a photo was taken: click on a map, or type a place where you have been before. For one photo in Data next to the large photo, and for several at once with Location, in Trips, Albums, Species, Photos and Hearts. The photo files do not change.",
+   "nl": "Kies of wijzig waar een foto genomen is: klik op een kaart, of typ een plaats waar je al eens was. Voor één foto bij Gegevens naast de grote foto, en voor meerdere tegelijk met Locatie, bij Trips, Albums, Soorten, Foto's en Hartjes. De fotobestanden veranderen niet."}
+ ]},
+ {"number": 147, "day": "2026-12-29", "lines": [
   {"en": "Drag photos out of the app, to a folder, an e-mail or a website: wherever you see a photo, also the large one. The original file goes along, as a copy. If you selected several, they all go along.",
    "nl": "Sleep foto's uit de app, naar een map, een e-mail of een website: overal waar je een foto ziet, ook de grote. Het originele bestand gaat mee, als kopie. Heb je er meer geselecteerd, dan gaan ze allemaal mee."},
   {"en": "Drawing a box to select photos now starts beside a photo, or on a photo with Shift.",

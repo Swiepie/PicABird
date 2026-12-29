@@ -8,7 +8,7 @@ import sqlite3
 import unicodedata
 from pathlib import Path
 
-from . import formats, legacy
+from . import formats, legacy, places
 from .images import analyse, distance
 
 SAME_PICTURE = 60         # of the 256 bits; generous, because editing changes the photo
@@ -141,6 +141,7 @@ def add_file(db: sqlite3.Connection, data: Path, path: Path, chosen: bool = Fals
     cursor = db.execute(
         f"INSERT INTO photos (sha, path, mtime, size, {', '.join(columns)}) VALUES (?,?,?,?{',?' * len(columns)})",
         [sha, *place, *info.values()])
+    places.from_trip(db, cursor.lastrowid)
     return cursor.lastrowid, True
 
 

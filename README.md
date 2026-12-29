@@ -142,6 +142,12 @@ If your phone or camera stores the place in a photo, the map also shows photos w
 sighting always goes first, because it is usually more exact. You can turn this off in **Settings**, under **Map**; the app then
 also forgets the places it read. The photos themselves never change.
 
+You can also choose the place of a photo yourself: **Add location** or **Change location** in the details next to the large photo (`i`),
+or **Location** for all photos you selected, in **Trips**, **Albums**, **Species**, **Photos** and **Hearts**. Click on the map, type the
+name of a place where you have been before, or paste coordinates. Your choice goes before the place in the file and that of the
+sighting, on the map and in the suggestions, and **Remove the location you chose** takes it back. A place you choose in a trip
+goes along when you add that photo to your birds. It is only in the app, so other programs such as Apple Photos do not see it.
+
 ### Clean up
 
 ![The Clean up page: nearly identical photos together, with the sharpest one ticked](docs/clean-up.webp)
@@ -357,7 +363,7 @@ picabird/
   bird.py          the bird on Windows, before there is a window
   ahead.py         reads the large files of the window on Windows in time
   icon/            the icon for the Dock and taskbar
-  pages/           the pages: species, review, add, photo, clean up, trips, data, website, settings, tutorial
+  pages/           the pages: species, review, add, photo, clean up, trips, location, data, website, settings, tutorial
   web.py           helpers for the pages
   single.py        one app at a time
   jobs.py          tasks in the background
@@ -383,7 +389,7 @@ picabird/
   expected.py      which birds you can expect at a place and time of year
   online.py        downloading online photos
   organise.py      moving to "birds"
-  places.py        the place stored in a photo, for the map
+  places.py        the place of a photo, from the file or chosen by you
   similar.py       photos that look alike
   trash.py         to the bin
   trips.py         sorting a trip

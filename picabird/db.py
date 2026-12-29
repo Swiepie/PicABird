@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS photos (
     trashed TEXT,                      -- where the file was when you moved it to the bin
     lat REAL, lng REAL,                -- according to the camera, see places.py
     place_sha TEXT,                    -- the sha of the file we read the place from
+    location TEXT,                     -- you chose lat and lng yourself: the name you gave it, or ''; NULL is not chosen
     approved TEXT                      -- the scientific name you said is right, see mistakes.py
 );
 CREATE INDEX IF NOT EXISTS photos_day ON photos(day);
@@ -111,7 +112,8 @@ CREATE TABLE IF NOT EXISTS trip_photos (
     taken TEXT, day TEXT, width INTEGER, height INTEGER,
     hash TEXT, look BLOB,              -- empty until the photo has been looked at
     bird TEXT, sharp REAL,             -- as in photos
-    heart INTEGER NOT NULL DEFAULT 0
+    heart INTEGER NOT NULL DEFAULT 0,
+    location TEXT, lat REAL, lng REAL  -- only if you chose it, as in photos
 );
 CREATE INDEX IF NOT EXISTS trip_photos_trip ON trip_photos(trip_id);
 """
@@ -219,6 +221,9 @@ def prepare(folder: Path) -> None:
         _add_column(db, "main_frame TEXT", "species")
     _add_column(db, "orig_path TEXT", "raw_files")
     _add_column(db, "approved TEXT")
+    _add_column(db, "location TEXT")
+    for column in ("location TEXT", "lat REAL", "lng REAL"):
+        _add_column(db, column, "trip_photos")
     db.executescript(INDEXES + VIEWS)
     db.execute(f"PRAGMA user_version = {VERSION}")
     db.commit()

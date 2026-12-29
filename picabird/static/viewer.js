@@ -351,6 +351,13 @@ function openViewer(items, start, onClose, decideUrl, raws = false) {
         void showInfo();
     };
 
+    // Another place, chosen from the panel.
+    const placed = () => {
+        panel.dataset.key = "";
+        void showInfo();
+    };
+    document.addEventListener("placed", placed);
+
     const heart = button("heart", tr("Heart"), "heart", () => {});
     // Also remember the heart of another photo, for when you browse back.
     const remember = ({ detail }) => {
@@ -590,6 +597,7 @@ function openViewer(items, start, onClose, decideUrl, raws = false) {
         document.removeEventListener("heart", remember);
         document.removeEventListener("good", rememberGood);
         document.removeEventListener("main", rememberMain);
+        document.removeEventListener("placed", placed);
         document.removeEventListener("fullscreenchange", left);
         if (moved) return birdChosen(moved);
         // The page of a species shows the good photos separately.

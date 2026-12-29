@@ -25,8 +25,10 @@ export function popupBuilder(dataset: Dataset): (sightings: Sighting[]) => HTMLE
                     {},
                     h("strong", {}, speciesLink(group.key, group.name)),
                     h("div", {}, date + (sighting.count > 1 ? ` · ${tr("{count} individuals", { count: sighting.count })}` : "")),
-                    ...(sighting.locationId ? [h("div", {}, locationLink({ l: sighting.locationId }, sighting.locationId))] : []),
-                    ...(sighting.fromPhoto ? [h("div", { class: "muted" }, tr("Place from the photo"))] : []),
+                    // A place you chose yourself says nothing about the location of the sighting.
+                    ...(sighting.chosenPlace === undefined && sighting.locationId ? [h("div", {}, locationLink({ l: sighting.locationId }, sighting.locationId))] : []),
+                    ...(sighting.chosenPlace ? [h("div", {}, sighting.chosenPlace)] : []),
+                    ...(sighting.fromPhoto && sighting.chosenPlace === undefined ? [h("div", { class: "muted" }, tr("Place from the photo"))] : []),
                     // At most three in the little window; the large view browses through all of them.
                     ...photos.slice(0, 3).map((_, i) => thumbnail(photos, i)),
                 );

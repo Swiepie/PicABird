@@ -4,6 +4,7 @@ import { element, formatNumber } from "../components/dom";
 import { startPage } from "../components/page";
 import { popupBuilder } from "../components/popup";
 import { addSmoothZoom, SharpCanvas } from "../components/smooth-zoom";
+import { streetMap } from "../components/street-map";
 import { tr } from "../language";
 import type { Sighting } from "../models/types";
 
@@ -120,14 +121,7 @@ function addFullscreenButton(target: L.Map): void {
 }
 
 function createMap(): L.Map {
-    const street = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        // For the dark view in map.css.
-        className: "street-tiles",
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    });
-    const created = L.map("map", { layers: [street], zoomControl: false });
-    L.control.zoom({ zoomInTitle: tr("Zoom in"), zoomOutTitle: tr("Zoom out") }).addTo(created);
+    const created = streetMap("map");
     addFullscreenButton(created);
     addSmoothZoom(created);
     created.setView([50.85, 4.35], 8);
