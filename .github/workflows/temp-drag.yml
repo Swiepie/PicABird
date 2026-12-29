@@ -1,0 +1,29 @@
+name: Temporary, dragging on a Mac
+on:
+  push:
+    branches: [claude/project-thread-0c9w7j]
+permissions:
+  contents: read
+jobs:
+  drag:
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [plain, animations, recognition, both]
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -q -r requirements.txt -r requirements-formats.txt
+      - if: matrix.kind == 'recognition' || matrix.kind == 'both'
+        run: |
+          python -m pip install -q -r requirements-recognition.txt
+          python -m tools.get_model
+      - if: matrix.kind == 'animations' || matrix.kind == 'both'
+        run: |
+          defaults write com.apple.universalaccess reduceMotion -bool false
+          defaults write com.apple.Accessibility ReduceMotionEnabled -int 0
+      - run: DRAG_DEBUG=1 python -u -m tests.drag_check || true

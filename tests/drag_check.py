@@ -212,6 +212,8 @@ def use_window():
         check("that is not a click", not large())
         click(".thumb", 0)
         check("the next click still arrives", large())
+        if not large():
+            print("the page saw", ask("seen.slice(-12)"), mouse.state(), flush=True)
         drag("the large photo", "dialog .photo img", 0, "20.jpg")
         check("the large photo stays open, and does not zoom", large() and not ask("!!document.querySelector('.stage.zoomed')"))
         drag("a small photo below the large one", "dialog .film img", 2, "22.jpg")
