@@ -178,3 +178,86 @@ def test_all_photos_of_a_trip(trip):  # noqa: F811
     # Changing your mind works here too.
     client.post("/trips/1", data={"photo": [number(db, "P1"), number(db, "P3")], "to": "keep"})
     assert {"keep/P1.ORF", "keep/P3.ORF"} <= set(tree(root))
+
+
+def test_remove_raws_and_undo(album):
+    client, db, root, _ = album
+    before, first = tree(root), number(db, "P1")
+    # Under "With RAW" are only the photos that have one, with the ticks of a trip.
+    whole, choosing = client.get("/albums/1").text, client.get("/albums/1?folder=raws").text
+    assert "With RAW" in whole and "Remove RAW files" not in whole
+    assert "Remove RAW files" in choosing and "0 of 1 selected" in choosing
+    assert "P1.JPG" in choosing and "P2.JPG" not in choosing
+    both = {"trip": [first, number(db, "P2")]}
+    page = client.post("/albums/1/remove-raws", data=both, follow_redirects=True).text
+    after = tree(root)
+    assert "1 RAW file moved to “reject”." in page and page.count('class="thumb"') == 2
+    assert after["reject/P1.ORF"] == b"raw 1" and sorted(after.values()) == sorted(before.values())
+    assert {name for name in after if name.startswith("keep/")} == {"keep/P1.JPG", "keep/P2.JPG"}
+    # The page no longer mentions it, and a second time there is nothing left to do.
+    assert " · ORF" not in page and "Show ORF" not in page and "With RAW" not in page
+    assert client.get("/albums/1?folder=raws").location == "/albums/1"
+    assert "have no separate RAW file" in client.post("/albums/1/remove-raws", data=both, follow_redirects=True).text
+    assert "Tick at least one photo." in client.post("/albums/1/remove-raws", follow_redirects=True).text
+    assert undo(client)["done"] and tree(root) == before
+
+
+def test_removed_raw_still_belongs_to_its_photo(album):
+    client, db, root, _ = album
+    first = number(db, "P1")
+    client.post("/albums/1/remove-raws", data={"trip": first})
+    removed = tree(root)
+    # Out of the album: both keep their name.
+    client.post("/albums/1/take-out", data={"trip": first})
+    assert {"reject/P1.JPG", "reject/P1.ORF"} <= set(tree(root))
+    assert undo(client)["done"] and tree(root) == removed
+    # Back to choosing: the RAW file comes along again.
+    client.post("/albums/1/reopen")
+    client.post("/trips/1", data={"photo": first, "to": "open"})
+    assert {"P1.JPG", "P1.ORF"} <= set(tree(root))
+
+
+def test_remove_raws_leaves_the_rest_alone(album):
+    """A photo that is a RAW file itself, and another photo with the same name in reject."""
+    client, db, root, _ = album
+    save_raw(scene(8), root / "keep/N1.dng", preview=(1200, 800))
+    save(scene(9, (900, 600)), root / "reject/P1.JPG", "2025-05-02T10:00:00")
+    client.get("/albums/1")
+    alone = db.execute("SELECT id FROM trip_photos WHERE name = 'N1.dng'").fetchone()["id"]
+    first = db.execute("SELECT id FROM trip_photos WHERE name = 'P1.JPG' AND place = 'keep'").fetchone()["id"]
+    rejected = db.execute("SELECT id FROM trip_photos WHERE name = 'P3.JPG'").fetchone()["id"]
+    before = tree(root)
+    client.post("/albums/1/remove-raws", data={"trip": [alone, first, rejected]})
+    after = tree(root)
+    assert "keep/N1.dng" in after and after["reject/P1 (2).ORF"] == b"raw 1" and "reject/P3.ORF" in after
+    assert undo(client)["done"] and tree(root) == before
+
+
+def test_remove_raws_without_the_folder(album):
+    client, db, root, _ = album
+    away = root.rename(root.with_name("away"))
+    page = client.post("/albums/1/remove-raws", data={"trip": number(db, "P1")}, follow_redirects=True).text
+    assert "not available now" in page and "keep/P1.ORF" in tree(away)
+
+
+def test_raws_one_by_one(album):
+    """With the arrows in the large view: up keeps the RAW file, down removes it."""
+    client, db, root, _ = album
+    before, first = tree(root), number(db, "P1")
+    page = client.get("/albums/1?folder=raws").text
+    assert 'data-decide-url="/albums/1/raws" data-decide-raws' in page and "data-one-by-one" in page
+    assert "data-decide-url" not in client.get("/albums/1").text
+
+    def choose(to, photo=first):
+        return client.post("/albums/1/raws", data={"photo": photo, "to": to}).json
+    assert choose("keep") == {"problem": "", "moved": False} and tree(root) == before
+    assert choose("drop") == {"problem": "", "moved": True}
+    after = tree(root)
+    assert "reject/P1.ORF" in after and "keep/P1.JPG" in after
+    assert choose("drop") == {"problem": "", "moved": False}
+    # Changing your mind, and undoing that and the first choice.
+    assert choose("keep")["moved"] and tree(root) == before
+    assert client.post("/albums/1/raws/back").json["problem"] == "" and tree(root) == after
+    assert client.post("/albums/1/raws/back").json["problem"] == "" and tree(root) == before
+    assert "file not found" in choose("keep", number(db, "P2"))["problem"]
+    assert client.post("/albums/1/raws", data={"photo": first, "to": "open"}).status_code == 400
