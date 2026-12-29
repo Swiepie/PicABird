@@ -53,7 +53,7 @@ if (canDragOut) {
     }, { capture: true });
     for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => (held = null), { capture: true });
     document.addEventListener("selectstart", (event) => (held || outside) && event.preventDefault());
-    // Otherwise the browser drags the small image that is on the page.
+    // Otherwise the browser drags the small image that is on the page. base.css already prevents most of this.
     document.addEventListener("dragstart", (event) => photoToDrag(event.target) && event.preventDefault());
     document.addEventListener("click", (event) => {
         if (!swallow || event.detail === 0) return; // 0 is a key

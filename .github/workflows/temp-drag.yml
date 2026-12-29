@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [finder, finder2, control]
+        kind: [finder, finder2, plain, plain2]
     runs-on: macos-latest
     timeout-minutes: 8
     steps:
