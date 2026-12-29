@@ -1,0 +1,21 @@
+name: Temporary, dragging on a Mac
+on:
+  push:
+    branches: [claude/project-thread-0c9w7j]
+permissions:
+  contents: read
+jobs:
+  drag:
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [plain, control, hover]
+    runs-on: macos-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -q -r requirements.txt -r requirements-formats.txt
+      - run: DRAG_DEBUG=${{ matrix.kind }} python -u -m tests.temp_drag || true
