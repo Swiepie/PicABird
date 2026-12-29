@@ -45,11 +45,11 @@ jobs:
           python-version: "3.13"
       - run: python -m pip install -r requirements.txt -r requirements-formats.txt -r requirements-recognition.txt pytest pyinstaller
       - run: python -m tools.get_model
-      - run: python -m pytest
-      # Before the checks below: after those a Mac shows a question of its own, right above the photos.
+      # First, because after some tests a Mac shows a question of its own, right above the photos.
       - name: Dragging photos out of the window
         run: python -m tests.drag_check
         timeout-minutes: 4
+      - run: python -m pytest
       - name: Memory goes back after recognising
         run: python -m tests.memory_check
         env:
