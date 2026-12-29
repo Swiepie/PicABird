@@ -49,8 +49,11 @@ def last_trip(db: sqlite3.Connection, trip: int | None = None) -> tuple[str, dic
     return last["text"], moves
 
 
-def undo(db: sqlite3.Connection) -> tuple[str, list[int], bool] | None:
-    """Reverses the last choice. Returns the text, the photos and whether it was about their place, or None if there is nothing."""
+def undo(db: sqlite3.Connection) -> tuple[str, list[int], tuple[list[int], list[int]] | None] | None:
+    """Reverses the last choice. Returns the text and the photos, or None if there is nothing.
+
+    If it was about their place, the photos and those in trips where that changed come third, for place_files.update().
+    """
     last = db.execute("SELECT * FROM history ORDER BY id DESC LIMIT 1").fetchone()
     if not last:
         return None
@@ -73,4 +76,5 @@ def undo(db: sqlite3.Connection) -> tuple[str, list[int], bool] | None:
                    "AND NOT EXISTS (SELECT 1 FROM photos WHERE species_id = ?1) "
                    "AND NOT EXISTS (SELECT 1 FROM sightings WHERE species_id = ?1)", [last["species_id"]])
     db.execute("DELETE FROM history WHERE id = ?", [last["id"]])
-    return last["text"], [photo["id"] for photo in photos], any("location" in row for row in rows)
+    ids = [photo["id"] for photo in photos]
+    return last["text"], ids, (ids, [row["trip_photo"] for row in in_trips]) if any("location" in row for row in rows) else None

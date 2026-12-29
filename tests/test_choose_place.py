@@ -29,12 +29,11 @@ def chosen(db, table="photos"):
 def test_several_photos_of_a_trip(env, tmp_path):
     client, db, photos, data = env
     url, (a, b, c) = trip_with(client, db, tmp_path / "trip", "a.jpg", "b.jpg", "c.jpg")
-    before = [(tmp_path / "trip" / name).read_bytes() for name in ("a.jpg", "b.jpg")]
     assert "data-place-chosen" in client.get(url).text
     answer = client.post("/choose-place", data={"keys": f"t{a},t{b}", **HIDE}).json
     assert answer == {"problem": "", "messages": [["undo", "2 photos now at Kijkhut."]]}
     assert chosen(db, "trip_photos") == [("Kijkhut", 51.3, 4.5)] * 2 + [(None, None, None)]
-    assert [(tmp_path / "trip" / name).read_bytes() for name in ("a.jpg", "b.jpg")] == before
+    assert [places.place_of(tmp_path / "trip" / name) for name in ("a.jpg", "b.jpg", "c.jpg")] == [(51.3, 4.5)] * 2 + [None]
 
     client.post(url, data={"photo": [a, c], "to": "keep"})  # the place goes along with the photo
     client.get(url)

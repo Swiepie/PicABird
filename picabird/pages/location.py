@@ -5,7 +5,7 @@ from flask import Blueprint, abort, flash, g, get_flashed_messages, jsonify, req
 
 from .. import expected, places, trips
 from ..language import tr
-from ..web import one, plural
+from ..web import one, plural, update_place_files
 
 bp = Blueprint("location", __name__, url_prefix="/choose-place")
 
@@ -80,9 +80,9 @@ def save():
         place = name, round(lat, 6), round(lng, 6)
         text = (tr("{photos} now at {place}.", photos=plural(count), place=name) if name
                 else tr("Location of {photos} changed.", photos=plural(count)))
-    places.choose(g.db, photos, in_trips, place, text)
-    g.db.commit()
+    changed = places.choose(g.db, photos, in_trips, place, text)
     # Undo always takes back the last choice, so only that one is offered.
     session["_flashes"] = [flashed for flashed in session.get("_flashes", []) if flashed[0] != "undo"]
     flash(text, "undo")
+    update_place_files(*changed)
     return jsonify(problem="", messages=get_flashed_messages(with_categories=True))

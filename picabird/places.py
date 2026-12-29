@@ -1,6 +1,6 @@
 """Where a photo was taken: as the camera or phone stored it in the file, or as you chose it yourself.
 
-What you choose is only in the app; the files never change.
+What you choose also goes in the files, see place_files.py.
 """
 import os
 import sqlite3
@@ -89,8 +89,11 @@ def _with_twins(db: sqlite3.Connection, photos: list[int], in_trips: list[int]) 
 
 
 def choose(db: sqlite3.Connection, photos: list[int], in_trips: list[int], place: tuple[str, float, float] | None,
-           text: str) -> None:
-    """The name and the point for all of these photos. None: again as the file says. `text` is for undo."""
+           text: str) -> tuple[list[int], list[int]]:
+    """The name and the point for all of these photos. None: again as the file says. `text` is for undo.
+
+    Returns the photos and those in trips that changed, for place_files.update().
+    """
     photos, in_trips = _with_twins(db, photos, in_trips)
     history.remember(db, photos, text, in_trips=in_trips, places=True)
     name, lat, lng = place or (None, None, None)
@@ -98,9 +101,7 @@ def choose(db: sqlite3.Connection, photos: list[int], in_trips: list[int], place
                    [[name, lat, lng, number] for number in in_trips])
     db.executemany("UPDATE photos SET location = ?, lat = ?, lng = ?, place_sha = NULL WHERE id = ?",
                    [[name, lat, lng, number] for number in photos])
-    if not place and enabled(db):
-        for number in photos:
-            read_one(db, db.execute("SELECT id, sha, path FROM photos WHERE id = ?", [number]).fetchone())
+    return photos, in_trips
 
 
 def from_trip(db: sqlite3.Connection, photo_id: int) -> None:

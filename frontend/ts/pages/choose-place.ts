@@ -48,7 +48,7 @@ export async function choosePlace(url: string, keys: string[], onSaved: (message
     const count = trn(now.count, "{count} photo", "{count} photos", { count: now.count });
     const form = h("form", {},
         h("h2", {}, now.count === 1 ? tr("Where was this photo taken?") : tr("Where were these {photos} taken?", { photos: count })),
-        h("p", { class: "muted" }, tr("Click on the map, or type a place where you have been before. The photo files do not change.")),
+        h("p", { class: "muted" }, tr("Click on the map, or type a place where you have been before. The location also goes in the JPG and its RAW file.")),
         ...(now.places.length > 1 ? [h("p", { class: "muted" }, tr("These photos are at different places now. They all get the place you choose."))] : []),
         ...(keys.length > now.count ? [h("p", { class: "muted" }, tr("Photos that are only online stay as they are."))] : []),
         h("label", {}, tr("Location"), input),
@@ -103,6 +103,9 @@ export async function choosePlace(url: string, keys: string[], onSaved: (message
     const send = async (body: Record<string, string>) => {
         if (saving) return;
         saving = true;
+        const label = save.textContent;
+        save.textContent = tr("Saving…"); // large files can take a while
+        save.disabled = cancel.disabled = forget.disabled = true;
         try {
             const answer = await post<{ problem: string; messages: Messages }>(url, { keys: photos, ...body });
             if (answer.problem) return say(answer.problem);
@@ -112,6 +115,8 @@ export async function choosePlace(url: string, keys: string[], onSaved: (message
             say(tr("Saving failed. Restart the app."));
         } finally {
             saving = false;
+            save.textContent = label;
+            save.disabled = cancel.disabled = forget.disabled = false;
         }
     };
     form.addEventListener("submit", (event) => {
@@ -127,6 +132,8 @@ export async function choosePlace(url: string, keys: string[], onSaved: (message
         // The page or the large photo behind it must not react too.
         event.stopPropagation();
     });
+    // While saving you can no longer cancel.
+    dialog.addEventListener("cancel", (event) => saving && event.preventDefault());
     dialog.addEventListener("close", () => {
         map.remove();
         dialog.remove();

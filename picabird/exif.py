@@ -46,6 +46,12 @@ def _raw(path, lists) -> list[dict]:
             return _from_picture(image, lists)
 
 
+def of_tiff(file, number: int) -> dict:
+    """One of the lists of an open file that is built like a TIFF."""
+    main = _tags(file, 0)
+    return _tags(file, 0, main[number]) if number in main else {}
+
+
 def _tags(file, base: int, at: int | None = None) -> ImageFileDirectory_v2:
     """One list of properties from a TIFF that starts at `base`; without `at` the first."""
     file.seek(base)

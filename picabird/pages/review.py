@@ -3,7 +3,7 @@ from flask import Blueprint, flash, g, get_flashed_messages, jsonify, redirect, 
 
 from .. import history, match, mistakes, recognise, trash, trips
 from ..language import tr
-from ..web import assign, checked_numbers, checked_photos, chosen_species, go_back, job, link_to, one, plural, save_and_tidy, will_change
+from ..web import assign, checked_numbers, checked_photos, chosen_species, go_back, job, link_to, one, plural, save_and_tidy, update_place_files, will_change
 
 bp = Blueprint("review", __name__)
 
@@ -202,6 +202,8 @@ def undo():
             flash(text)
     elif result:
         text, ids, placed = result
+        if placed:
+            update_place_files(*placed)
         save_and_tidy(ids)
         flash(tr("Undone: {text}", text=text))
         # After another place you stay where you are.
