@@ -109,7 +109,7 @@ function openCompare(boxes, group, button) {
         let dragged = false;
         stage.addEventListener("pointerdown", (event) => {
             dragged = false;
-            if (event.button !== 0) return;
+            if (zoom === 1 || event.button !== 0) return;
             grip = { x: event.clientX, y: event.clientY };
             stage.setPointerCapture(event.pointerId);
         });

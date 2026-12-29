@@ -140,7 +140,7 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
 });
 
-// Drawing a box. It starts on a photo or an empty spot, and turns selecting on by itself.
+// Drawing a box. It starts on an empty spot, or with Shift on a photo, and turns selecting on by itself.
 const EDGE = 60; // this close to the edge the page scrolls along
 let lasso = null;
 const blank = "html, body, main, .page, section, #content, #page-heading, .tidy, [data-flip], .photos, .photos > li, .photos > li > :not(a, button, input), .thumb, .thumb *";
@@ -149,6 +149,8 @@ if (selectButton || document.querySelector("[data-flip]")) {
     document.addEventListener("dragstart", (event) => event.target.closest?.(".photos") && event.preventDefault());
     document.addEventListener("pointerdown", (event) => {
         if (event.pointerType !== "mouse" || event.button !== 0 || !event.target.matches?.(blank)) return;
+        // In the app window you drag a photo itself out of the app (dragout.js), so there a box starts beside the photos.
+        if (!event.shiftKey && photoToDrag(event.target)) return;
         // A box stays within its series. A trip is one list, so there it can also start beside the photos.
         const flip = event.target.closest("[data-flip]") ?? (always ? document.querySelector("[data-flip]") : null);
         if (event.target.closest(".drawing") || !(flip || selectButton)) return;

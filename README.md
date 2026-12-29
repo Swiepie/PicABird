@@ -87,7 +87,7 @@ the app is not sure, use **Draw a box** to draw a box around the bird: recogniti
 - **Approve sure suggestions** puts all series with a strong suggestion on one page. Untick what is not right.
 - **Choose best photo** shows the series side by side and suggests the one where the bird itself is the sharpest.
   That says nothing about the pose of the bird.
-- **Not the whole series?** Click the ticks, or drag the mouse over photos to switch them on or off together. Shift takes
+- **Not the whole series?** Click the ticks, or start beside a photo and drag the mouse over them to switch them on or off together. Shift takes
   everything in between. Ctrl (Cmd on a Mac) with a click on the photo works too, and in the large photo the space bar.
 - **Another bird** under a photo changes the bird of only that photo. The rest of the series stays. This works on every page: hold
   the mouse on a photo and press `S`, or use the button in the large photo. You see the suggestions for that photo and
@@ -121,7 +121,11 @@ arrow keys go from photo to photo. The details (`I`) also show the camera, the l
 - **Which part of the main photo you see** is up to you: right-click a bird in **Species** and choose **Adjust preview**. Drag
   the photo and zoom in or out. The photo itself does not change.
 - **Select** lets you move several photos to another bird, compare, export or delete them at once. You can also draw a box over
-  the photos with the mouse. Shift chooses a range, and Ctrl+A (Cmd+A on a Mac) everything.
+  the photos with the mouse; start beside a photo, or hold Shift. Shift with a click chooses a range, and Ctrl+A (Cmd+A on a Mac)
+  everything.
+- **Drag a photo out of the app**, to a folder, an e-mail or a website. The original file goes along, as a copy; yours stays where it
+  is. If the photo is one of those you selected, they all go along. This works on every page with photos, also in the large photo until
+  you zoom in. Only the cards in **Species** stay in place, because there you choose a bird. In a browser it does not work.
 - **Right-click** a photo to show the file in Finder or Explorer. This works on every page with photos, also in the large photo.
 - The slider sets how many photos are in a row. Pinching on a trackpad, or Ctrl with the mouse wheel, does the same.
 
@@ -348,6 +352,7 @@ run.py             starts the app
 picabird/
   app.py           puts the app together
   desktop.py       the window
+  dragout.py       dragging photos out of the window
   opening.py       the opening screen, while the rest loads (screen/)
   bird.py          the bird on Windows, before there is a window
   ahead.py         reads the large files of the window on Windows in time

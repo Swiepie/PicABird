@@ -1,11 +1,19 @@
 [
  {"lines": [
+  {"en": "Drag photos out of the app, to a folder, an e-mail or a website: wherever you see a photo, also the large one. The original file goes along, as a copy. If you selected several, they all go along.",
+   "nl": "Sleep foto's uit de app, naar een map, een e-mail of een website: overal waar je een foto ziet, ook de grote. Het originele bestand gaat mee, als kopie. Heb je er meer geselecteerd, dan gaan ze allemaal mee."},
+  {"en": "Drawing a box to select photos now starts beside a photo, or on a photo with Shift.",
+   "nl": "Een kader trekken om foto's te selecteren begint nu naast een foto, of met Shift op een foto."}
+ ]},
+ {"number": 145, "day": "2026-12-29", "lines": [
+  {"en": "Albums: under With RAW you tick photos as in Trips, and Remove RAW files moves their RAW files from keep to reject. Or go through them one by one with the arrows: ↑ keeps the RAW file, ↓ removes it. Then only the JPGs are left, for example to import them in Apple Photos.",
+   "nl": "Albums: bij Met raw vink je foto's aan zoals bij Trips, en Raws verwijderen verplaatst hun RAW-bestanden van keep naar reject. Of bekijk ze één voor één met de pijltjes: ↑ houdt de raw, ↓ verwijdert hem. Dan blijven alleen de jpg's over, bijvoorbeeld om ze in Apple Foto's te importeren."}
+ ]},
+ {"number": 128, "day": "2026-12-28", "lines": [
   {"en": "Better suggestions: the app now also considers which birds you can expect at that place and time of year. You set how heavily it counts in Settings.",
    "nl": "Betere voorstellen: de app houdt nu ook rekening met welke vogels je op die plaats en in dat seizoen kan verwachten. Hoe zwaar dat telt, kies je bij Instellingen."},
   {"en": "Species: the back button stays in view while you scroll down the page of a bird, so you can go back from anywhere.",
-   "nl": "Soorten: de terugknop blijft in beeld als je op de pagina van een vogel naar beneden scrolt. Zo kun je overal meteen terug."},
-  {"en": "Albums: under With RAW you tick photos as in Trips, and Remove RAW files moves their RAW files from keep to reject. Or go through them one by one with the arrows: ↑ keeps the RAW file, ↓ removes it. Then only the JPGs are left, for example to import them in Apple Photos.",
-   "nl": "Albums: bij Met raw vink je foto's aan zoals bij Trips, en Raws verwijderen verplaatst hun RAW-bestanden van keep naar reject. Of bekijk ze één voor één met de pijltjes: ↑ houdt de raw, ↓ verwijdert hem. Dan blijven alleen de jpg's over, bijvoorbeeld om ze in Apple Foto's te importeren."}
+   "nl": "Soorten: de terugknop blijft in beeld als je op de pagina van een vogel naar beneden scrolt. Zo kun je overal meteen terug."}
  ]},
  {"number": 125, "day": "2026-12-28", "lines": [
   {"en": "The app makes a backup of your choices, hearts, notes and settings every day. You restore one in Data, under Backup.",

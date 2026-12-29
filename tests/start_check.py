@@ -35,6 +35,10 @@ def choose_dark() -> None:
         window = webview.windows[0]
         window.load_url(run.URL + "settings")
         time.sleep(4)
+        for _ in range(20):  # a busy computer sometimes needs longer
+            if window.evaluate_js("Boolean(document.querySelector('[data-theme-choice=dark]'))"):
+                break
+            time.sleep(1)
         window.evaluate_js("document.querySelector('[data-theme-choice=dark]').click()")
         time.sleep(2)
         print("chosen:", window.evaluate_js("localStorage.getItem('theme') + ' ' + localStorage.getItem('opening-dark')"), flush=True)
