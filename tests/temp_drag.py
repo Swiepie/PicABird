@@ -11,6 +11,22 @@ class Loud(P):
     def draggingSession_endedAtPoint_operation_(self, s, p, o):
         log("ended", p, o, AppKit.NSEvent.pressedMouseButtons()); self.ended()
 dragout._source = lambda: Loud
+JPG = "/tmp/control.jpg"
+from PIL import Image
+Image.new("RGB", (900, 600), "red").save(JPG)
+real, release = dragout._on_mac, dragout._release
+def on_mac(frame, page, files, done):
+    kinds = page.registeredDraggedTypes()
+    if V in ("unregister", "both"):
+        page.unregisterDraggedTypes()
+        def after(f, p):
+            page.registerForDraggedTypes_(kinds); release(frame, page)
+        dragout._release = after
+    elif V == "view":
+        dragout._release = lambda f, p: release(frame, page)
+    log("start")
+    real(frame, page.superview() if V in ("view", "both") else page, files, done)
+dragout._on_mac = on_mac
 from tests import drag_check as d
 class Watch(d.OnMac):
     def _target(self):
@@ -44,8 +60,8 @@ def init(self, window):
         def mouseDragged_(self, e):
             if getattr(self, "busy", False): return
             self.busy = True
-            item = AppKit.NSDraggingItem.alloc().initWithPasteboardWriter_(AppKit.NSURL.fileURLWithPath_("/etc/hosts"))
-            item.setDraggingFrame_contents_(((0, 0), (64, 64)), AppKit.NSWorkspace.sharedWorkspace().iconForFile_("/etc/hosts"))
+            item = AppKit.NSDraggingItem.alloc().initWithPasteboardWriter_(AppKit.NSURL.fileURLWithPath_(JPG))
+            item.setDraggingFrame_contents_(((0, 0), (64, 64)), AppKit.NSWorkspace.sharedWorkspace().iconForFile_(JPG))
             s = Loud.alloc().init(); s.ended = lambda: None; self.src = s
             self.beginDraggingSessionWithItems_event_source_([item], e, s)
     def make():

@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [plain, control, hover]
+        kind: [unregister, view, control, both]
     runs-on: macos-latest
     timeout-minutes: 8
     steps:
