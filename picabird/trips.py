@@ -33,6 +33,10 @@ class Contents:
     raws: dict[tuple[str, str], list[tuple[str, str]]]   # which RAW files belong to which photo
     unclear: int                       # RAW files that could belong to more than one photo
 
+    def raws_with(self, place: str, name: str) -> list[tuple[str, str]]:
+        """The RAW files of this photo, without those that you removed from it: they are in "reject"."""
+        return [raw for raw in self.raws.get((place, name), []) if place == "drop" or raw[0] != "drop"]
+
 
 def full(root: Path, place: str, name: str) -> Path:
     return folder(root, place) / name
@@ -273,14 +277,37 @@ def move(db: sqlite3.Connection, data: Path, trip: sqlite3.Row, wanted: dict[int
             if not photo or photo["place"] == place:
                 continue
             files = [(photo["place"], photo["name"])]
-            files += now.raws.get(files[0], [])
+            # A RAW file that you removed before can be there already.
+            files += [raw for raw in now.raws.get(files[0], []) if raw[0] != place]
             targets = _free(root, place, [name for _, name in files], taken)
             groups.append([(str(full(root, *file)), target) for file, target in zip(files, targets)])
-        moved, problems = _carry_all(db, trip["id"], groups)
-        if moved:
-            history.remember(db, [], text(len(moved)), moves={"trip": trip["id"], "groups": moved})
-            db.commit()
+        return _move_groups(db, trip["id"], groups, text)
+
+
+def _move_groups(db: sqlite3.Connection, trip_id: int, groups: list[list[Move]], text) -> tuple[int, list[str]]:
+    moved, problems = _carry_all(db, trip_id, groups)
+    if moved:
+        history.remember(db, [], text(len(moved)), moves={"trip": trip_id, "groups": moved})
+        db.commit()
     return len(moved), problems
+
+
+def remove_raws(db: sqlite3.Connection, data: Path, trip: sqlite3.Row, numbers: list[int], text) -> tuple[int, list[str]]:
+    """Only the RAW files of these photos to "reject". A photo that is a RAW file itself stays. `text`: see move()."""
+    root = Path(trip["path"])
+    now = refresh(db, data, trip)
+    with lock:
+        groups, taken = [], set()
+        for number in numbers:
+            photo = db.execute("SELECT * FROM trip_photos WHERE id = ? AND trip_id = ? AND place = 'keep'",
+                               [number, trip["id"]]).fetchone()
+            raws = now.raws_with(photo["place"], photo["name"]) if photo else []
+            names = [name for _, name in raws]
+            # Not next to another photo with the same name, because then it would seem to belong to that one.
+            beside = [str(Path(name).with_suffix(Path(photo["name"]).suffix)) for name in names]
+            targets = _free(root, "drop", names + beside, taken)
+            groups += [[(str(full(root, *raw)), target)] for raw, target in zip(raws, targets)]
+        return _move_groups(db, trip["id"], groups, text)
 
 
 def is_known(db: sqlite3.Connection, moves: dict) -> bool:
