@@ -10,10 +10,10 @@ function openThumb(thumb) {
     const all = [...gallery.querySelectorAll("[data-large]")].filter((item) => !item.closest("[hidden]"));
     const decideUrl = gallery.dataset.decideUrl;
     const items = all.map((item) => ({ ...item.dataset, box: decideUrl ? null : boxOf(item), photo: item.closest("li")?.querySelector(".select")?.value, small: item.querySelector("img")?.src, ...heartOf(item), ...mainOf(item) }));
-    openViewer(items, all.indexOf(thumb), (index) => all[index].focus(), decideUrl);
+    openViewer(items, all.indexOf(thumb), (index) => all[index].focus(), decideUrl, "decideRaws" in gallery.dataset);
 }
 
-// A trip: the photos large one by one, each time good or bad.
+// A trip: the photos large one by one, each time good or bad. In an album: whether the RAW file stays.
 document.querySelector("[data-one-by-one]")?.addEventListener("click", () => openThumb(document.querySelector("[data-decide-url] .thumb")));
 
 /** The heart next to a small photo. */
@@ -61,8 +61,9 @@ const DRAWINGS = {
     heart: "M12 20.5 4.2 12.7a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z",
 };
 
-/** Choosing good or bad per photo of a trip. Every choice moves the photo at once; you carry on in the meantime. */
-function setupDecide(url, items, show, current) {
+/** Choosing good or bad per photo of a trip. Every choice moves the photo at once; you carry on in the meantime.
+ *  `raws`: in an album, where only the RAW file of the photo moves. */
+function setupDecide(url, raws, items, show, current) {
     const made = []; // what was moved, for undo
     let queue = Promise.resolve();
     let changed = false;
@@ -74,7 +75,7 @@ function setupDecide(url, items, show, current) {
             .catch(() => ({ problem: tr("That failed. Try again.") }));
         problem.textContent = answer.problem;
         problem.hidden = !answer.problem;
-        return !answer.problem;
+        return answer.problem ? null : answer;
     };
     const choose = (to) => {
         const index = current();
@@ -85,7 +86,9 @@ function setupDecide(url, items, show, current) {
             item.choice = to;
             changed = true;
             queue = queue.then(async () => {
-                if (await send(url, new URLSearchParams({ photo: item.photo, to }))) made.push({ index, before });
+                const answer = await send(url, new URLSearchParams({ photo: item.photo, to }));
+                // A RAW file that stays has not moved, so there is nothing to put back either.
+                if (answer) made.push({ index, before, moved: answer.moved ?? true });
                 else {
                     item.choice = before;
                     show(index);
@@ -100,7 +103,7 @@ function setupDecide(url, items, show, current) {
     const undo = () => {
         queue = queue.then(async () => {
             const last = made.at(-1);
-            if (!last || !(await send(`${url}/back`))) return;
+            if (!last || (last.moved && !(await send(`${url}/back`)))) return;
             made.pop();
             items[last.index].choice = last.before;
             show(last.index);
@@ -112,7 +115,8 @@ function setupDecide(url, items, show, current) {
         return element;
     };
     const back = make("button", { type: "button", className: "wide", title: keyLabel(shortcuts.undo), onclick: undo }, tr("Undo"));
-    const bar = make("div", { className: "verdict" }, option("drop", tr("Bad")), option("keep", tr("Good")), back);
+    const bar = make("div", { className: "verdict" }, option("drop", raws ? tr("Remove RAW file") : tr("Bad")),
+        option("keep", raws ? tr("Keep RAW file") : tr("Good")), back);
     return {
         bar, problem, choose, undo,
         mark: () => {
@@ -123,14 +127,15 @@ function setupDecide(url, items, show, current) {
             }
             back.classList.toggle("gone", !items.some((item) => item.choice));
         },
-        summary: () => tr("{good} good, {bad} bad", {
-            good: items.filter((item) => item.choice === "keep").length,
-            bad: items.filter((item) => item.choice === "drop").length,
-        }),
+        summary: () => {
+            const good = items.filter((item) => item.choice === "keep").length;
+            const bad = items.filter((item) => item.choice === "drop").length;
+            return raws ? tr("RAW files: {good} kept, {bad} removed", { good, bad }) : tr("{good} good, {bad} bad", { good, bad });
+        },
         /** Everything chosen, and something kept? Then the page behind it asks whether you are done, see finish.js. */
         whenDone: async (close) => {
             await queue;
-            if (current() === null && items.some((item) => item.choice === "keep")) close();
+            if (current() === null && !raws && items.some((item) => item.choice === "keep")) close();
         },
         /** Only when everything has moved is the page behind it right again. */
         close: async () => {
@@ -221,7 +226,7 @@ function photoShower(place, fail) {
 }
 
 /** items: { small, large, caption, page, pageLabel, heart, hearted, good, main, isMain }; good is "1", "0" or nothing. Also used by frontend/ts/components/photo.ts. */
-function openViewer(items, start, onClose, decideUrl) {
+function openViewer(items, start, onClose, decideUrl, raws = false) {
     let index = start;
     let ended = false; // every photo of the trip has a choice
     const button = (className, label, icon, action) => {
@@ -307,7 +312,7 @@ function openViewer(items, start, onClose, decideUrl) {
     };
     /** Previous or next. At the end you first go back to the last photo. */
     const step = (by) => show(ended ? index : (index + by + items.length) % items.length);
-    const decide = decideUrl && setupDecide(decideUrl, items, show, () => (ended ? null : index));
+    const decide = decideUrl && setupDecide(decideUrl, raws, items, show, () => (ended ? null : index));
 
     /** The photos before and after, with this one in the middle. */
     const showStrip = () => {

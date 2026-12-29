@@ -171,6 +171,10 @@ trip. Photos you did not choose are not in it, and **Reopen trip** takes you bac
 
 In an album you can do the same as with your other photos: see them large with their details, give a heart, select, compare,
 export and delete. **Take out of album** moves a photo to `reject`, and **Delete** moves it to the bin with its RAW file.
+**With RAW** shows the photos that still have a RAW file next to them. Tick them as in **Trips**, and **Remove RAW files** moves only
+their RAW files from `keep` to `reject`. With **One by one** you decide per photo: ↑ keeps the RAW file, ↓ removes it. The JPGs stay, so you can import the
+folder `keep` in Apple Photos, for example, without the RAW files filling up iCloud. A photo that only exists as a RAW file stays too.
+To get the space back on your own disk, delete the files in `reject` yourself.
 A photo with a heart is the cover, and is also in **Hearts**. At the bottom of the page you can rename the album. Albums are not in the
 download for another computer.
 

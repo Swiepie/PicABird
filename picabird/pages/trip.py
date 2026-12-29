@@ -138,7 +138,7 @@ def detail(trip_id):
         groups.sort(key=lambda group: group[0]["taken"] or "")
         pages = max(1, -(-len(groups) // PER_PAGE))
         page = min(max(request.args.get("p", 1, type=int), 1), pages)
-    raws = {row["id"]: [formats.kind(name) for _, name in now.raws.get((row["place"], row["name"]), [])] for row in rows}
+    raws = {row["id"]: [formats.kind(name) for _, name in now.raws_with(row["place"], row["name"])] for row in rows}
     return render_template("trip.html", trip=trip, name=trips.title(trip), view=view, names=NAMES, counts=counts,
                            photos=shown, groups=groups[(page - 1) * PER_PAGE:page * PER_PAGE], total=len(groups),
                            pages=pages, page=page, raws=raws, unclear=now.unclear, kind=formats.kind, reading=_reading(trip_id),
@@ -274,5 +274,5 @@ def reveal(number):
     """In Finder or Explorer: the RAW file, or the photo itself if there is none."""
     photo, path = _photo(number)
     root = Path(one("trips", photo["trip_id"])["path"])
-    raw = trips.contents(root).raws.get((photo["place"], photo["name"]))
+    raw = trips.contents(root).raws_with(photo["place"], photo["name"])
     return show_file(trips.full(root, *raw[0]) if raw else path)
