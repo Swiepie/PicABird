@@ -228,9 +228,8 @@ def use_window():
     finish()
 
 
-def main():
-    global URL, first
-    watchdog = threading.Timer(230, stuck)
+if __name__ == "__main__":
+    watchdog = threading.Timer(200, stuck)
     watchdog.daemon = True
     watchdog.start()
     folder = Path(tempfile.mkdtemp())
@@ -256,7 +255,3 @@ def main():
     start = webview.start
     webview.start = lambda **options: start(use_window, **options)
     desktop.open_window(URL, data)
-
-
-if __name__ == "__main__":
-    main()
