@@ -21,9 +21,9 @@ from flask import (
     url_for,
 )
 
-from .. import camera, history, match, recognise, spot, trips
+from .. import camera, desktop, dragout, history, match, recognise, spot, trips
 from ..images import for_screen, frame_box, framed, resized
-from ..language import tr
+from ..language import tr, trn
 from ..online import folder, image_url
 from ..web import (
     assign,
@@ -372,3 +372,38 @@ def online_image(online_id):
         return send_file(path, max_age=3600)
     # Not downloaded yet: show it directly from the site.
     return redirect(image_url(one("online_photos", online_id)["link"], online_id))
+
+
+def _file(key: str) -> tuple[Path, Path]:
+    """The file of a photo on your computer (p12), an online photo (o501) or one of a trip (t7), and its small image."""
+    kind, number = key[:1], key[1:]
+    if kind not in TABLES or not number.isdigit():
+        abort(400)
+    number = int(number)
+    photo = one(TABLES[kind], number)
+    if kind == "o":
+        return folder(data_folder()) / f"{number}.jpg", data_folder() / "online" / f"{number}.jpg"
+    if kind == "t":
+        return (trips.full(Path(one("trips", photo["trip_id"])["path"]), photo["place"], photo["name"]),
+                trips.thumb(data_folder(), number))
+    return Path(photo["path"]), data_folder() / "thumbs" / f"{photo['sha']}.jpg"
+
+
+@bp.post("/drag-out")
+def drag_out():
+    """You drag photos out of the window. Answers when you let go of them, for dragout.js."""
+    keys = list(dict.fromkeys(request.form.getlist("photo")))
+    if not keys or not desktop.has_window():
+        abort(400)
+    files = [(key, *_file(key)) for key in keys]
+    here = [(path, small) for _, path, small in files if path.is_file()]
+    if here:
+        dragout.drag(here)
+    gone = [key for key, path, _ in files if not path.is_file()]
+    if not gone:
+        return jsonify(problem="")
+    if len(files) > 1:
+        return jsonify(problem=trn(len(gone), "{count} photo is not on your computer and did not go along.",
+                                   "{count} photos are not on your computer and did not go along."))
+    return jsonify(problem=tr("This photo is only online, not on your computer.") if gone[0].startswith("o")
+                   else tr("This file is no longer there."))
