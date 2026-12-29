@@ -358,6 +358,14 @@ th { color: var(--muted); font-size: calc(0.8125rem * var(--small-size)); font-w
     .bird form { grid-template-columns: minmax(0, 1fr); }
     .bird .crop img { max-height: 45vh; }
 }
+.ask.place { width: min(52rem, 94vw); }
+.place form { display: grid; gap: 0.75rem; }
+.place form > * { margin: 0; }
+.place input { width: 100%; }
+.place-map { height: min(30rem, 52vh); border-radius: var(--radius-m); cursor: crosshair; isolation: isolate; }
+.place-pin { color: var(--accent); filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.45)); }
+.ask.place .row { margin: 0; }
+.place .row > .link { margin-right: auto; }
 .ask .row { justify-content: end; margin: 1.25rem 0 0; }
 .ask.framing { width: min(44rem, 92vw, (100vh - 14rem) * 4 / 3); min-width: min(31rem, 92vw); }
 .framing .around { display: grid; place-items: center; margin: 0.75rem 0; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--radius-m); cursor: grab; touch-action: none; }

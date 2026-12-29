@@ -32,6 +32,8 @@ export interface Sighting {
     lng: number | null;
     /** The place comes from the photo, not from a sighting. */
     fromPhoto?: boolean;
+    /** The name of a place you chose for the photo yourself; empty if you only chose a point. */
+    chosenPlace?: string;
 }
 
 /** A photo on your computer, or otherwise your online photo. */

@@ -11,7 +11,6 @@ from pathlib import Path
 from flask import Blueprint, Response, current_app, g, redirect, render_template, request, url_for
 from markupsafe import Markup
 
-from .. import places as photo_places
 from .. import language
 from ..db import connect
 from ..language import tr
@@ -22,7 +21,7 @@ bp = Blueprint("website", __name__)
 STAND_IN = -10**9  # the numbers from here down are not of real sightings
 NEAR = 0.001  # degrees
 # What _own() needs. Never p.*, because the recognition of all photos together is large.
-OWN = "p.id, p.online_id, p.sighting_id, p.good, p.heart, p.day, p.taken, p.lat, p.lng"
+OWN = "p.id, p.online_id, p.sighting_id, p.good, p.heart, p.day, p.taken, p.lat, p.lng, p.location"
 
 QUICK = 0.3  # seconds; within that you do not notice that the page waits for its data
 LONGEST_WAIT = 5  # seconds, for the first page when the app opens
@@ -136,7 +135,7 @@ def _dataset(with_loose: bool, with_places: bool) -> dict:
     place, which the other pages must not count.
     `places`: for the map, where the place stored in a photo stands in for a missing one.
     """
-    on_map = with_places and photo_places.enabled(g.db)
+    on_map = with_places
     loose = g.db.execute(f"SELECT {OWN}, s.key FROM kept p JOIN species s ON s.id = p.species_id "
                          "LEFT JOIN sightings g ON g.id = p.sighting_id WHERE g.id IS NULL AND p.missing = 0 "
                          f"{'AND p.lat IS NOT NULL ' if on_map else ''}"
@@ -166,7 +165,7 @@ def _dataset(with_loose: bool, with_places: bool) -> dict:
         if not stand_in:
             stand_in = {"id": STAND_IN - row["id"], "speciesId": row["key"], "locationId": "", "date": row["day"] or "",
                         "time": (row["taken"] or "")[11:16], "count": 0, "lat": row["lat"] if on_map else None,
-                        "lng": row["lng"] if on_map else None, "fromPhoto": on_map}
+                        "lng": row["lng"] if on_map else None, "fromPhoto": on_map, **(_chosen(row) if on_map else {})}
             same.append(stand_in)
             stand_ins.append(stand_in)
         photos.append(_own(row, stand_in["id"]))
@@ -175,14 +174,23 @@ def _dataset(with_loose: bool, with_places: bool) -> dict:
 
 
 def _fill_places(sightings: list[dict]) -> None:
-    """A sighting without a place, for example one you entered yourself, gets that of its photo; a good one first."""
+    """A sighting without a place, for example one you entered yourself, gets that of its photo; a good one first.
+
+    A place you chose for a photo yourself also goes before that of the sighting.
+    """
     found = {row["ext_id"] or -row["sighting_id"]: row for row in g.db.execute(
-        "SELECT p.sighting_id, p.lat, p.lng, g.ext_id FROM kept p JOIN sightings g ON g.id = p.sighting_id "
-        "WHERE p.lat IS NOT NULL AND p.missing = 0 AND (g.lat IS NULL OR g.lng IS NULL) ORDER BY p.good, p.taken DESC")}
+        "SELECT p.sighting_id, p.lat, p.lng, p.location, g.ext_id FROM kept p JOIN sightings g ON g.id = p.sighting_id "
+        "WHERE p.lat IS NOT NULL AND p.missing = 0 AND (g.lat IS NULL OR g.lng IS NULL OR p.location IS NOT NULL) "
+        "ORDER BY p.location IS NOT NULL, p.good, p.taken DESC")}
     for sighting in sightings:
         if sighting["id"] in found:
             row = found[sighting["id"]]
-            sighting.update(lat=row["lat"], lng=row["lng"], fromPhoto=True)
+            sighting.update(lat=row["lat"], lng=row["lng"], fromPhoto=True, **_chosen(row))
+
+
+def _chosen(row) -> dict:
+    """The name of a place you chose yourself; empty if you only chose a point."""
+    return {} if row["location"] is None else {"chosenPlace": row["location"]}
 
 
 def _own(row, sighting_id: int) -> dict:

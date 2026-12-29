@@ -21,7 +21,7 @@ from flask import (
     url_for,
 )
 
-from .. import camera, desktop, dragout, history, match, recognise, spot, trips
+from .. import camera, desktop, dragout, history, match, places, recognise, spot, trips
 from ..images import for_screen, frame_box, framed, resized
 from ..language import tr, trn
 from ..online import folder, image_url
@@ -84,7 +84,8 @@ def detail(photo_id):
     chosen = request.args.get("bird", type=int)
     other = species or (one("species", chosen if chosen in options else options[0]) if options else None)
     return render_template(
-        "photo.html", photo=photo, camera=camera.of(photo["path"]), species=species, other=other, suggestions=suggestions,
+        "photo.html", photo=photo, camera=camera.of(photo["path"]), place=places.label(photo),
+        species=species, other=other, suggestions=suggestions,
         recognising=recognise.available(),
         items=_compare_with(photo, other) if other else [],
         series=[_item(row, tr("From the same series"), row["taken"][11:19]) for row in match.series(g.db, photo)],
@@ -222,12 +223,13 @@ def info(kind, number):
         trip = one("trips", photo["trip_id"])
         path = trips.full(Path(trip["path"]), photo["place"], photo["name"])
         return render_template("_photo_details.html", photo=photo, own=True, trip=trip, album=trips.title(trip), name=path.name,
-                               camera=camera.of(path))
+                               camera=camera.of(path), place=places.of_trip_photo(g.db, photo, path))
     sighting = one("sightings", photo["sighting_id"]) if photo["sighting_id"] else None
     species_id = photo["species_id"] if kind == "p" else sighting["species_id"]
     species = one("species", species_id) if species_id else None
     return render_template("_photo_details.html", photo=photo, own=kind == "p", sighting=sighting, species=species,
-                           camera=camera.of(photo["path"]) if kind == "p" else None)
+                           camera=camera.of(photo["path"]) if kind == "p" else None,
+                           place=places.label(photo) if kind == "p" else "")
 
 
 @bp.post("/photos/together")

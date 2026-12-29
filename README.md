@@ -140,7 +140,18 @@ You zoom the map smoothly with the mouse wheel or by pinching on a trackpad; the
 
 If your phone or camera stores the place in a photo, the map also shows photos with a bird but without a sighting. The place of a
 sighting always goes first, because it is usually more exact. You can turn this off in **Settings**, under **Map**; the app then
-also forgets the places it read. The photos themselves never change.
+also forgets the places it read. Reading never changes the photos.
+
+You can also choose the place of a photo yourself: **Add location** or **Change location** in the details next to the large photo (`i`),
+or **Location** for all photos you selected, in **Trips**, **Albums**, **Species**, **Photos** and **Hearts**. Click on the map, type the
+name of a place where you have been before, or paste coordinates. Your choice goes before the place in the file and that of the
+sighting, on the map and in the suggestions, and **Remove the location you chose** takes it back. A place you choose in a trip
+goes along when you add that photo to your birds.
+
+The place you choose is also written in the JPG and the RAW file that belongs to it, so other programs such as Apple Photos see it.
+The picture and everything else in the file stay as they are: the place is added after it, and undo gives back exactly the same
+file. This works for JPG and for RAW files that are built like a TIFF: ORF, ORI, NEF, NRW, CR2, ARW, DNG, PEF and RW2. Other kinds, such as CR3,
+RAF and HEIC, would have to be rebuilt, so there the place is only in the app, and the app says so.
 
 ### Clean up
 
@@ -357,7 +368,7 @@ picabird/
   bird.py          the bird on Windows, before there is a window
   ahead.py         reads the large files of the window on Windows in time
   icon/            the icon for the Dock and taskbar
-  pages/           the pages: species, review, add, photo, clean up, trips, data, website, settings, tutorial
+  pages/           the pages: species, review, add, photo, clean up, trips, location, data, website, settings, tutorial
   web.py           helpers for the pages
   single.py        one app at a time
   jobs.py          tasks in the background
@@ -383,7 +394,9 @@ picabird/
   expected.py      which birds you can expect at a place and time of year
   online.py        downloading online photos
   organise.py      moving to "birds"
-  places.py        the place stored in a photo, for the map
+  places.py        the place of a photo, from the file or chosen by you
+  place_files.py   putting that place in the photo and its RAW file
+  geotag.py        writing a place in one file, and taking it out again
   similar.py       photos that look alike
   trash.py         to the bin
   trips.py         sorting a trip

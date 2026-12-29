@@ -3,7 +3,7 @@ from flask import Blueprint, flash, g, get_flashed_messages, jsonify, redirect, 
 
 from .. import history, match, mistakes, recognise, trash, trips
 from ..language import tr
-from ..web import assign, checked_numbers, checked_photos, chosen_species, go_back, job, link_to, one, plural, save_and_tidy, will_change
+from ..web import assign, checked_numbers, checked_photos, chosen_species, go_back, job, link_to, one, plural, save_and_tidy, update_place_files, will_change
 
 bp = Blueprint("review", __name__)
 
@@ -195,17 +195,19 @@ def undo():
     if trip := history.last_trip(g.db):
         return _undo_trip(*trip)
     result = history.undo(g.db)
-    if result and not result[1]:
+    if result and not result[1] and not result[2]:
         result, url, ids = None, None, []
         text = tr("Take your photos out of the {bin} yourself. The app finds them at the next scan.", bin=tr(trash.NAME))
         if not _wants_json():
             flash(text)
     elif result:
-        text, ids = result
+        text, ids, placed = result
+        if placed:
+            update_place_files(*placed)
         save_and_tidy(ids)
         flash(tr("Undone: {text}", text=text))
-        first = one("photos", ids[0])
-        url = url_for("review.index", photo=ids[0]) if first["status"] == "new" else None
+        # After another place you stay where you are.
+        url = url_for("review.index", photo=ids[0]) if not placed and one("photos", ids[0])["status"] == "new" else None
     else:
         text, url, ids = tr("There is nothing to undo."), None, []
         if not _wants_json():

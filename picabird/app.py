@@ -12,7 +12,7 @@ from .db import connect, data_dir, prepare
 from .jobs import Job
 from .language import tr, trn
 from .online import Downloader
-from .pages import add, album, cleanup, data, photos, review, settings, species, trip, tutorial, website
+from .pages import add, album, cleanup, data, location, photos, review, settings, species, trip, tutorial, website
 from .trips import Reader
 
 
@@ -62,7 +62,7 @@ def create_app(folder: Path | None = None, download: bool = False) -> Flask:
                       BACKUP=backup.Keeper(folder))
     app.add_template_filter(web.short_date, "day")
     app.jinja_env.globals.update(tr=tr, trn=trn, photo_kinds=",".join(formats.READABLE))
-    for page in (species, website, review, add, cleanup, photos, data, settings, trip, album, tutorial):
+    for page in (species, website, review, add, cleanup, photos, data, settings, trip, album, location, tutorial):
         app.register_blueprint(page.bp)
     _keep_files(app)
 

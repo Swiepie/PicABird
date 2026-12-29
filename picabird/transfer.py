@@ -13,7 +13,7 @@ import zipfile
 import zlib
 from pathlib import Path
 
-from . import legacy, looks, online
+from . import legacy, looks, online, places
 from .db import connect
 from .exports import PHOTO, ImportFailed, is_day
 from .formats import PICTURES, RAW
@@ -73,10 +73,11 @@ def _content(db: sqlite3.Connection, same_computer: bool) -> dict:
         "online": rows("SELECT id, sighting_id, link, hash, look, heart, removed FROM online_photos"),
         "photos": rows("SELECT p.sha, p.size, p.taken, p.day, p.width, p.height, p.hash, p.look, s.key AS species, "
                        "p.sighting_id, p.online_id, p.status, p.good, p.heart, p.notes, p.area, p.settled, "
-                       "p.approved FROM photos p "
+                       "p.approved, p.location, CASE WHEN p.location IS NOT NULL THEN p.lat END AS lat, "
+                       "CASE WHEN p.location IS NOT NULL THEN p.lng END AS lng FROM photos p "
                        "LEFT JOIN species s ON s.id = p.species_id "
                        "WHERE p.trashed IS NULL AND (p.status != 'new' OR p.good OR p.heart OR p.notes != '' "
-                       "OR p.area IS NOT NULL OR p.settled)"),
+                       "OR p.area IS NOT NULL OR p.settled OR p.location IS NOT NULL)"),
         "colours": list(looks.load(db)["saved"].values()),
     }
     if same_computer:
@@ -85,7 +86,8 @@ def _content(db: sqlite3.Connection, same_computer: bool) -> dict:
             "settings": rows("SELECT key, value FROM settings ORDER BY key"),
             # Which photos you kept, the folders of the trip say themselves.
             "trips": rows("SELECT id, path, finished, name FROM trips"),
-            "trip_hearts": rows("SELECT trip_id, name, place, mtime, size FROM trip_photos WHERE heart"),
+            "trip_hearts": rows("SELECT trip_id, name, place, mtime, size, heart, location, lat, lng FROM trip_photos "
+                                "WHERE heart OR location IS NOT NULL"),
         }
     return content
 
@@ -114,7 +116,7 @@ def _links(db: sqlite3.Connection) -> str:
     writer.writerow([tr("file"), tr("bird"), tr("scientific name"), tr("date"), tr("time"), tr("place"),
                      tr("good photo"), tr("notes")])
     for row in db.execute(
-            "SELECT p.path, s.name, s.key, p.taken, g.place, p.good, p.notes FROM kept p "
+            "SELECT p.path, s.name, s.key, p.taken, COALESCE(NULLIF(p.location, ''), g.place) AS place, p.good, p.notes FROM kept p "
             "JOIN species s ON s.id = p.species_id LEFT JOIN sightings g ON g.id = p.sighting_id "
             "ORDER BY s.name COLLATE NOCASE, p.taken"):
         taken = row["taken"] or ""
@@ -174,16 +176,26 @@ def _load_here(db, here) -> None:
                    "finished=MAX(finished, excluded.finished), name=CASE excluded.name WHEN '' THEN name ELSE excluded.name END", row)
         numbers[row["id"]] = db.execute("SELECT id FROM trips WHERE path = :path", row).fetchone()["id"]
     for row in here["trip_hearts"]:
-        row = {**row, "trip_id": numbers[row["trip_id"]]}
+        row = _place({"heart": 1, **row, "trip_id": numbers[row["trip_id"]]})
         # As in trips.refresh(): the photo can be in another folder of the trip by now.
         same = [each["id"] for each in db.execute(
             "SELECT id, name FROM trip_photos WHERE trip_id = :trip_id AND mtime = :mtime AND size = :size", row)
             if Path(each["name"]).name == Path(row["name"]).name]
         if same:
-            db.executemany("UPDATE trip_photos SET heart = 1 WHERE id = ?", [[number] for number in same])
+            db.executemany("UPDATE trip_photos SET heart = MAX(heart, :heart), location = COALESCE(:location, location), "
+                           "lat = COALESCE(:lat, lat), lng = COALESCE(:lng, lng) WHERE id = :id",
+                           [{**row, "id": number} for number in same])
         else:
-            db.execute("INSERT INTO trip_photos (trip_id, name, place, mtime, size, heart) "
-                       "VALUES (:trip_id, :name, :place, :mtime, :size, 1)", row)
+            db.execute("INSERT INTO trip_photos (trip_id, name, place, mtime, size, heart, location, lat, lng) "
+                       "VALUES (:trip_id, :name, :place, :mtime, :size, :heart, :location, :lat, :lng)", row)
+
+
+def _place(row: dict) -> dict:
+    """The place you chose for a photo, if it is one."""
+    name = row.get("location")
+    if isinstance(name, str) and places.is_point(row.get("lat"), row.get("lng")):
+        return row
+    return {**row, "location": None, "lat": None, "lng": None}
 
 
 def _load_species(db, rows) -> dict[str, int]:
@@ -245,7 +257,7 @@ def _load_photos(db, rows, species, sightings) -> None:
     for row in rows:
         if row["sha"] in trashed:
             continue  # what you deleted here does not come back
-        row = {"heart": 0, "settled": 0, "approved": None, **row,
+        row = {"heart": 0, "settled": 0, "approved": None, **_place(row),
                "look": _blob(row["look"]), "area": _box(row.get("area")),
                "species_id": species[row["species"]] if row["species"] else None,
                "sighting_id": sightings.get(row["sighting_id"]),
@@ -253,13 +265,14 @@ def _load_photos(db, rows, species, sightings) -> None:
         db.execute("UPDATE photos SET online_id = NULL WHERE online_id = :online_id AND sha != :sha", row)
         # Unknown photos wait without a file, until you read in the folder here.
         db.execute("INSERT INTO photos (sha, path, mtime, size, missing, taken, day, width, height, hash, look, "
-                   "species_id, sighting_id, online_id, status, good, heart, notes, area, settled, approved) VALUES (:sha, '', 0, "
+                   "species_id, sighting_id, online_id, status, good, heart, notes, area, settled, approved, location, lat, lng) VALUES (:sha, '', 0, "
                    ":size, 1, :taken, :day, :width, :height, :hash, :look, :species_id, :sighting_id, :online_id, :status, :good, "
-                   ":heart, :notes, :area, :settled, :approved) ON CONFLICT(sha) DO UPDATE SET "
+                   ":heart, :notes, :area, :settled, :approved, :location, :lat, :lng) ON CONFLICT(sha) DO UPDATE SET "
                    "species_id=excluded.species_id, sighting_id=excluded.sighting_id, "
                    "online_id=excluded.online_id, status=excluded.status, good=excluded.good, "
                    "heart=excluded.heart, settled=settled | excluded.settled, "
-                   "approved=COALESCE(excluded.approved, approved), "
+                   "approved=COALESCE(excluded.approved, approved), location=COALESCE(excluded.location, location), "
+                   "lat=COALESCE(excluded.lat, lat), lng=COALESCE(excluded.lng, lng), "
                    # Another box: then recognition has to look again.
                    "embedding=CASE WHEN COALESCE(excluded.area, area) IS area THEN embedding END, "
                    "sharp=CASE WHEN COALESCE(excluded.area, area) IS area THEN sharp END, "

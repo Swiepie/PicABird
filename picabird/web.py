@@ -1,5 +1,5 @@
 """Helpers that all pages use."""
-import hashlib
+import io
 import sqlite3
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 from flask import Response, abort, current_app, flash, g, jsonify, redirect, request, url_for
 from werkzeug.utils import secure_filename
 
-from . import desktop, formats, history, legacy, match, organise, places, recognise, scan
+from . import desktop, formats, geotag, history, legacy, match, organise, place_files, places, recognise, scan
 from .jobs import Job
 from .language import tr, trn
 from .names import in_dutch, scientific_name
@@ -74,6 +74,15 @@ def chosen_species() -> sqlite3.Row | None:
     return found
 
 
+def update_place_files(photos: list[int], in_trips: list[int]) -> None:
+    """The places you chose, also in the files. Says so if that did not work everywhere."""
+    problems = place_files.update(g.db, photos, in_trips)
+    if problems:
+        flash(trn(len(problems), "{count} file did not change, so there the location is only right in the app: {problems}.",
+                  "{count} files did not change, so there the location is only right in the app: {problems}.",
+                  problems="; ".join(problems[:3])), "error")
+
+
 def link_to(species: sqlite3.Row) -> None:
     """A notice that takes you to the bird, for who wants to see it."""
     flash([tr("View this species"), url_for("species.detail", species_id=species["id"])], "link")
@@ -98,7 +107,7 @@ def _add_species(name: str, scientific: str) -> sqlite3.Row:
 def store_upload(name: str, raw: bytes) -> int:
     """Keeps an added photo in our own folder, unless we already know it."""
     known = g.db.execute("SELECT id FROM photos WHERE sha = ? AND missing = 0",
-                         [hashlib.sha1(raw).hexdigest()]).fetchone()
+                         [geotag.original_sha(io.BytesIO(raw))]).fetchone()
     if known:
         return known["id"]
     stem = secure_filename(name).rsplit(".", 1)[0] or "photo"

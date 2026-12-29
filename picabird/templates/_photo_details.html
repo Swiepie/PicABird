@@ -6,8 +6,10 @@
 <dl>
     <dt>{{ tr("Date") }}</dt><dd>{{ day|day }}</dd>
     {% if time %}<dt>{{ tr("Time") }}</dt><dd>{{ time }}</dd>{% endif %}
+    {% set chosen = own and photo.location is not none %}
+    {% set where = place if chosen else (sighting.place if sighting) or place %}
+    {% if where %}<dt>{{ tr("Location") }}</dt><dd>{{ where }}</dd>{% endif %}
     {% if sighting %}
-    {% if sighting.place %}<dt>{{ tr("Location") }}</dt><dd>{{ sighting.place }}</dd>{% endif %}
     <dt>{{ tr("Count") }}</dt><dd>{{ sighting.count }}</dd>
     {% endif %}
     {% if own and photo.width %}<dt>{{ tr("Size") }}</dt><dd>{{ photo.width }} × {{ photo.height }}</dd>{% endif %}
@@ -22,6 +24,7 @@
 <div class="buttons">
     {% if trip %}<a class="button plain" href="{{ url_for('album.detail', trip_id=trip.id) }}">{{ tr("View this album") }}</a>
     {% elif own %}<a class="button" href="{{ url_for('photos.detail', photo_id=photo.id) }}">{{ tr("Compare and edit") }}</a>{% endif %}
+    {% if own %}<button type="button" class="button plain" data-place="{{ "t" if trip else "p" }}{{ photo.id }}">{{ tr("Change location") if where else tr("Add location") }}</button>{% endif %}
     {% if species %}<a class="button plain" href="{{ url_for('species.detail', species_id=species.id) }}">{{ tr("View this species") }}</a>{% endif %}
     {% if sighting and sighting.link %}<a class="button plain" href="{{ sighting.link }}" target="_blank" rel="noopener noreferrer">{{ tr("View online") }}</a>{% endif %}
 </div>

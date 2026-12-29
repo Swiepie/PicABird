@@ -23,7 +23,7 @@
 <div class="heading">
     {% with to = url_for('species.detail', species_id=species.id) if species else url_for('review.index'), label = species.name if species else tr("Review") %}{% include "_back.html" %}{% endwith %}
     <h1>{{ species.name if species else (tr("Skipped") if photo.status == "skipped" else tr("No bird yet")) }}
-        <span class="muted small">{{ photo.taken|day }}{% if photo.taken %} {{ photo.taken[11:19] }}{% endif %}{% if photo.status == "aside" %} · {{ tr("set aside") }}{% endif %}{% if sighting and sighting.place %} · {{ sighting.place }}{% endif %}</span></h1>
+        <span class="muted small">{{ photo.taken|day }}{% if photo.taken %} {{ photo.taken[11:19] }}{% endif %}{% if photo.status == "aside" %} · {{ tr("set aside") }}{% endif %}{% set where = place if photo.location is not none else (sighting.place if sighting) or place %}{% if where %} · {{ where }}{% endif %}</span></h1>
     {% if sighting and sighting.link %}<a class="button plain" href="{{ sighting.link }}" target="_blank" rel="noopener noreferrer">{{ tr("View online") }}</a>{% endif %}
 </div>
 {% if not species and other %}
@@ -64,6 +64,7 @@
     </form>
     <div class="row">
         <form method="post"><button class="button plain steady" data-widest="{{ tr("Not a good photo") }}" name="action" value="good">{{ tr("Not a good photo") if photo.good else tr("Good photo") }}</button></form>
+        <button type="button" class="button plain" data-place="p{{ photo.id }}">{{ tr("Change location") if where else tr("Add location") }}</button>
         <a class="button plain" href="{{ url_for('photos.best', photo_id=photo.id) }}">{{ tr("Best of the series") }}</a>
         {% if photo.status != "new" %}<form method="post"><button class="button plain" name="action" value="reset">{{ tr("Back to Review") }}</button></form>{% endif %}
     </div>

@@ -2,13 +2,12 @@
 
 A camera often saves a RAW file next to the JPG. That is one photo, so the RAW file is not added separately.
 """
-import hashlib
 import os
 import sqlite3
 import unicodedata
 from pathlib import Path
 
-from . import formats, legacy
+from . import formats, geotag, legacy, places
 from .images import analyse, distance
 
 SAME_PICTURE = 60         # of the 256 bits; generous, because editing changes the photo
@@ -88,8 +87,9 @@ def _same_moment(db: sqlite3.Connection, info: dict) -> int | None:
 
 
 def file_sha(path: Path) -> str:
+    """Without the place you chose, so the photo is still the same one."""
     with open(path, "rb") as handle:
-        return hashlib.file_digest(handle, "sha1").hexdigest()
+        return geotag.original_sha(handle)
 
 
 def bring_back(db: sqlite3.Connection, photo_id: int) -> None:
@@ -141,6 +141,7 @@ def add_file(db: sqlite3.Connection, data: Path, path: Path, chosen: bool = Fals
     cursor = db.execute(
         f"INSERT INTO photos (sha, path, mtime, size, {', '.join(columns)}) VALUES (?,?,?,?{',?' * len(columns)})",
         [sha, *place, *info.values()])
+    places.from_trip(db, cursor.lastrowid)
     return cursor.lastrowid, True
 
 
