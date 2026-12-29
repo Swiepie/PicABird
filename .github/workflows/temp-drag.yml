@@ -9,21 +9,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [plain, animations, recognition, both]
+        kind: [last, first]
     runs-on: macos-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
       - run: python -m pip install -q -r requirements.txt -r requirements-formats.txt
-      - if: matrix.kind == 'recognition' || matrix.kind == 'both'
+      - if: matrix.kind == 'last'
         run: |
-          python -m pip install -q -r requirements-recognition.txt
-          python -m tools.get_model
-      - if: matrix.kind == 'animations' || matrix.kind == 'both'
-        run: |
-          defaults write com.apple.universalaccess reduceMotion -bool false
-          defaults write com.apple.Accessibility ReduceMotionEnabled -int 0
+          python -m tests.opening_check > /dev/null 2>&1 || true
+          python -m tests.window_check > /dev/null 2>&1 || true
       - run: DRAG_DEBUG=1 python -u -m tests.drag_check || true

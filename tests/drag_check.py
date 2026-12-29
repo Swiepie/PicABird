@@ -128,7 +128,10 @@ class OnMac:
         """What a Mac makes of the mouse and the window, for when it goes wrong."""
         import AppKit
         frame = self.native.window
-        return {"mouse": AppKit.NSEvent.mouseLocation(), "buttons": AppKit.NSEvent.pressedMouseButtons(),
+        shown = self.quartz.CGWindowListCopyWindowInfo(self.quartz.kCGWindowListOptionOnScreenOnly, 0)
+        return {"windows": [(str(each["kCGWindowOwnerName"]), each["kCGWindowLayer"], *map(int, dict(each["kCGWindowBounds"]).values()))
+                            for each in shown],
+                "mouse": AppKit.NSEvent.mouseLocation(), "buttons": AppKit.NSEvent.pressedMouseButtons(),
                 "window": frame.frame(), "screen": AppKit.NSScreen.screens()[0].frame(), "key": frame.isKeyWindow(),
                 "active": AppKit.NSApplication.sharedApplication().isActive(), "may post": self.quartz.CGPreflightPostEventAccess()}
 
