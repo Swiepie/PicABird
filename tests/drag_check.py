@@ -74,6 +74,9 @@ class OnWindows:
         self.form.Invoke(Action(lambda: place.append(self.form.webview.PointToScreen(Point(int(x * ratio), int(y * ratio))))))
         return place[0].X, place[0].Y
 
+    def state(self):
+        return ""
+
     def move(self, x, y, pressed):
         self.user32.SetCursorPos(int(x), int(y))
         self.user32.mouse_event(1, 0, 0, 0, 0)
@@ -122,6 +125,14 @@ class OnMac:
         frame = self.native.window.frame()
         return frame.origin.x + x, self.height - frame.origin.y - frame.size.height + y
 
+    def state(self):
+        """What a Mac makes of the mouse and the window, for when it goes wrong."""
+        import AppKit
+        frame = self.native.window
+        return {"mouse": AppKit.NSEvent.mouseLocation(), "buttons": AppKit.NSEvent.pressedMouseButtons(),
+                "window": frame.frame(), "screen": AppKit.NSScreen.screens()[0].frame(), "key": frame.isKeyWindow(),
+                "active": AppKit.NSApplication.sharedApplication().isActive(), "may post": self.quartz.CGPreflightPostEventAccess()}
+
     def _send(self, kind, x, y):
         event = self.quartz.CGEventCreateMouseEvent(None, kind, (x, y), self.quartz.kCGMouseButtonLeft)
         self.quartz.CGEventSetIntegerValueField(event, self.quartz.kCGMouseEventClickState, 1)
@@ -145,6 +156,11 @@ def use_window():
         def go(page):
             window.load_url(URL + page)
             time.sleep(3)
+            ask("""{
+                window.seen = [];
+                for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'dragstart', 'click', 'blur', 'mouseup'])
+                    addEventListener(type, (event) => seen.push(`${type} ${Math.round(event.clientX)},${Math.round(event.clientY)} ${event.buttons}`), true);
+            }""")
 
         def middle(selector, number=0):
             x, y, ratio, seen = ask(f"""(() => {{
@@ -186,6 +202,10 @@ def use_window():
             mouse.button(to_x, to_y, False)
             time.sleep(1.5)
             check(f"{what}: {received}", received == [sorted(names)])
+            if received != [sorted(names)]:
+                print("from", x, y, "to", to_x, to_y, "the page saw", ask("[...seen.slice(0, 8), '…', ...seen.slice(-4)]"),
+                      mouse.state(), flush=True)
+                ImageGrab.grab().save(f"drag-error-{len(problems)}.png")
 
         def large():
             return ask("!!document.querySelector('dialog.viewer')")
@@ -198,7 +218,7 @@ def use_window():
         drag("the large photo", "dialog .photo img", 0, "20.jpg")
         check("the large photo stays open, and does not zoom", large() and not ask("!!document.querySelector('.stage.zoomed')"))
         drag("a small photo below the large one", "dialog .film img", 2, "22.jpg")
-        go("trips/1")
+        go("trips/1?folder=open")  # the address it already has does not load again
         ask("document.querySelectorAll('.photos .select').forEach((box, i) => box.checked !== i < 2 && box.click())")
         drag("two that are selected", ".thumb", 0, "20.jpg", "21.jpg", picture="drag-two.png")
         drag("one that is not selected", ".thumb", 2, "22.jpg")
