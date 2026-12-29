@@ -7,7 +7,6 @@ import time
 from pathlib import Path
 
 import webview
-from PIL import ImageGrab
 from waitress import create_server
 
 from picabird import desktop
@@ -181,9 +180,8 @@ def use_window():
             time.sleep(0.1)
             mouse.button(x, y, False)
             time.sleep(1.5)
-            print("click", x, y, ask("seen.slice(-6)"), mouse.state(), flush=True)
 
-        def drag(what, selector, number, *names, picture=None):
+        def drag(what, selector, number, *names):
             """From this photo to the other window; `names` are the files that must arrive there."""
             received.clear()
             x, y = middle(selector, number)
@@ -195,9 +193,8 @@ def use_window():
             for step in range(1, 31):
                 mouse.move(x + (to_x - x) * step / 30, y + (to_y - y) * step / 30, True)
                 time.sleep(0.05)
-                if picture and step == 15:
-                    ImageGrab.grab().save(picture)
-            for by in (1, 0, 1, 0):  # a moment above it, as with a hand
+            # A moment above it, as with a hand: the other window must first say that it wants the files.
+            for by in (1, 0) * 4:
                 mouse.move(to_x + by, to_y, True)
                 time.sleep(0.15)
             mouse.button(to_x, to_y, False)
@@ -206,13 +203,12 @@ def use_window():
             if received != [sorted(names)]:
                 print("from", x, y, "to", to_x, to_y, "the page saw", ask("[...seen.slice(0, 8), '…', ...seen.slice(-4)]"),
                       mouse.state(), flush=True)
-                ImageGrab.grab().save(f"drag-error-{len(problems)}.png")
 
         def large():
             return ask("!!document.querySelector('dialog.viewer')")
 
         go("trips/1")
-        drag("a photo of a trip", ".thumb", 1, "21.jpg", picture="drag-one.png")
+        drag("a photo of a trip", ".thumb", 1, "21.jpg")
         check("that is not a click", not large())
         click(".thumb", 0)
         check("the next click still arrives", large())
@@ -221,7 +217,7 @@ def use_window():
         drag("a small photo below the large one", "dialog .film img", 2, "22.jpg")
         go("trips/1?folder=open")  # the address it already has does not load again
         ask("document.querySelectorAll('.photos .select').forEach((box, i) => box.checked !== i < 2 && box.click())")
-        drag("two that are selected", ".thumb", 0, "20.jpg", "21.jpg", picture="drag-two.png")
+        drag("two that are selected", ".thumb", 0, "20.jpg", "21.jpg")
         drag("one that is not selected", ".thumb", 2, "22.jpg")
         go(f"photo/{first}")
         drag("comparing with others", "[data-gallery] .thumb", 0, "0.jpg")
@@ -229,7 +225,6 @@ def use_window():
         drag("in Review", ".group .thumb", 0, "0.jpg")
     except Exception as error:
         problems.append(repr(error))
-        ImageGrab.grab().save("drag-error.png")
     finish()
 
 
