@@ -230,7 +230,7 @@ def use_window():
 
 def main():
     global URL, first
-    watchdog = threading.Timer(200, stuck)
+    watchdog = threading.Timer(230, stuck)
     watchdog.daemon = True
     watchdog.start()
     folder = Path(tempfile.mkdtemp())

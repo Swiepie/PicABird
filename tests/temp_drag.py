@@ -17,6 +17,7 @@ Image.new("RGB", (900, 600), "red").save(JPG)
 real, release = dragout._on_mac, dragout._release
 def on_mac(frame, page, files, done):
     kinds = page.registeredDraggedTypes()
+    if V == "icon": files = [(p, "/none") for p, _ in files]
     if V in ("unregister", "both"):
         page.unregisterDraggedTypes()
         def after(f, p):
@@ -50,9 +51,14 @@ class Watch(d.OnMac):
             log("button up at", x, y, "windows", [w[:3] for w in self.front()][:8])
         super().button(x, y, down)
 d.OnMac = Watch
+d.watchdog = None
 real_init = Watch.__init__
 def init(self, window):
     real_init(self, window)
+    if V == "wait": time.sleep(60)
+    if V == "click":
+        time.sleep(3)
+        for down in (True, False): self.move(500, 700, False); time.sleep(.2); super(Watch, self).button(500, 700, down)
     if V != "control": return
     from PyObjCTools import AppHelper
     class From(AppKit.NSView):
@@ -76,4 +82,17 @@ def init(self, window):
     log("CONTROL received", d.received)
     AppHelper.callAfter(self.w.orderOut_, None); time.sleep(1)
 Watch.__init__ = init
+if V == "event":
+    kind, last = AppKit.NSEvent, []
+    def watch(e): last[:] = [e]; return e
+    keep = kind.addLocalMonitorForEventsMatchingMask_handler_(AppKit.NSEventMaskLeftMouseDown | AppKit.NSEventMaskLeftMouseDragged, watch)
+    class E:
+        def __getattr__(self, n): return getattr(kind, n)
+        def mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure_(self, t, *a):
+            if t == AppKit.NSEventTypeLeftMouseDragged and last: log("genuine", last[0].type()); return last[0]
+            return kind.mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure_(t, *a)
+    AppKit.NSEvent = E()
+if V == "far":
+    src = open(d.__file__).read().replace('".thumb", 1, "21.jpg"', '".thumb", 0, "20.jpg"')
+    old = d.OnMac; exec(compile(src, d.__file__, "exec"), d.__dict__); d.OnMac = old
 d.main()
